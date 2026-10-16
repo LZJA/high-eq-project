@@ -1,7 +1,10 @@
 package com.highiq.service;
 
+import jakarta.mail.internet.AddressException;
+import jakarta.mail.internet.InternetAddress;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.MailSendException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
@@ -20,12 +23,49 @@ public class RedemptionMailService {
     public void sendCode(String email, String tier, String code) {
         JavaMailSender sender = mailSender.getIfAvailable();
         if (sender == null || from.isBlank()) throw new IllegalStateException("邮件服务尚未配置");
+        String recipient = normalizeRecipient(email);
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(from);
-        message.setTo(email);
+        message.setTo(recipient);
         message.setSubject("HighEQ " + tier.toUpperCase() + " 会员兑换码");
         message.setText("感谢购买 HighEQ " + tier.toUpperCase() + " 月度会员。\n\n兑换码：" + code
                 + "\n\n登录后在兑换入口使用。兑换码仅限当前购买账号使用，有效期 30 天。");
-        sender.send(message);
+        try {
+            sender.send(message);
+        } catch (MailSendException exception) {
+            if (isUnknownRecipient(exception)) {
+                throw new IllegalArgumentException("收件邮箱不存在或未开通，请核对后重试：" + recipient, exception);
+            }
+            throw exception;
+        }
+    }
+
+    static String normalizeRecipient(String email) {
+        if (email == null || email.isBlank()) throw new IllegalArgumentException("订单缺少接收兑换码的邮箱");
+        String recipient = email.trim();
+        try {
+            InternetAddress address = new InternetAddress(recipient, true);
+            address.validate();
+            if (!recipient.equals(address.getAddress()) || !address.getAddress().contains(".")) {
+                throw new AddressException("缺少域名");
+            }
+        } catch (AddressException exception) {
+            throw new IllegalArgumentException("接收兑换码的邮箱格式不正确：" + recipient, exception);
+        }
+        return recipient;
+    }
+
+    private static boolean isUnknownRecipient(Throwable error) {
+        Throwable current = error;
+        while (current != null) {
+            String message = current.getMessage();
+            if (message != null && message.contains("550")
+                    && (message.contains("non-existent account") || message.contains("Mailbox not found")
+                    || message.contains("User not found") || message.contains("recipient address rejected"))) {
+                return true;
+            }
+            current = current.getCause();
+        }
+        return false;
     }
 }
