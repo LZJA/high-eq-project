@@ -1,0 +1,28 @@
+high-eq-backend/src/main/java/com/highiq/exception/GlobalExceptionHandler.java
+  s_0f98160eb2fb7e::t_142ea2a43183f8 40-46
+high-eq-backend/src/main/java/com/highiq/service/RedemptionMailService.java
+  s_0f98160eb2fb7e::t_bb5763d30171b0 3-4,7,26,29,33-69
+high-eq-backend/src/test/java/com/highiq/payment/RedemptionMailServiceTest.java
+  s_0f98160eb2fb7e::t_ea85db1486a735 1-53
+high-eq-front/client/src/components/AdminPaymentOrders.tsx
+  s_0f98160eb2fb7e::t_08a7861d3f3bd7 13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.32",
+  "base_commit_sha": "115cc72ff96df56b1dc7db7b4afe9a0d6f944a1d",
+  "prompts": {},
+  "sessions": {
+    "s_0f98160eb2fb7e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d9624aaa-b5f1-43ce-88f8-dc72fe82094b",
+        "model": "unknown"
+      },
+      "human_author": "lizijian <lizijian@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,sd"
+      }
+    }
+  }
+}
