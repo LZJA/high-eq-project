@@ -1,0 +1,28 @@
+deployment/certbot-image-cleanup-hook.sh
+  s_7e1aa8509c4130::t_7ccd9465595923 1-11,13-27
+  s_7e1aa8509c4130::t_21082ee07e48fe 12
+deployment/certbot-image-auth-hook.sh
+  s_7e1aa8509c4130::t_7ccd9465595923 1-64
+deployment/deploy-image-certificate.py
+  s_7e1aa8509c4130::t_bf0494b883833b 8-9
+  s_7e1aa8509c4130::t_7ccd9465595923 1-7,10-55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.38",
+  "base_commit_sha": "85ffb37bef114e0953bca272e523ab5aa5eefa69",
+  "prompts": {},
+  "sessions": {
+    "s_7e1aa8509c4130": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1fd43-4e32-7840-92aa-9b12a838a819",
+        "model": "gpt-5.6-luna"
+      },
+      "human_author": "lizijian <lizijian@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,devops.console.sdtyun.com,sd"
+      }
+    }
+  }
+}
