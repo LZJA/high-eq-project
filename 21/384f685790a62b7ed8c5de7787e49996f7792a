@@ -1,0 +1,92 @@
+high-eq-backend/src/main/java/com/highiq/service/ManualPaymentService.java
+  s_7e1aa8509c4130::t_d92ddb61b8a68d 71,115
+  s_7e1aa8509c4130::t_602f545f252b4a 7,10-11,25-26,36-37,43-44,55-58,64,85
+  s_7e1aa8509c4130::t_c18307cc713a90 31-32
+  s_7e1aa8509c4130::t_ecf4b288cb835a 53,65-66,77-81,105,107,116-127,133
+  s_7e1aa8509c4130::t_8402a359b34e1b 89-104
+high-eq-backend/src/main/resources/application.yml
+  s_7e1aa8509c4130::t_c18307cc713a90 117
+  s_7e1aa8509c4130::t_98f3167dd9425f 124
+docs/superpowers/specs/2026-07-18-manual-alipay-redemption-design.md
+  s_7e1aa8509c4130::t_3f1e9f68fda14f 45
+  s_7e1aa8509c4130::t_c18307cc713a90 13,51
+  s_7e1aa8509c4130::t_5ccbebd7e76322 31
+high-eq-backend/src/main/java/com/highiq/entity/ManualPaymentOrder.java
+  s_7e1aa8509c4130::t_ecf4b288cb835a 28
+  s_7e1aa8509c4130::t_602f545f252b4a 23
+high-eq-front/client/src/components/AdminPaymentOrders.tsx
+  s_7e1aa8509c4130::t_602f545f252b4a 6,15
+  s_7e1aa8509c4130::t_dc093812c69bf1 14
+high-eq-backend/src/main/java/com/highiq/service/PaymentOrderSubmittedEvent.java
+  s_7e1aa8509c4130::t_602f545f252b4a 1-6
+high-eq-front/client/src/components/PaymentDialog.tsx
+  s_7e1aa8509c4130::t_8402a359b34e1b 81-92
+high-eq-backend/src/test/java/com/highiq/payment/ManualPaymentMigrationTest.java
+  s_7e1aa8509c4130::t_5ccbebd7e76322 25-36
+  s_7e1aa8509c4130::t_3f1e9f68fda14f 48-59
+  s_7e1aa8509c4130::t_c18307cc713a90 37-47
+high-eq-backend/src/main/java/com/highiq/dto/payment/PaymentOrderDTO.java
+  s_7e1aa8509c4130::t_ecf4b288cb835a 19-20
+high-eq-backend/src/main/resources/application-prod.yml
+  s_7e1aa8509c4130::t_98f3167dd9425f 153
+  s_7e1aa8509c4130::t_c18307cc713a90 146
+high-eq-backend/src/main/resources/db/migration/V20__extend_pending_payment_order_expiry.sql
+  s_7e1aa8509c4130::t_c18307cc713a90 1-4
+high-eq-backend/src/main/resources/application.yml.example
+  s_7e1aa8509c4130::t_602f545f252b4a 114
+high-eq-front/client/src/pages/Orders.tsx
+  s_7e1aa8509c4130::t_ecf4b288cb835a 11-15,18-20,28
+  s_7e1aa8509c4130::t_8402a359b34e1b 16
+  s_7e1aa8509c4130::t_dc093812c69bf1 17
+high-eq-backend/src/main/resources/db/migration/V21__add_payment_order_username.sql
+  s_7e1aa8509c4130::t_602f545f252b4a 1-7
+high-eq-backend/src/main/java/com/highiq/service/PaymentOrderExpiryScheduler.java
+  s_7e1aa8509c4130::t_ecf4b288cb835a 1-25
+high-eq-backend/src/main/java/com/highiq/mapper/ManualPaymentOrderMapper.java
+  s_7e1aa8509c4130::t_ecf4b288cb835a 8-10,17-20
+high-eq-backend/src/main/java/com/highiq/controller/PaymentController.java
+  s_7e1aa8509c4130::t_8402a359b34e1b 36-41
+high-eq-front/client/src/lib/api.ts
+  s_7e1aa8509c4130::t_ecf4b288cb835a 308-312
+  s_7e1aa8509c4130::t_dc093812c69bf1 329
+  s_7e1aa8509c4130::t_8402a359b34e1b 318
+high-eq-backend/src/main/java/com/highiq/service/PaymentAdminNotificationService.java
+  s_7e1aa8509c4130::t_602f545f252b4a 1-6,8-30,32-50,52-68
+  s_7e1aa8509c4130::t_0f8f8705697117 7,31
+  s_7e1aa8509c4130::t_a93613369dcc20 51
+high-eq-backend/src/test/java/com/highiq/payment/PaymentAdminNotificationServiceTest.java
+  s_7e1aa8509c4130::t_602f545f252b4a 1-46
+high-eq-backend/src/main/resources/db/migration/V19__add_payment_order_expiry.sql
+  s_7e1aa8509c4130::t_ecf4b288cb835a 1-9
+high-eq-backend/src/test/java/com/highiq/payment/ManualPaymentServiceTest.java
+  s_7e1aa8509c4130::t_8402a359b34e1b 82,85-97
+  s_7e1aa8509c4130::t_16eb99852aedea 47,52-53
+  s_7e1aa8509c4130::t_602f545f252b4a 6,8,10,26-27,33-35,45
+  s_7e1aa8509c4130::t_5ccbebd7e76322 21,69-81,84
+  s_7e1aa8509c4130::t_3dcf30fc99e444 83
+high-eq-backend/src/main/java/com/highiq/controller/AdminPaymentController.java
+  s_7e1aa8509c4130::t_dc093812c69bf1 46-54
+docs/superpowers/plans/2026-07-18-manual-alipay-redemption.md
+  s_7e1aa8509c4130::t_3f1e9f68fda14f 59,229
+high-eq-backend/src/main/java/com/highiq/service/ManualPaymentFulfillmentService.java
+  s_7e1aa8509c4130::t_dc093812c69bf1 38-49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.38",
+  "base_commit_sha": "21384f685790a62b7ed8c5de7787e49996f7792a",
+  "prompts": {},
+  "sessions": {
+    "s_7e1aa8509c4130": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1fd43-4e32-7840-92aa-9b12a838a819",
+        "model": "gpt-5.6-luna"
+      },
+      "human_author": "lizijian <lizijian@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,devops.console.sdtyun.com,sd"
+      }
+    }
+  }
+}
