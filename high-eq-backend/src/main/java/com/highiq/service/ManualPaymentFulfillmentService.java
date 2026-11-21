@@ -35,4 +35,16 @@ public class ManualPaymentFulfillmentService {
         order.setStatus("MAILED");
         orderMapper.updateById(order);
     }
+
+    @Transactional
+    public void reject(String orderId, String reviewerId, String note) {
+        ManualPaymentOrder order = orderMapper.selectById(orderId);
+        if (order == null || !"SUBMITTED".equals(order.getStatus())) {
+            throw new IllegalArgumentException("订单不可拒绝");
+        }
+        order.setStatus("REJECTED");
+        order.setReviewerId(reviewerId);
+        order.setInternalNote(note == null || note.isBlank() ? "未核实到账" : note.trim());
+        orderMapper.updateById(order);
+    }
 }

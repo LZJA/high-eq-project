@@ -111,3 +111,4 @@ payment:
     lite-qr-url: ${PAYMENT_ALIPAY_LITE_QR_URL:/images/payment/alipay-lite.jpg}
     pro-qr-url: ${PAYMENT_ALIPAY_PRO_QR_URL:/images/payment/alipay-pro.jpg}
   mail-from: ${PAYMENT_MAIL_FROM:sender@example.com}
+  admin-notify-email: ${PAYMENT_ADMIN_NOTIFY_EMAIL:admin@example.com}

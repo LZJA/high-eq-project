@@ -1,0 +1,46 @@
+package com.highiq.payment;
+
+import com.highiq.entity.ManualPaymentOrder;
+import com.highiq.service.PaymentAdminNotificationService;
+import com.highiq.service.PaymentOrderSubmittedEvent;
+import org.junit.jupiter.api.Test;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+
+class PaymentAdminNotificationServiceTest {
+
+    @Test
+    void sendsSubmittedOrderDetailsToConfiguredAdmin() {
+        JavaMailSender sender = mock(JavaMailSender.class);
+        PaymentAdminNotificationService service = new PaymentAdminNotificationService(
+                () -> sender, "sender@example.com", "admin@example.com");
+
+        service.handleSubmittedOrder(new PaymentOrderSubmittedEvent(ManualPaymentOrder.builder()
+                .orderNo("PM123").username("alice").tier("pro").amountCents(999)
+                .email("buyer@example.com").build()));
+
+        var captor = org.mockito.ArgumentCaptor.forClass(SimpleMailMessage.class);
+        verify(sender).send(captor.capture());
+        SimpleMailMessage message = captor.getValue();
+        assertThat(message.getTo()).containsExactly("admin@example.com");
+        assertThat(message.getSubject()).contains("PM123");
+        assertThat(message.getText()).contains("用户名：alice", "订单号：PM123", "¥9.99");
+    }
+
+    @Test
+    void skipsNotificationWhenAdminEmailIsNotConfigured() {
+        JavaMailSender sender = mock(JavaMailSender.class);
+        PaymentAdminNotificationService service = new PaymentAdminNotificationService(
+                () -> sender, "sender@example.com", "");
+
+        service.handleSubmittedOrder(new PaymentOrderSubmittedEvent(ManualPaymentOrder.builder()
+                .orderNo("PM123").build()));
+
+        org.mockito.Mockito.verify(sender, org.mockito.Mockito.never()).send(any(SimpleMailMessage.class));
+    }
+}

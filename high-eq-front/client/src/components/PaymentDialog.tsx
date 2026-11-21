@@ -78,8 +78,18 @@ export function PaymentDialog({ tier, open, onOpenChange }: { tier: "lite" | "pr
     openAlipayPayment(window.location, order.paymentUrl);
   };
 
-  const pausePayment = () => {
-    closePaymentDialog();
+  const pausePayment = async () => {
+    if (!order) return;
+    setLoading(true);
+    try {
+      await paymentAPI.cancelOrder(order.id);
+      toast.success("本次支付已取消");
+      closePaymentDialog();
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || "取消支付失败");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const closePaymentDialog = () => {

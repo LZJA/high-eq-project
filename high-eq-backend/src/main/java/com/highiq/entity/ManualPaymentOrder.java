@@ -20,10 +20,12 @@ public class ManualPaymentOrder {
     private String id;
     private String orderNo;
     private String userId;
+    private String username;
     private String email;
     private String tier;
     private Integer amountCents;
     private String status;
+    private LocalDateTime expiresTime;
     private LocalDateTime submittedTime;
     private LocalDateTime issuedTime;
     private LocalDateTime mailedTime;

@@ -305,11 +305,17 @@ export interface PaymentOrder {
   status: string;
   paymentUrl: string;
   qrImageUrl: string;
+  expiresTime?: string;
+  createTime?: string;
+  submittedTime?: string;
+  issuedTime?: string;
+  mailedTime?: string;
 }
 
 export const paymentAPI = {
   createOrder: async (data: { tier: 'lite' | 'pro'; email: string }) => (await apiClient.post('/payment/orders', data)).data,
   submitOrder: async (orderId: string) => (await apiClient.post(`/payment/orders/${orderId}/submit`)).data,
+  cancelOrder: async (orderId: string) => (await apiClient.post(`/payment/orders/${orderId}/cancel`)).data,
   getMyOrders: async () => (await apiClient.get('/payment/orders')).data,
 };
 
@@ -320,6 +326,7 @@ export const redemptionAPI = {
 export const adminPaymentAPI = {
   list: async (status = 'SUBMITTED') => (await apiClient.get('/admin/payment-orders', { params: { status } })).data,
   issue: async (orderId: string) => (await apiClient.post(`/admin/payment-orders/${orderId}/issue`)).data,
+  reject: async (orderId: string) => (await apiClient.post(`/admin/payment-orders/${orderId}/reject`)).data,
 };
 
 export const ossAPI = {

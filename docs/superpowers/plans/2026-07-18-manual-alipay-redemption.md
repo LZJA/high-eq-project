@@ -56,6 +56,7 @@ payment:
     lite-qr-url: ${PAYMENT_ALIPAY_LITE_QR_URL:/images/payment/alipay-lite.jpg}
     pro-qr-url: ${PAYMENT_ALIPAY_PRO_QR_URL:/images/payment/alipay-pro.jpg}
   mail-from: ${PAYMENT_MAIL_FROM:}
+  admin-notify-email: ${PAYMENT_ADMIN_NOTIFY_EMAIL:}
 ```
 
 - [ ] **Step 4: Run test and commit**
@@ -225,6 +226,7 @@ MAIL_PORT=587
 MAIL_USERNAME=sender@example.com
 MAIL_PASSWORD=app-specific-password
 PAYMENT_MAIL_FROM=sender@example.com
+PAYMENT_ADMIN_NOTIFY_EMAIL=admin@example.com
 ```
 
 - [ ] **Step 3: Verify and deploy only with supplied SMTP credentials**

@@ -3,8 +3,11 @@ package com.highiq.payment;
 import com.highiq.dto.payment.CreatePaymentOrderRequest;
 import com.highiq.dto.payment.PaymentOrderDTO;
 import com.highiq.entity.ManualPaymentOrder;
+import com.highiq.entity.User;
 import com.highiq.mapper.ManualPaymentOrderMapper;
+import com.highiq.mapper.UserMapper;
 import com.highiq.service.ManualPaymentService;
+import org.springframework.context.ApplicationEventPublisher;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -15,16 +18,21 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 class ManualPaymentServiceTest {
     private ManualPaymentOrderMapper orderMapper;
+    private UserMapper userMapper;
+    private ApplicationEventPublisher eventPublisher;
     private ManualPaymentService service;
 
     @BeforeEach
     void setUp() {
         orderMapper = mock(ManualPaymentOrderMapper.class);
-        service = new ManualPaymentService(orderMapper, "https://lite.example", "https://pro.example",
+        userMapper = mock(UserMapper.class);
+        eventPublisher = mock(ApplicationEventPublisher.class);
+        service = new ManualPaymentService(orderMapper, userMapper, eventPublisher, "https://lite.example", "https://pro.example",
                 "/images/lite.jpg", "/images/pro.jpg");
     }
 
@@ -34,11 +42,15 @@ class ManualPaymentServiceTest {
         CreatePaymentOrderRequest request = new CreatePaymentOrderRequest();
         request.setTier("lite");
         request.setEmail("buyer@example.com");
+        when(userMapper.selectById("user-1")).thenReturn(User.builder().id("user-1").username("alice").build());
 
+        LocalDateTime beforeCreate = LocalDateTime.now();
         PaymentOrderDTO order = service.createOrder("user-1", request);
 
         assertThat(order.getTier()).isEqualTo("lite");
         assertThat(order.getAmountCents()).isEqualTo(499);
+        assertThat(order.getExpiresTime()).isAfter(beforeCreate.plusHours(23).plusMinutes(59));
+        assertThat(order.getExpiresTime()).isBefore(beforeCreate.plusHours(24).plusMinutes(1));
         assertThat(order.getPaymentUrl()).startsWith("alipays://platformapi/startapp?saId=10000007&qrcode=");
         assertThat(order.getPaymentUrl()).contains("https%3A%2F%2Flite.example");
         verify(orderMapper).insert(any(ManualPaymentOrder.class));
@@ -52,6 +64,35 @@ class ManualPaymentServiceTest {
         assertThatThrownBy(() -> service.submitOrder("user-2", "order-1"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("订单不存在或不可提交");
+    }
+
+    @Test
+    void rejectsSubmittingAnExpiredPendingOrder() {
+        ManualPaymentOrder order = ManualPaymentOrder.builder()
+                .id("order-1").userId("user-1").status("PENDING")
+                .expiresTime(LocalDateTime.now().minusMinutes(1)).build();
+        when(orderMapper.selectById("order-1")).thenReturn(order);
+
+        assertThatThrownBy(() -> service.submitOrder("user-1", "order-1"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("支付订单已失效，请重新发起支付");
+
+        assertThat(order.getStatus()).isEqualTo("EXPIRED");
+        verify(orderMapper).updateById(order);
+    }
+
+    @Test
+    void cancelsAnUnpaidPendingOrder() {
+        ManualPaymentOrder order = ManualPaymentOrder.builder()
+                .id("order-1").userId("user-1").status("PENDING")
+                .expiresTime(LocalDateTime.now().plusMinutes(10)).build();
+        when(orderMapper.selectById("order-1")).thenReturn(order);
+
+        PaymentOrderDTO cancelled = service.cancelOrder("user-1", "order-1");
+
+        assertThat(cancelled.getStatus()).isEqualTo("CANCELLED");
+        assertThat(order.getStatus()).isEqualTo("CANCELLED");
+        verify(orderMapper).updateById(order);
     }
 
     @Test

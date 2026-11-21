@@ -43,6 +43,15 @@ public class AdminPaymentController {
         return ApiResponse.success("兑换码已发送到用户邮箱", null);
     }
 
+    @PostMapping("/{orderId}/reject")
+    public ApiResponse<Void> reject(@RequestHeader("Authorization") String authorization,
+                                    @PathVariable String orderId,
+                                    @RequestParam(required = false) String note) {
+        String adminId = requireAdmin(authorization);
+        fulfillmentService.reject(orderId, adminId, note);
+        return ApiResponse.success("订单已标记为未通过", null);
+    }
+
     private String requireAdmin(String authorization) {
         String userId = jwtUtil.getUserIdFromToken(authorization.replace("Bearer ", ""));
         User user = userMapper.selectById(userId);

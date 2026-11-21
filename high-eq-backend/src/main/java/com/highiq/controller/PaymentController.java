@@ -33,6 +33,12 @@ public class PaymentController {
         return ApiResponse.success("已提交，等待人工核账", paymentService.submitOrder(userId(authorization), orderId));
     }
 
+    @PostMapping("/{orderId}/cancel")
+    public ApiResponse<PaymentOrderDTO> cancel(@RequestHeader("Authorization") String authorization,
+                                                @PathVariable String orderId) {
+        return ApiResponse.success("支付订单已取消", paymentService.cancelOrder(userId(authorization), orderId));
+    }
+
     @GetMapping
     public ApiResponse<List<PaymentOrderDTO>> mine(@RequestHeader("Authorization") String authorization) {
         return ApiResponse.success("获取成功", paymentService.listOrders(userId(authorization)));

@@ -16,6 +16,8 @@ public class PaymentOrderDTO {
     private String status;
     private String paymentUrl;
     private String qrImageUrl;
+    private LocalDateTime expiresTime;
+    private LocalDateTime createTime;
     private LocalDateTime submittedTime;
     private LocalDateTime issuedTime;
     private LocalDateTime mailedTime;
