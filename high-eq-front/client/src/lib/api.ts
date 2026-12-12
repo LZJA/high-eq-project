@@ -147,10 +147,15 @@ export const authAPI = {
   },
 };
 
+export type MemoryCategory = "taboo" | "promise" | "preference" | "fact";
+export type MemoryStatus = "active" | "done";
+
 export interface SubtextInsight {
   emotion?: string;
   subtext?: string;
   warning?: string;
+  memoryCategory?: MemoryCategory;
+  memoryContent?: string;
 }
 
 export interface RefineSuggestionResponse {
@@ -712,7 +717,19 @@ export const guestApi = {
 
 export default apiClient;
 
-export interface Memory { id:string; content:string }
+export interface Memory {
+  id: string;
+  content: string;
+  category?: MemoryCategory;
+  status?: MemoryStatus;
+  source?: "manual" | "auto" | "extract" | string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+export interface MemoryCandidate {
+  category: MemoryCategory;
+  content: string;
+}
 export interface Usage { operation:string; points:number; model:string; createdAt:string }
 function checked<T>(response:{data:{code:number;message:string;data:T}}):T {
  if(response.data.code!==200) throw new Error(response.data.message);
@@ -723,6 +740,13 @@ export const assistantAPI = {
  checked<string>(await apiClient.post("/copilot/analyze",{task,text,model,images},{timeout:120000})),
  usage:async(page:number)=>checked<Usage[]>(await apiClient.get("/copilot/usage",{params:{page}})),
  memories:async(id:string)=>checked<Memory[]>(await apiClient.get("/copilot/memory/"+id)),
- save:async(id:string,content:string)=>checked<Memory[]>(await apiClient.post("/copilot/memory/"+id,{content})),
+ save:async(id:string,content:string,category:MemoryCategory="fact",source:"manual"|"auto"|"extract"="manual")=>
+   checked<Memory[]>(await apiClient.post("/copilot/memory/"+id,{content,category,source})),
+ saveBatch:async(id:string,items:Array<{content:string;category:MemoryCategory;source?:string}>)=>
+   checked<Memory[]>(await apiClient.post("/copilot/memory/"+id+"/batch",items)),
+ updateMemory:async(id:string,memoryId:string,patch:{content?:string;category?:MemoryCategory;status?:MemoryStatus})=>
+   checked<Memory[]>(await apiClient.put("/copilot/memory/"+id+"/"+memoryId,patch)),
+ extractMemories:async(id:string,source?:string)=>
+   checked<MemoryCandidate[]>(await apiClient.post("/copilot/memory/"+id+"/extract",source?{source}:{}, {timeout:120000})),
  remove:async(id:string,key:string)=>checked<Memory[]>(await apiClient.delete("/copilot/memory/"+id+"/"+key))
 }

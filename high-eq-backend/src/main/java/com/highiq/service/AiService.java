@@ -233,6 +233,7 @@ public class AiService {
                 "   - emotion：4-10字概括对方当下情绪状态（如“略带委屈与试探”“焦虑催进度”）\n" +
                 "   - subtext：15-40字点破对方没直说的真实诉求或心理\n" +
                 "   - warning：12-32字一句具体避坑提醒（不要怎么回）\n" +
+                "   - memoryCategory / memoryContent（可选）：仅当本轮聊天透露了值得长期记住的新信息（且不在已有记忆中）时填写，分类限定为 preference(喜好偏好)/taboo(雷区忌讳)/promise(约定待办)/fact(重要事实)，内容 12-55 字客观陈述；普通寒暄或无新信息时均留空 \"\"\n" +
                 "2. 再严格生成 %d 条风格迥异的回复建议 suggestions：\n" +
                 "   - 数量必须严格等于 %d 条\n" +
                 "   - 每条 20-80 字，直接可复制发送\n" +
@@ -241,7 +242,7 @@ public class AiService {
                 "# 输出格式\n" +
                 "只输出一个 JSON 对象，不要输出 Markdown 代码块或任何额外文字：\n" +
                 "{\n" +
-                "  \"insight\": {\"emotion\":\"\",\"subtext\":\"\",\"warning\":\"\"},\n" +
+                "  \"insight\": {\"emotion\":\"\",\"subtext\":\"\",\"warning\":\"\",\"memoryCategory\":\"\",\"memoryContent\":\"\"},\n" +
                 "  \"suggestions\": [\n" +
                 "    {\"styleLabel\":\"\",\"content\":\"\",\"reason\":\"\"},\n" +
                 "    {\"styleLabel\":\"\",\"content\":\"\",\"reason\":\"\"},\n" +
@@ -288,11 +289,12 @@ public class AiService {
                 "   - emotion：4-10字概括原草稿容易传达出的语气风险（如“略显生硬对抗”“过于委屈退让”）\n" +
                 "   - subtext：15-40字提炼用户真正想守住的核心立场\n" +
                 "   - warning：12-32字提醒原句里容易引发误解的表达点\n" +
+                "   - memoryCategory / memoryContent（可选）：仅当对话中出现值得长期记住的新偏好/雷区/约定/事实时填写（分类 preference/taboo/promise/fact，12-55字），无新信息留空 \"\"\n" +
                 "2. 再严格生成 %d 条不同分寸的润色版本 suggestions（数量必须等于 %d，每条 18-85 字，styleLabel 2-6字且互不重复，reason 8-24字）。\n\n" +
                 "# 输出格式\n" +
                 "只输出一个 JSON 对象，不要输出 Markdown 代码块或任何额外文字：\n" +
                 "{\n" +
-                "  \"insight\": {\"emotion\":\"\",\"subtext\":\"\",\"warning\":\"\"},\n" +
+                "  \"insight\": {\"emotion\":\"\",\"subtext\":\"\",\"warning\":\"\",\"memoryCategory\":\"\",\"memoryContent\":\"\"},\n" +
                 "  \"suggestions\": [\n" +
                 "    {\"styleLabel\":\"\",\"content\":\"\",\"reason\":\"\"},\n" +
                 "    {\"styleLabel\":\"\",\"content\":\"\",\"reason\":\"\"},\n" +
@@ -333,12 +335,12 @@ public class AiService {
                 "# 用户这次真实想法\n%s\n\n" +
                 "# 已生成过的候选（不要重复这些表达和角度）\n%s\n\n" +
                 "# 输出要求\n" +
-                "1. insight：emotion(4-10字对方当下情绪)、subtext(15-40字对方最新潜台词)、warning(12-32字避坑提醒)。\n" +
+                "1. insight：emotion(4-10字对方当下情绪)、subtext(15-40字对方最新潜台词)、warning(12-32字避坑提醒)；若本轮出现值得长期记住且未记录的新偏好/雷区/约定/事实，补充 memoryCategory(preference/taboo/promise/fact) 与 memoryContent(12-55字)，否则留空 \"\"。\n" +
                 "2. suggestions：严格 5 条，优先回应最新消息，不重复用户已说过的话，不推翻已发送的内容；每条 20-80 字，5 个 styleLabel 互不重复，reason 8-24字。\n\n" +
                 "# 输出格式\n" +
                 "只输出一个 JSON 对象，不要输出 Markdown 或额外文字：\n" +
                 "{\n" +
-                "  \"insight\": {\"emotion\":\"\",\"subtext\":\"\",\"warning\":\"\"},\n" +
+                "  \"insight\": {\"emotion\":\"\",\"subtext\":\"\",\"warning\":\"\",\"memoryCategory\":\"\",\"memoryContent\":\"\"},\n" +
                 "  \"suggestions\": [\n" +
                 "    {\"styleLabel\":\"\",\"content\":\"\",\"reason\":\"\"},\n" +
                 "    {\"styleLabel\":\"\",\"content\":\"\",\"reason\":\"\"},\n" +
@@ -384,7 +386,7 @@ public class AiService {
                 "# 输出格式\n" +
                 "只输出一个 JSON 对象，不要输出 Markdown 或额外文字：\n" +
                 "{\n" +
-                "  \"insight\": {\"emotion\":\"原草稿语气风险(4-10字)\",\"subtext\":\"需保留的核心立场(15-40字)\",\"warning\":\"容易误解的点(12-32字)\"},\n" +
+                "  \"insight\": {\"emotion\":\"原草稿语气风险(4-10字)\",\"subtext\":\"需保留的核心立场(15-40字)\",\"warning\":\"容易误解的点(12-32字)\",\"memoryCategory\":\"可选preference/taboo/promise/fact或空\",\"memoryContent\":\"可选12-55字新关系记忆或空\"},\n" +
                 "  \"suggestions\": [\n" +
                 "    {\"styleLabel\":\"\",\"content\":\"\",\"reason\":\"\"},\n" +
                 "    {\"styleLabel\":\"\",\"content\":\"\",\"reason\":\"\"},\n" +
@@ -436,11 +438,17 @@ public class AiService {
                         String emotion = stringValue(insightMap.get("emotion"));
                         String subtext = stringValue(insightMap.get("subtext"));
                         String warning = stringValue(insightMap.get("warning"));
-                        if (!emotion.isBlank() || !subtext.isBlank() || !warning.isBlank()) {
+                        String memoryContent = cleanMemoryCandidate(stringValue(insightMap.get("memoryContent")));
+                        String memoryCategory = memoryContent.isBlank()
+                                ? null
+                                : normalizeMemoryCategory(stringValue(insightMap.get("memoryCategory")));
+                        if (!emotion.isBlank() || !subtext.isBlank() || !warning.isBlank() || !memoryContent.isBlank()) {
                             insight = SubtextInsightDTO.builder()
                                     .emotion(emotion)
                                     .subtext(subtext)
                                     .warning(warning)
+                                    .memoryCategory(memoryCategory)
+                                    .memoryContent(memoryContent.isBlank() ? null : memoryContent)
                                     .build();
                         }
                     }
@@ -668,5 +676,27 @@ public class AiService {
         } else {
             return text.substring(startIndex).trim();
         }
+    }
+
+    private String cleanMemoryCandidate(String raw) {
+        if (raw == null) return "";
+        String trimmed = raw.trim();
+        if (trimmed.length() < 4) return "";
+        if (trimmed.equals("无") || trimmed.equals("暂无") || trimmed.equals("无新信息")
+                || trimmed.equalsIgnoreCase("none") || trimmed.equalsIgnoreCase("null")
+                || trimmed.startsWith("暂无") || trimmed.startsWith("无明显")) {
+            return "";
+        }
+        return trimmed.length() > 200 ? trimmed.substring(0, 200) : trimmed;
+    }
+
+    private String normalizeMemoryCategory(String raw) {
+        if (raw == null) return "fact";
+        return switch (raw.trim().toLowerCase()) {
+            case "preference", "喜好偏好", "偏好" -> "preference";
+            case "taboo", "雷区忌讳", "雷区", "忌讳" -> "taboo";
+            case "promise", "约定待办", "约定", "待办" -> "promise";
+            default -> "fact";
+        };
     }
 }

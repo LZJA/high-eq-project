@@ -287,17 +287,22 @@ export default function PersonProfileDetail({ profileId }: PersonProfileDetailPr
       </section>
 
       <Tabs defaultValue="info" className="w-full">
-        <TabsList className="mb-4 grid w-full max-w-sm grid-cols-2 rounded-xl border border-border bg-secondary/60 p-1">
-          <TabsTrigger value="info" className="rounded-lg">
+        <TabsList className="mb-4 grid h-auto w-full max-w-sm grid-cols-2 items-stretch rounded-xl border border-border bg-secondary/60 p-1">
+          <TabsTrigger value="info" className="h-9 rounded-lg py-0">
             详细资料
           </TabsTrigger>
-          <TabsTrigger value="history" className="rounded-lg">
+          <TabsTrigger value="history" className="h-9 rounded-lg py-0">
             聊天历史 ({totalHistory + sessionCount})
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="info" className="space-y-3">
-          <MemoryPanel key={profileId} profile={profileId} source="" />
+        <TabsContent value="info" className="space-y-4">
+          <MemoryPanel
+            key={profileId}
+            profile={profileId}
+            variant="card"
+            chatCount={totalHistory + sessionCount}
+          />
           <div className="warm-card p-5 sm:p-6">
             {detailRows.length === 0 ? (
               <p className="py-6 text-center text-sm text-muted-foreground">

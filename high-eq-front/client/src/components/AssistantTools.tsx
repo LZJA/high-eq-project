@@ -17,14 +17,12 @@ import {
   AlertCircle,
   AlertTriangle,
   MessageSquareQuote,
-  Bookmark,
-  Trash2,
   Briefcase,
   Heart,
   Users,
   ChevronRight,
 } from "lucide-react";
-import { assistantAPI, type Memory } from "@/lib/api";
+import { assistantAPI } from "@/lib/api";
 import { useQuota } from "@/hooks/useQuota";
 import { readLocal, storeLocal, situations, styleOptions, type Style } from "@/lib/workspace";
 import { Button } from "./ui/button";
@@ -766,143 +764,4 @@ export function AssistantTools({
   );
 }
 
-export function MemoryPanel({
-  profile,
-  source,
-  onChange,
-}: {
-  profile: string;
-  source: string;
-  onChange?: (rows: Memory[]) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const [items, setItems] = useState<Memory[]>([]);
-  const [draft, setDraft] = useState("");
-  const [pending, setPending] = useState(false);
-  const { refresh } = useQuota();
-  function update(rows: Memory[]) {
-    setItems(rows);
-    onChange?.(rows);
-  }
-  useEffect(() => {
-    let live = true;
-    assistantAPI
-      .memories(profile)
-      .then((r) => {
-        if (live) update(r);
-      })
-      .catch(() => toast.error("关系记忆读取失败"));
-    return () => {
-      live = false;
-    };
-  }, [profile]);
-  async function submit(action: string, id?: string) {
-    setPending(true);
-    try {
-      if (action === "extract") {
-        setDraft((await assistantAPI.analyze("memory", source)).slice(0, 500));
-        await refresh();
-      } else if (id) update(await assistantAPI.remove(profile, id));
-      else {
-        update(await assistantAPI.save(profile, draft));
-        setDraft("");
-      }
-    } catch (e: any) {
-      toast.error(e.message);
-    } finally {
-      setPending(false);
-    }
-  }
-  return (
-    <div className="overflow-hidden rounded-xl border border-border/80 bg-secondary/30 text-sm">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-        className="flex w-full min-h-10 items-center justify-between gap-2 px-3 py-2 text-left transition-colors hover:bg-secondary/60"
-      >
-        <span className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-foreground/90">
-          <Bookmark className="size-3.5 shrink-0 text-primary" />
-          <span>关系记忆</span>
-          <span
-            className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[11px] leading-none tabular-nums ${
-              items.length > 0
-                ? "bg-primary/10 font-semibold text-primary"
-                : "bg-secondary text-muted-foreground"
-            }`}
-          >
-            {items.length} 条
-          </span>
-        </span>
-        <span className="flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground">
-          <span>{open ? "收起" : items.length > 0 ? "查看" : "添加"}</span>
-          <ChevronDown
-            className={`size-3.5 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
-          />
-        </span>
-      </button>
-
-      {open && (
-        <div className="space-y-2.5 border-t border-border/70 bg-card/70 px-3 pt-2.5 pb-3">
-          <p className="text-[11px] leading-relaxed text-muted-foreground">
-            保存后自动用于与该对象的后续生成（优先使用最新 10 条），删除不影响历史对话。
-          </p>
-          {items.length > 0 && (
-            <div className="space-y-1.5">
-              {items.map((m) => (
-                <div
-                  key={m.id}
-                  className="flex items-start gap-2 rounded-lg border border-border/70 bg-card px-2.5 py-2"
-                >
-                  <p className="flex-1 text-xs leading-relaxed break-all text-foreground/90">
-                    {m.content}
-                  </p>
-                  <button
-                    type="button"
-                    disabled={pending}
-                    aria-label="删除记忆"
-                    onClick={() => submit("remove", m.id)}
-                    className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-40"
-                  >
-                    <Trash2 className="size-3.5" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-          <Textarea
-            rows={2}
-            className="resize-none rounded-xl border-border bg-card text-xs leading-relaxed shadow-none"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            maxLength={500}
-            placeholder="记下对方的偏好、未解决的问题或约定…"
-          />
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            {source && (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={pending}
-                onClick={() => submit("extract")}
-                className="h-8 rounded-lg px-2.5 text-xs"
-              >
-                {pending ? "处理中…" : "从对话提取 · 1 点"}
-              </Button>
-            )}
-            <Button
-              type="button"
-              size="sm"
-              disabled={!draft.trim() || pending}
-              onClick={() => submit("save")}
-              className="h-8 rounded-lg bg-primary px-3 text-xs text-primary-foreground hover:bg-primary/90"
-            >
-              确认保存
-            </Button>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
+export { MemoryPanel } from "./RelationshipMemoryPanel";

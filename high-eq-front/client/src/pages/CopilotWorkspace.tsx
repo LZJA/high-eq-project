@@ -43,7 +43,12 @@ import {
   transcript,
   type Style,
 } from "@/lib/workspace";
-import { AssistantTools, MemoryPanel } from "@/components/AssistantTools";
+import { AssistantTools } from "@/components/AssistantTools";
+import {
+  MemoryPanel,
+  MemoryCandidateBanner,
+  formatMemoriesForPrompt,
+} from "@/components/RelationshipMemoryPanel";
 import { ScreenReaderDialog } from "@/components/ScreenReaderDialog";
 import { ReplyDeck } from "@/components/ReplyDeck";
 import {
@@ -255,6 +260,7 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
   const [auto, setAuto] = useState(false);
   const [style, setStyle] = useState<Style>(() => readLocal(uid + ":style", {}));
   const [memories, setMemories] = useState<Memory[]>([]);
+  const [dismissedMemoryKeys, setDismissedMemoryKeys] = useState<Set<string>>(() => new Set());
   const [loadingStage, setStage] = useState("");
   const [failed, setFailed] = useState(false);
   const request = useRef<AbortController | null>(null);
@@ -352,7 +358,7 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
   const personalContext = [
     useTalkType ? talkTypeProfile?.contextPrompt : "",
     stylePrompt(style),
-    ...memories.slice(0, 10).map((m) => "已确认的关系记忆：" + m.content),
+    ...formatMemoriesForPrompt(memories),
   ]
     .filter(Boolean)
     .join("\n");
@@ -1606,7 +1612,9 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                     <MemoryPanel
                       key={selectedProfile.id}
                       profile={selectedProfile.id}
+                      variant="compact"
                       source={transcript(messages)}
+                      externalMemories={memories}
                       onChange={setMemories}
                     />
                   )}
@@ -2148,6 +2156,34 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                 {!isGenerating && latestInsight && (
                   <SubtextInsightCard insight={latestInsight} mode={phase} />
                 )}
+                {!isGenerating &&
+                  selectedProfile &&
+                  latestInsight?.memoryContent &&
+                  (() => {
+                    const candidateText = latestInsight.memoryContent.trim();
+                    const candidateKey = `${selectedProfile.id}|${candidateText}`;
+                    const alreadyExists = memories.some(
+                      (m) => m.content.trim().toLowerCase() === candidateText.toLowerCase(),
+                    );
+                    if (!candidateText || alreadyExists || dismissedMemoryKeys.has(candidateKey)) {
+                      return null;
+                    }
+                    return (
+                      <MemoryCandidateBanner
+                        profileId={selectedProfile.id}
+                        profileName={selectedProfile.name}
+                        category={latestInsight.memoryCategory}
+                        content={candidateText}
+                        onSaved={(rows) => {
+                          setMemories(rows);
+                          setDismissedMemoryKeys((prev) => new Set(prev).add(candidateKey));
+                        }}
+                        onDismiss={() =>
+                          setDismissedMemoryKeys((prev) => new Set(prev).add(candidateKey))
+                        }
+                      />
+                    );
+                  })()}
 
                 {/* Suggestions List */}
                 {!isGenerating && suggestions.length > 0 && (
