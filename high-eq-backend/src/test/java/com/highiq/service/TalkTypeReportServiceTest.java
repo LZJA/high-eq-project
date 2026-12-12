@@ -28,7 +28,7 @@ class TalkTypeReportServiceTest {
     @Test
     void generatesStructuredDeepReportWithBasicModel() {
         TalkTypeDeepReportRequest request = sampleRequest();
-        when(aiService.generateText(contains("关系经营者"), eq("deepseek-v4-flash"))).thenReturn("""
+        when(aiService.generateText(contains("关系经营者"), eq("deepseek-v4-flash"), org.mockito.ArgumentMatchers.anyInt())).thenReturn("""
                 {
                   "hiddenPattern": "你很在意关系里的回应是否对等，会主动修复，也会在长期没有回声时感到疲惫。",
                   "innerNeed": "你真正需要的是稳定、清楚、愿意互相照顾的连接。",
@@ -56,7 +56,7 @@ class TalkTypeReportServiceTest {
     @Test
     void fallsBackWhenAiReturnsInvalidJson() {
         TalkTypeDeepReportRequest request = sampleRequest();
-        when(aiService.generateText(contains("关系经营者"), eq("deepseek-v4-flash"))).thenReturn("这不是 JSON");
+        when(aiService.generateText(contains("关系经营者"), eq("deepseek-v4-flash"), org.mockito.ArgumentMatchers.anyInt())).thenReturn("这不是 JSON");
 
         TalkTypeDeepReportResponse report = service.generateDeepReport(request);
 

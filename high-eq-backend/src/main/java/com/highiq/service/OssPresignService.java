@@ -112,6 +112,13 @@ public class OssPresignService {
         };
     }
 
+    public boolean ownsChatImage(String userId, String url) {
+        String example = buildObjectKey(userId, "chat.png", "image/png");
+        String base = resolvePublicUrl(example.substring(0, example.lastIndexOf('/')+1));
+        return url != null && url.startsWith(base)
+                && url.substring(base.length()).matches("[0-9]+-[a-fA-F0-9-]{36}[.](png|jpg|webp|gif)");
+    }
+
     private String resolvePublicUrl(String objectKey) {
         if (!isBlank(publicUrlBase)) {
             return trimTrailingSlash(publicUrlBase) + "/" + objectKey;

@@ -55,6 +55,8 @@ public class SavedPhraseService extends ServiceImpl<SavedPhraseMapper, SavedPhra
                 .id(UUID.randomUUID().toString())
                 .userId(userId)
                 .sourceSuggestionId(trimToNull(request.getSourceSuggestionId()))
+                .folder(metadata(request.getFolder(),64))
+                .tags(metadata(request.getTags(),255))
                 .content(content)
                 .reason(trimToNull(request.getReason()))
                 .styleLabel(trimToNull(request.getStyleLabel()))
@@ -82,6 +84,10 @@ public class SavedPhraseService extends ServiceImpl<SavedPhraseMapper, SavedPhra
         if (request.getStyleLabel() != null) {
             phrase.setStyleLabel(trimToNull(request.getStyleLabel()));
         }
+        if (request.getRoleBackground() != null) phrase.setRoleBackground(metadata(request.getRoleBackground(),255));
+        if (request.getReason() != null) phrase.setReason(request.getReason().trim());
+        if (request.getFolder() != null) phrase.setFolder(metadata(request.getFolder(),64));
+        if (request.getTags() != null) phrase.setTags(metadata(request.getTags(),255));
         if (request.getIsPinned() != null) {
             phrase.setIsPinned(Boolean.TRUE.equals(request.getIsPinned()) ? 1 : 0);
         }
@@ -101,6 +107,12 @@ public class SavedPhraseService extends ServiceImpl<SavedPhraseMapper, SavedPhra
             throw new RuntimeException("收藏话术不存在");
         }
         return phrase;
+    }
+
+    private String metadata(String value, int max) {
+        if (value == null) return "";
+        if (value.length() > max) throw new IllegalArgumentException("文件夹或标签过长");
+        return value.trim();
     }
 
     private String resolveSceneTag(String sceneTag, String styleLabel) {
@@ -123,6 +135,7 @@ public class SavedPhraseService extends ServiceImpl<SavedPhraseMapper, SavedPhra
         return SavedPhraseDTO.builder()
                 .id(phrase.getId())
                 .sourceSuggestionId(phrase.getSourceSuggestionId())
+                .folder(phrase.getFolder()).tags(phrase.getTags())
                 .content(phrase.getContent())
                 .reason(phrase.getReason())
                 .styleLabel(phrase.getStyleLabel())

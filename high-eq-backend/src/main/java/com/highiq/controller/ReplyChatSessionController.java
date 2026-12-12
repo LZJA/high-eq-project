@@ -57,10 +57,12 @@ public class ReplyChatSessionController {
     public ApiResponse<PageResponse<ReplyChatSessionListItemDTO>> listSessions(
             @RequestParam(defaultValue = "1") Integer page,
             @RequestParam(defaultValue = "20") Integer size,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String profileId,
             @RequestHeader("Authorization") String authHeader) {
         try {
             String userId = getUserId(authHeader);
-            return ApiResponse.success("获取成功", chatSessionService.listSessions(userId, page, size));
+            return ApiResponse.success("获取成功", chatSessionService.listSessions(userId, page, size, keyword, profileId));
         } catch (Exception e) {
             log.error("Failed to list reply chat sessions", e);
             return ApiResponse.error(500, e.getMessage());
