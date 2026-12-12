@@ -2,7 +2,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
-import { ChevronDown, LogOut, ShieldCheck, Compass, Sun, Moon, Monitor } from "lucide-react";
+import { ChevronDown, LogOut, ShieldCheck, Compass, Sun, Moon, Monitor, Clock } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -80,7 +80,8 @@ const PRIMARY_NAV_ITEMS: PrimaryNavItem[] = [
 
 export function AppNav({ activePage }: AppNavProps) {
   const { user, logout } = useAuth();
-  const { preference, theme, setPreference } = useTheme();
+  const { preference, theme, schedule, setPreference, setSchedule } = useTheme();
+  const formatHour = (h: number) => `${String(h).padStart(2, "0")}:00`;
   const isAdmin = user?.role?.toUpperCase() === "ADMIN";
   const initial = (user?.username || "U").slice(0, 1).toUpperCase();
 
@@ -155,7 +156,7 @@ export function AppNav({ activePage }: AppNavProps) {
                   <ChevronDown className="size-3.5 text-muted-foreground" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56 rounded-xl border-border p-1.5">
+              <DropdownMenuContent align="end" className="w-60 rounded-xl border-border p-1.5">
                 <DropdownMenuLabel className="px-2.5 py-1.5">
                   <p className="truncate text-sm font-semibold text-foreground">
                     {user?.username || "当前用户"}
@@ -169,20 +170,23 @@ export function AppNav({ activePage }: AppNavProps) {
                     <span>
                       {preference === "system"
                         ? `跟随手机 (${theme === "dark" ? "深色" : "浅色"})`
-                        : preference === "dark"
-                          ? "深色"
-                          : "浅色"}
+                        : preference === "schedule"
+                          ? `定时 (${theme === "dark" ? "夜间深色" : "日间浅色"})`
+                          : preference === "dark"
+                            ? "深色"
+                            : "浅色"}
                     </span>
                   </div>
                   <div
                     role="radiogroup"
                     aria-label="外观主题"
-                    className="grid grid-cols-3 gap-1 rounded-lg bg-secondary/75 p-0.5"
+                    className="grid grid-cols-4 gap-0.5 rounded-lg bg-secondary/75 p-0.5"
                   >
                     {(
                       [
                         { value: "light", label: "浅色", icon: Sun },
                         { value: "dark", label: "深色", icon: Moon },
+                        { value: "schedule", label: "定时", icon: Clock },
                         { value: "system", label: "系统", icon: Monitor },
                       ] as const
                     ).map(({ value, label, icon: Icon }) => {
@@ -194,7 +198,7 @@ export function AppNav({ activePage }: AppNavProps) {
                           role="radio"
                           aria-checked={active}
                           onClick={() => setPreference(value)}
-                          className={`inline-flex h-7 items-center justify-center gap-1 rounded-md text-[11px] font-medium transition-colors ${
+                          className={`inline-flex h-7 items-center justify-center gap-0.5 rounded-md text-[11px] font-medium whitespace-nowrap transition-colors ${
                             active
                               ? "bg-card text-primary shadow-xs"
                               : "text-muted-foreground hover:text-foreground"
@@ -206,6 +210,42 @@ export function AppNav({ activePage }: AppNavProps) {
                       );
                     })}
                   </div>
+                  {preference === "schedule" && (
+                    <div className="mt-2 flex items-center justify-between gap-1.5 rounded-lg bg-secondary/50 px-2 py-1.5 text-[11px] text-muted-foreground">
+                      <span className="shrink-0">深色时段</span>
+                      <div className="flex items-center gap-1">
+                        <select
+                          aria-label="深色开始时间"
+                          value={schedule.startHour}
+                          onChange={(e) =>
+                            setSchedule({ ...schedule, startHour: Number(e.target.value) })
+                          }
+                          className="h-6 rounded-md border border-border bg-card px-1 text-[11px] font-medium text-foreground outline-none"
+                        >
+                          {Array.from({ length: 24 }, (_, h) => (
+                            <option key={h} value={h} disabled={h === schedule.endHour}>
+                              {formatHour(h)}
+                            </option>
+                          ))}
+                        </select>
+                        <span>至</span>
+                        <select
+                          aria-label="深色结束时间"
+                          value={schedule.endHour}
+                          onChange={(e) =>
+                            setSchedule({ ...schedule, endHour: Number(e.target.value) })
+                          }
+                          className="h-6 rounded-md border border-border bg-card px-1 text-[11px] font-medium text-foreground outline-none"
+                        >
+                          {Array.from({ length: 24 }, (_, h) => (
+                            <option key={h} value={h} disabled={h === schedule.startHour}>
+                              {formatHour(h)}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  )}
                 </div>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild className="rounded-lg">
