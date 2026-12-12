@@ -1,0 +1,47 @@
+high-eq-front/client/src/components/RelationshipMemoryPanel.tsx
+  s_fc0d66b49475b0::t_986116db4368c9 1-404,407-415,417-914
+  s_fc0d66b49475b0::t_f1ad5ec543c7b9 405-406,416
+high-eq-backend/src/main/resources/db/migration/V24__relationship_memory_v2.sql
+  s_fc0d66b49475b0::t_43d6415f1cd434 1-6
+high-eq-front/client/src/components/AssistantTools.tsx
+  s_fc0d66b49475b0::t_d02f2cb1820bb9 25,767
+high-eq-front/client/src/pages/PersonProfileDetail.tsx
+  s_fc0d66b49475b0::t_8075644fbc3085 290-291,294,299-305
+high-eq-front/client/src/pages/CopilotWorkspace.tsx
+  s_fc0d66b49475b0::t_23b3b555c7e639 46-51,263,361,1615,1617,2159-2186
+high-eq-backend/src/main/java/com/highiq/service/AiService.java
+  s_fc0d66b49475b0::t_1c650319b42367 236,245,292,297,338,343,389,441-445,450-451
+  s_fc0d66b49475b0::t_5c1ff2d151b2f3 680-701
+high-eq-backend/src/test/java/com/highiq/service/CopilotToolsTest.java
+  s_fc0d66b49475b0::t_33406ad4abd74c 5,11,16
+  s_fc0d66b49475b0::t_1ef5d53bd5d4b9 44-64
+high-eq-front/client/src/lib/api.ts
+  s_fc0d66b49475b0::t_edcb928335d317 150-152,157-158,720-732,743-750
+high-eq-backend/src/main/java/com/highiq/controller/CopilotToolsController.java
+  s_fc0d66b49475b0::t_eb66b401986305 8,21,25-26,30-31,35-55,59-61,65,68
+high-eq-front/client/src/components/ui/tabs.tsx
+  s_fc0d66b49475b0::t_9423db975de589 27,43
+high-eq-backend/src/main/java/com/highiq/dto/SubtextInsightDTO.java
+  s_fc0d66b49475b0::t_f2ca8b5bc3baa4 3,16,24-27
+high-eq-backend/src/main/java/com/highiq/service/CopilotTools.java
+  s_fc0d66b49475b0::t_f6ecbd8f9acc81 3,10,22-23,25-27,73-79,84-148,152-323
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.40",
+  "base_commit_sha": "f152301479ce2d55abc35d28bb93d609d763eea9",
+  "prompts": {},
+  "sessions": {
+    "s_fc0d66b49475b0": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "7dafa47d-2019-40ea-85d5-0a4b4bf18604",
+        "model": "gemini-4-neon-high"
+      },
+      "human_author": "lizijian <lizijian@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,devops.console.sdtyun.com,sd"
+      }
+    }
+  }
+}
