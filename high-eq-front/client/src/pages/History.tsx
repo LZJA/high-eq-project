@@ -1,5 +1,8 @@
 import { useState, useEffect, useMemo } from "react";
-import { replyAPI } from "@/lib/api";
+import { useLocation } from "wouter";
+import { replyAPI, replyChatAPI, savedPhraseAPI } from "@/lib/api";
+import { saveHomeReplyDraft } from "@/lib/homeDraft";
+import { inferSceneTag } from "@/lib/talktypeCopilot";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -24,7 +27,7 @@ import {
   IllustrationEmptyRecords,
   getRelationshipPalette,
 } from "@/components/icons/BrandIcons";
-import { ReplySuggestionCard } from "@/components/ReplySuggestionCard";
+import { ReplySuggestionCard, type SuggestionCardData } from "@/components/ReplySuggestionCard";
 
 interface HistoryItem {
   id: string;
@@ -53,7 +56,9 @@ interface HistoryDetail {
 }
 
 export default function History() {
+  const [, navigate] = useLocation();
   const [isLoading, setIsLoading] = useState(true);
+  const [savedSuggestionIds, setSavedSuggestionIds] = useState<Set<string>>(new Set());
   const [historyList, setHistoryList] = useState<HistoryItem[]>([]);
   const [selectedHistory, setSelectedHistory] = useState<HistoryDetail | null>(null);
   const [isDetailLoading, setIsDetailLoading] = useState(false);
@@ -134,6 +139,60 @@ export default function History() {
   const handleCopy = (content: string) => {
     navigator.clipboard.writeText(content);
     toast.success("已复制到剪贴板");
+  };
+
+  const handleSavePhrase = async (suggestion: SuggestionCardData) => {
+    if (!selectedHistory) return;
+    if (savedSuggestionIds.has(suggestion.id)) {
+      toast.message("已存入个人话术库");
+      return;
+    }
+    try {
+      const res = await savedPhraseAPI.create({
+        sourceSuggestionId: suggestion.id,
+        content: suggestion.content,
+        reason: suggestion.reason,
+        styleLabel: suggestion.styleLabel,
+        sceneTag: inferSceneTag(suggestion.styleLabel, suggestion.content),
+        roleBackground: selectedHistory.roleBackground,
+      });
+      if (res?.code === 200) {
+        setSavedSuggestionIds((prev) => new Set(prev).add(suggestion.id));
+        toast.success("已存入个人话术库");
+      }
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || "收藏话术失败");
+    }
+  };
+
+  const handleContinueChat = async (suggestion: SuggestionCardData) => {
+    if (!selectedHistory) return;
+    try {
+      const res = await replyChatAPI.createSession({
+        historyId: selectedHistory.id,
+        suggestionId: suggestion.id,
+        sentReply: suggestion.content,
+      });
+      if (res?.code === 200 && res?.data?.id) {
+        toast.success("已转入沟通副驾继续聊");
+        navigate(`/reply-chat/${res.data.id}`);
+      } else {
+        throw new Error(res?.message || "创建会话失败");
+      }
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || error?.message || "开启继续聊失败");
+    }
+  };
+
+  const handleBringToWorkspace = () => {
+    if (!selectedHistory) return;
+    saveHomeReplyDraft({
+      chatContent: selectedHistory.chatContent,
+      roleBackground: selectedHistory.roleBackground,
+      userIntent: selectedHistory.userIntent,
+    });
+    toast.success("已带回沟通工作台");
+    navigate("/app");
   };
 
   const formatDate = (dateString: string) => {
@@ -385,6 +444,14 @@ export default function History() {
                       key={suggestion.id}
                       suggestion={suggestion}
                       onCopy={handleCopy}
+                      onSavePhrase={handleSavePhrase}
+                      isPhraseSaved={savedSuggestionIds.has(suggestion.id)}
+                      onContinue={handleContinueChat}
+                      continueLabel="以此继续聊"
+                      secondaryAction={{
+                        label: "带回工作台",
+                        onClick: () => handleBringToWorkspace(),
+                      }}
                       compact
                     />
                   ))}

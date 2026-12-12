@@ -13,6 +13,9 @@ import java.util.List;
 @AllArgsConstructor
 public class ReplyChatSessionDTO {
     private String id;
+    private String personProfileId;
+    private String title;
+    private String mode;
     private String historyId;
     private String sourceSuggestionId;
     private String roleBackground;
@@ -23,6 +26,7 @@ public class ReplyChatSessionDTO {
     private Integer maxTurnCount;
     private Integer warnTurnCount;
     private String status;
+    private SubtextInsightDTO latestInsight;
     private List<ReplyChatMessageDTO> messages;
     private List<ReplyChatSuggestionDTO> latestSuggestions;
 }

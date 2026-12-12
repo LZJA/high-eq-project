@@ -45,9 +45,7 @@ interface ChatMessage {
   turnIndex: number;
 }
 
-interface ChatSuggestion extends SuggestionCardData {
-  isAdopted?: number;
-}
+type ChatSuggestion = SuggestionCardData;
 
 interface ChatSession {
   id: string;

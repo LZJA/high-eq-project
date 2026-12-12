@@ -2,12 +2,14 @@ package com.highiq.controller;
 
 import com.highiq.dto.AdoptChatSuggestionRequest;
 import com.highiq.dto.ApiResponse;
+import com.highiq.dto.AppendChatMessageRequest;
 import com.highiq.dto.CreateReplyChatSessionRequest;
 import com.highiq.dto.GenerateChatSuggestionsRequest;
 import com.highiq.dto.GenerateChatSuggestionsResponse;
 import com.highiq.dto.PageResponse;
 import com.highiq.dto.ReplyChatSessionDTO;
 import com.highiq.dto.ReplyChatSessionListItemDTO;
+import com.highiq.dto.UpdateReplyChatSessionRequest;
 import com.highiq.service.ReplyChatSessionService;
 import com.highiq.util.JwtUtil;
 import jakarta.validation.Valid;
@@ -15,6 +17,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -39,11 +42,11 @@ public class ReplyChatSessionController {
 
     @PostMapping
     public ApiResponse<ReplyChatSessionDTO> createSession(
-            @Valid @RequestBody CreateReplyChatSessionRequest request,
+            @RequestBody(required = false) CreateReplyChatSessionRequest request,
             @RequestHeader("Authorization") String authHeader) {
         try {
             String userId = getUserId(authHeader);
-            return ApiResponse.success("继续聊会话创建成功", chatSessionService.createSession(userId, request));
+            return ApiResponse.success("会话创建成功", chatSessionService.createSession(userId, request));
         } catch (Exception e) {
             log.error("Failed to create reply chat session", e);
             return ApiResponse.error(500, e.getMessage());
@@ -53,7 +56,7 @@ public class ReplyChatSessionController {
     @GetMapping
     public ApiResponse<PageResponse<ReplyChatSessionListItemDTO>> listSessions(
             @RequestParam(defaultValue = "1") Integer page,
-            @RequestParam(defaultValue = "10") Integer size,
+            @RequestParam(defaultValue = "20") Integer size,
             @RequestHeader("Authorization") String authHeader) {
         try {
             String userId = getUserId(authHeader);
@@ -73,6 +76,34 @@ public class ReplyChatSessionController {
             return ApiResponse.success("获取成功", chatSessionService.getSession(userId, sessionId));
         } catch (Exception e) {
             log.error("Failed to get reply chat session", e);
+            return ApiResponse.error(500, e.getMessage());
+        }
+    }
+
+    @PatchMapping("/{sessionId}")
+    public ApiResponse<ReplyChatSessionDTO> updateSession(
+            @PathVariable String sessionId,
+            @RequestBody UpdateReplyChatSessionRequest request,
+            @RequestHeader("Authorization") String authHeader) {
+        try {
+            String userId = getUserId(authHeader);
+            return ApiResponse.success("会话已更新", chatSessionService.updateSession(userId, sessionId, request));
+        } catch (Exception e) {
+            log.error("Failed to update reply chat session", e);
+            return ApiResponse.error(500, e.getMessage());
+        }
+    }
+
+    @PostMapping("/{sessionId}/messages")
+    public ApiResponse<ReplyChatSessionDTO> appendMessage(
+            @PathVariable String sessionId,
+            @Valid @RequestBody AppendChatMessageRequest request,
+            @RequestHeader("Authorization") String authHeader) {
+        try {
+            String userId = getUserId(authHeader);
+            return ApiResponse.success("消息已补录", chatSessionService.appendManualMessage(userId, sessionId, request));
+        } catch (Exception e) {
+            log.error("Failed to append manual chat message", e);
             return ApiResponse.error(500, e.getMessage());
         }
     }

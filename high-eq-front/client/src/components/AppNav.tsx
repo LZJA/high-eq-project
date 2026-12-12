@@ -48,17 +48,17 @@ interface PrimaryNavItem {
 const PRIMARY_NAV_ITEMS: PrimaryNavItem[] = [
   {
     href: "/app",
-    label: "回复助手",
-    mobileLabel: "回复",
-    matchPages: ["app"],
+    label: "沟通工作台",
+    mobileLabel: "工作台",
+    matchPages: ["app", "replyChatHistory"],
     icon: IconCompose,
   },
   {
-    href: "/reply-chat-history",
-    label: "继续聊",
-    mobileLabel: "继续聊",
-    matchPages: ["replyChatHistory"],
-    icon: IconContinueChat,
+    href: "/favorites",
+    label: "话术库",
+    mobileLabel: "话术库",
+    matchPages: ["favorites", "history"],
+    icon: IconRecords,
   },
   {
     href: "/profiles",
@@ -68,11 +68,13 @@ const PRIMARY_NAV_ITEMS: PrimaryNavItem[] = [
     icon: IconProfileCard,
   },
   {
-    href: "/history",
-    label: "记录与收藏",
-    mobileLabel: "记录",
-    matchPages: ["history", "favorites"],
-    icon: IconRecords,
+    href: "/talktype",
+    label: "TalkType",
+    mobileLabel: "人格",
+    matchPages: [],
+    icon: ({ className = "size-5", ...props }) => (
+      <Compass className={className} {...props} />
+    ),
   },
 ];
 
@@ -169,7 +171,13 @@ export function AppNav({ activePage }: AppNavProps) {
                 <DropdownMenuItem asChild className="rounded-lg">
                   <Link href="/favorites" className="flex items-center gap-2">
                     <IconRecords className="size-4 text-primary" />
-                    <span>我的收藏</span>
+                    <span>个人话术库</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="rounded-lg">
+                  <Link href="/history" className="flex items-center gap-2">
+                    <IconContinueChat className="size-4 text-muted-foreground" />
+                    <span>历史归档记录</span>
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild className="rounded-lg">

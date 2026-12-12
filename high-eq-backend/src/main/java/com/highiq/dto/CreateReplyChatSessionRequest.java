@@ -1,15 +1,18 @@
 package com.highiq.dto;
 
-import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 
 @Data
 public class CreateReplyChatSessionRequest {
-    @NotBlank(message = "历史记录不能为空")
+    /** 兼容从历史记录开启继续聊 */
     private String historyId;
-
-    @NotBlank(message = "回复建议不能为空")
     private String suggestionId;
-
     private String sentReply;
+
+    /** v2.0 直接开启新副驾会话 */
+    private String personProfileId;
+    private String roleBackground;
+    private String title;
+    private String mode;
+    private String modelPreference;
 }

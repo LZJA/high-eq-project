@@ -2,7 +2,9 @@ package com.highiq.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.highiq.dto.AdoptChatSuggestionRequest;
+import com.highiq.dto.AppendChatMessageRequest;
 import com.highiq.dto.CreateReplyChatSessionRequest;
 import com.highiq.dto.GenerateChatSuggestionsRequest;
 import com.highiq.dto.GenerateChatSuggestionsResponse;
@@ -11,6 +13,8 @@ import com.highiq.dto.ReplyChatMessageDTO;
 import com.highiq.dto.ReplyChatSessionDTO;
 import com.highiq.dto.ReplyChatSessionListItemDTO;
 import com.highiq.dto.ReplyChatSuggestionDTO;
+import com.highiq.dto.SubtextInsightDTO;
+import com.highiq.dto.UpdateReplyChatSessionRequest;
 import com.highiq.entity.History;
 import com.highiq.entity.ProfileChatHistory;
 import com.highiq.entity.ProfileReplySuggestion;
@@ -44,6 +48,7 @@ public class ReplyChatSessionService extends ServiceImpl<ReplyChatSessionMapper,
     private static final int MAX_CONTEXT_MESSAGES = 16;
     private static final int MAX_MESSAGE_LENGTH = 500;
     private static final int MAX_INTENT_LENGTH = 300;
+    private static final int MAX_TITLE_LENGTH = 80;
     private static final int MAX_SUMMARY_LENGTH = 1200;
 
     private final HistoryMapper historyMapper;
@@ -56,6 +61,7 @@ public class ReplyChatSessionService extends ServiceImpl<ReplyChatSessionMapper,
     private final QwenVisionService qwenVisionService;
     private final DoubaoVisionService doubaoVisionService;
     private final QuotaService quotaService;
+    private final ObjectMapper objectMapper;
 
     public ReplyChatSessionService(
             HistoryMapper historyMapper,
@@ -67,7 +73,8 @@ public class ReplyChatSessionService extends ServiceImpl<ReplyChatSessionMapper,
             AiService aiService,
             QwenVisionService qwenVisionService,
             DoubaoVisionService doubaoVisionService,
-            QuotaService quotaService) {
+            QuotaService quotaService,
+            ObjectMapper objectMapper) {
         this.historyMapper = historyMapper;
         this.replySuggestionMapper = replySuggestionMapper;
         this.profileChatHistoryMapper = profileChatHistoryMapper;
@@ -78,37 +85,76 @@ public class ReplyChatSessionService extends ServiceImpl<ReplyChatSessionMapper,
         this.qwenVisionService = qwenVisionService;
         this.doubaoVisionService = doubaoVisionService;
         this.quotaService = quotaService;
+        this.objectMapper = objectMapper;
     }
 
     @Transactional
     public ReplyChatSessionDTO createSession(String userId, CreateReplyChatSessionRequest request) {
-        SourceContext source = requireSourceContext(userId, request.getHistoryId(), request.getSuggestionId());
-        String sentReply = trimAndLimit(request.getSentReply(), MAX_MESSAGE_LENGTH, "发送内容");
-        if (sentReply == null || sentReply.isBlank()) {
-            sentReply = source.suggestionContent();
+        boolean fromHistory = request != null
+                && request.getHistoryId() != null && !request.getHistoryId().isBlank()
+                && request.getSuggestionId() != null && !request.getSuggestionId().isBlank();
+
+        if (fromHistory) {
+            SourceContext source = requireSourceContext(userId, request.getHistoryId(), request.getSuggestionId());
+            String sentReply = trimAndLimit(request.getSentReply(), MAX_MESSAGE_LENGTH, "发送内容");
+            if (sentReply == null || sentReply.isBlank()) {
+                sentReply = source.suggestionContent();
+            }
+
+            String sessionId = UUID.randomUUID().toString();
+            String autoTitle = buildAutoTitle(source.chatContent(), source.roleBackground());
+            ReplyChatSession session = ReplyChatSession.builder()
+                    .id(sessionId)
+                    .userId(userId)
+                    .personProfileId(source.personProfileId())
+                    .title(autoTitle)
+                    .mode("reply")
+                    .historyId(request.getHistoryId())
+                    .sourceSuggestionId(request.getSuggestionId())
+                    .roleBackground(source.roleBackground())
+                    .initialChatContent(source.chatContent())
+                    .initialUserIntent(source.userIntent())
+                    .modelPreference(source.modelUsed())
+                    .sessionSummary("")
+                    .turnCount(1)
+                    .maxTurnCount(MAX_TURN_COUNT)
+                    .warnTurnCount(WARN_TURN_COUNT)
+                    .messageCount(2)
+                    .status("active")
+                    .build();
+            baseMapper.insert(session);
+
+            insertMessage(sessionId, "opponent", source.chatContent(), "initial", null, 0);
+            insertMessage(sessionId, "user", sentReply, "ai_adopted", request.getSuggestionId(), 1);
+            return getSession(userId, sessionId);
         }
 
+        // v2.0 直接在副驾工作台开启新会话
         String sessionId = UUID.randomUUID().toString();
+        String roleBackground = request == null ? null : trimToNull(request.getRoleBackground());
+        String personProfileId = request == null ? null : trimToNull(request.getPersonProfileId());
+        String title = request == null ? null : trimAndLimit(request.getTitle(), MAX_TITLE_LENGTH, "会话标题");
+        String mode = normalizeMode(request == null ? null : request.getMode());
+        String modelPref = request == null ? AiModel.DEFAULT_MODEL : defaultModel(request.getModelPreference());
+
         ReplyChatSession session = ReplyChatSession.builder()
                 .id(sessionId)
                 .userId(userId)
-                .historyId(request.getHistoryId())
-                .sourceSuggestionId(request.getSuggestionId())
-                .roleBackground(source.roleBackground())
-                .initialChatContent(source.chatContent())
-                .initialUserIntent(source.userIntent())
-                .modelPreference(source.modelUsed())
+                .personProfileId(personProfileId)
+                .title(title)
+                .mode(mode)
+                .roleBackground(roleBackground != null ? roleBackground : "日常聊天对象")
+                .initialChatContent("")
+                .initialUserIntent("")
+                .modelPreference(modelPref)
                 .sessionSummary("")
-                .turnCount(1)
+                .turnCount(0)
                 .maxTurnCount(MAX_TURN_COUNT)
                 .warnTurnCount(WARN_TURN_COUNT)
-                .messageCount(2)
+                .messageCount(0)
                 .status("active")
                 .build();
         baseMapper.insert(session);
-
-        insertMessage(sessionId, "opponent", source.chatContent(), "initial", null, 0);
-        insertMessage(sessionId, "user", sentReply, "ai_adopted", request.getSuggestionId(), 1);
         return getSession(userId, sessionId);
     }
 
@@ -119,7 +165,7 @@ public class ReplyChatSessionService extends ServiceImpl<ReplyChatSessionMapper,
 
     public PageResponse<ReplyChatSessionListItemDTO> listSessions(String userId, Integer page, Integer size) {
         if (page == null || page < 1) page = 1;
-        if (size == null || size < 1) size = 10;
+        if (size == null || size < 1) size = 20;
         int offset = (page - 1) * size;
 
         QueryWrapper<ReplyChatSession> countWrapper = new QueryWrapper<>();
@@ -147,46 +193,131 @@ public class ReplyChatSessionService extends ServiceImpl<ReplyChatSessionMapper,
     }
 
     @Transactional
+    public ReplyChatSessionDTO updateSession(String userId, String sessionId, UpdateReplyChatSessionRequest request) {
+        ReplyChatSession session = requireSession(userId, sessionId);
+        if (request.getTitle() != null) {
+            session.setTitle(trimAndLimit(request.getTitle(), MAX_TITLE_LENGTH, "会话标题"));
+        }
+        if (request.getRoleBackground() != null && !request.getRoleBackground().isBlank()) {
+            session.setRoleBackground(request.getRoleBackground().trim());
+        }
+        if (request.getPersonProfileId() != null) {
+            session.setPersonProfileId(trimToNull(request.getPersonProfileId()));
+        }
+        if (request.getMode() != null && !request.getMode().isBlank()) {
+            session.setMode(normalizeMode(request.getMode()));
+        }
+        baseMapper.updateById(session);
+        return getSession(userId, sessionId);
+    }
+
+    @Transactional
+    public ReplyChatSessionDTO appendManualMessage(String userId, String sessionId, AppendChatMessageRequest request) {
+        ReplyChatSession session = requireActiveSession(userId, sessionId);
+        String role = "user".equalsIgnoreCase(request.getRole()) ? "user" : "opponent";
+        String content = trimAndLimit(request.getContent(), MAX_MESSAGE_LENGTH, "消息内容");
+        if (content == null) {
+            throw new RuntimeException("消息内容不能为空");
+        }
+        int turnIndex = defaultInt(session.getTurnCount());
+        insertMessage(sessionId, role, content, "manual_log", null, turnIndex);
+        session.setMessageCount(defaultInt(session.getMessageCount()) + 1);
+        if ((session.getTitle() == null || session.getTitle().isBlank()) && "opponent".equals(role)) {
+            session.setTitle(buildAutoTitle(content, session.getRoleBackground()));
+        }
+        if (session.getInitialChatContent() == null || session.getInitialChatContent().isBlank()) {
+            session.setInitialChatContent(content);
+        }
+        refreshSessionSummary(session);
+        baseMapper.updateById(session);
+        return getSession(userId, sessionId);
+    }
+
+    @Transactional
     public GenerateChatSuggestionsResponse generateSuggestions(String userId, String sessionId, GenerateChatSuggestionsRequest request) {
         ReplyChatSession session = requireActiveSession(userId, sessionId);
         if (session.getTurnCount() != null && session.getTurnCount() >= session.getMaxTurnCount()) {
-            throw new RuntimeException("这段继续聊已经到达上限，可以重新开启一段新的继续聊");
+            throw new RuntimeException("这段继续聊已经到达上限，可以重新开启一段新的对话");
         }
+
+        String mode = normalizeMode(request.getMode() != null ? request.getMode() : session.getMode());
+        boolean isRewriteMode = "rewrite".equals(mode);
 
         String chatImage = trimToNull(request.getChatImage());
         String opponentMessage = trimAndLimit(request.getOpponentMessage(), MAX_MESSAGE_LENGTH, "对方消息");
-        if (opponentMessage == null && chatImage == null) {
-            throw new RuntimeException("对方说了什么不能为空");
+        String draftReply = trimAndLimit(request.getDraftReply(), MAX_MESSAGE_LENGTH, "待润色草稿");
+
+        if (isRewriteMode && draftReply == null) {
+            throw new RuntimeException("请输入你原本想发的草稿内容");
         }
+        if (!isRewriteMode && opponentMessage == null && chatImage == null) {
+            throw new RuntimeException("请输入对方说了什么或上传聊天截图");
+        }
+
+        if (request.getRoleBackground() != null && !request.getRoleBackground().isBlank()) {
+            session.setRoleBackground(request.getRoleBackground().trim());
+        }
+
         String userIntent = trimAndLimit(request.getUserIntent(), MAX_INTENT_LENGTH, "真实想法");
         String requestedModel = request.getModelPreference() != null && !request.getModelPreference().isBlank()
                 ? request.getModelPreference()
                 : defaultModel(session.getModelPreference());
         AiModel model = AiModel.fromId(requestedModel);
-        if (chatImage != null && !model.isSupportsImage()) {
+        if (!isRewriteMode && chatImage != null && !model.isSupportsImage()) {
             throw new RuntimeException("上传聊天截图需要选择支持截图的模型");
         }
         checkModelAndQuota(userId, requestedModel);
 
         int nextTurnIndex = (session.getTurnCount() == null ? 0 : session.getTurnCount()) + 1;
         List<ReplyChatSuggestionDTO> suggestions;
-        ReplyChatMessage opponent;
-        if (chatImage != null) {
+        SubtextInsightDTO insight = null;
+        ReplyChatMessage anchorMessage;
+
+        if (!isRewriteMode && chatImage != null) {
             ContinueChatGeneration generation = generateFromScreenshot(session, requestedModel, opponentMessage,
                     chatImage, userIntent, collectExcludedContents(sessionId, request.getExcludeSuggestionIds()));
             String summary = trimAndLimit(generation.opponentSummary(), MAX_MESSAGE_LENGTH, "对方说了什么");
             if (summary == null) {
                 summary = opponentMessage != null ? opponentMessage : "已根据聊天截图识别对方说了什么";
             }
-            opponent = insertMessage(sessionId, "opponent", summary, "screenshot_summary", null, nextTurnIndex);
-            suggestions = saveSuggestions(session, opponent, generation.suggestions());
+            anchorMessage = insertMessage(sessionId, "opponent", summary, "screenshot_summary", null, nextTurnIndex);
+            suggestions = saveSuggestions(session, anchorMessage, generation.suggestions());
+            session.setMessageCount(defaultInt(session.getMessageCount()) + 1);
         } else {
-            opponent = insertMessage(sessionId, "opponent", opponentMessage, "manual", null, nextTurnIndex);
-            suggestions = createSuggestionsForMessage(session, opponent, requestedModel, userIntent,
-                    collectExcludedContents(sessionId, request.getExcludeSuggestionIds()));
+            String messageToRecord = isRewriteMode
+                    ? (opponentMessage != null ? opponentMessage : "【草稿润色】" + draftReply)
+                    : opponentMessage;
+            String messageSource = isRewriteMode ? "rewrite_context" : "manual";
+            anchorMessage = insertMessage(sessionId, "opponent", messageToRecord, messageSource, null, nextTurnIndex);
+            session.setMessageCount(defaultInt(session.getMessageCount()) + 1);
+
+            AiGenerationResult generationResult = generateStructuredForSession(
+                    session,
+                    anchorMessage,
+                    requestedModel,
+                    userIntent,
+                    mode,
+                    draftReply,
+                    request.getRewriteGoals(),
+                    request.getTalkTypeContext(),
+                    collectExcludedContents(sessionId, request.getExcludeSuggestionIds())
+            );
+            insight = generationResult.insight();
+            suggestions = saveSuggestions(session, anchorMessage, generationResult.suggestions());
         }
-        session.setMessageCount(defaultInt(session.getMessageCount()) + 1);
+
+        if (session.getInitialChatContent() == null || session.getInitialChatContent().isBlank()) {
+            session.setInitialChatContent(anchorMessage.getContent());
+        }
+        if (session.getTitle() == null || session.getTitle().isBlank()) {
+            session.setTitle(buildAutoTitle(
+                    isRewriteMode ? draftReply : anchorMessage.getContent(),
+                    session.getRoleBackground()
+            ));
+        }
+        session.setMode(mode);
         session.setModelPreference(requestedModel);
+        session.setLatestInsightJson(serializeInsight(insight));
         refreshSessionSummary(session);
         baseMapper.updateById(session);
 
@@ -195,7 +326,8 @@ public class ReplyChatSessionService extends ServiceImpl<ReplyChatSessionMapper,
                 .turnCount(session.getTurnCount())
                 .maxTurnCount(session.getMaxTurnCount())
                 .warnTurnCount(session.getWarnTurnCount())
-                .opponentMessageId(opponent.getId())
+                .opponentMessageId(anchorMessage.getId())
+                .insight(insight)
                 .suggestions(suggestions)
                 .build();
     }
@@ -205,18 +337,34 @@ public class ReplyChatSessionService extends ServiceImpl<ReplyChatSessionMapper,
         ReplyChatSession session = requireActiveSession(userId, sessionId);
         ReplyChatMessage latestOpponent = latestOpponentMessage(sessionId);
         if (latestOpponent == null) {
-            throw new RuntimeException("暂无可换一批的对方消息");
+            throw new RuntimeException("暂无可换一批的对话内容");
         }
 
         String userIntent = request == null ? null : trimAndLimit(request.getUserIntent(), MAX_INTENT_LENGTH, "真实想法");
+        String mode = normalizeMode(request != null && request.getMode() != null ? request.getMode() : session.getMode());
+        String draftReply = request == null ? null : trimAndLimit(request.getDraftReply(), MAX_MESSAGE_LENGTH, "待润色草稿");
         String requestedModel = request != null && request.getModelPreference() != null && !request.getModelPreference().isBlank()
                 ? request.getModelPreference()
                 : defaultModel(session.getModelPreference());
         checkModelAndQuota(userId, requestedModel);
 
         List<String> excludeContents = collectExcludedContents(sessionId, request == null ? null : request.getExcludeSuggestionIds());
-        List<ReplyChatSuggestionDTO> suggestions = createSuggestionsForMessage(session, latestOpponent, requestedModel, userIntent, excludeContents);
+        AiGenerationResult generationResult = generateStructuredForSession(
+                session,
+                latestOpponent,
+                requestedModel,
+                userIntent,
+                mode,
+                draftReply,
+                request == null ? null : request.getRewriteGoals(),
+                request == null ? null : request.getTalkTypeContext(),
+                excludeContents
+        );
+        List<ReplyChatSuggestionDTO> suggestions = saveSuggestions(session, latestOpponent, generationResult.suggestions());
         session.setModelPreference(requestedModel);
+        if (generationResult.insight() != null) {
+            session.setLatestInsightJson(serializeInsight(generationResult.insight()));
+        }
         baseMapper.updateById(session);
 
         return GenerateChatSuggestionsResponse.builder()
@@ -225,6 +373,7 @@ public class ReplyChatSessionService extends ServiceImpl<ReplyChatSessionMapper,
                 .maxTurnCount(session.getMaxTurnCount())
                 .warnTurnCount(session.getWarnTurnCount())
                 .opponentMessageId(latestOpponent.getId())
+                .insight(generationResult.insight() != null ? generationResult.insight() : deserializeInsight(session.getLatestInsightJson()))
                 .suggestions(suggestions)
                 .build();
     }
@@ -237,7 +386,7 @@ public class ReplyChatSessionService extends ServiceImpl<ReplyChatSessionMapper,
             throw new RuntimeException("回复建议不存在");
         }
         if (session.getTurnCount() != null && session.getTurnCount() >= session.getMaxTurnCount()) {
-            throw new RuntimeException("这段继续聊已经到达上限，可以重新开启一段新的继续聊");
+            throw new RuntimeException("这段继续聊已经到达上限，可以重新开启一段新的对话");
         }
 
         String finalContent = trimAndLimit(request.getFinalContent(), MAX_MESSAGE_LENGTH, "发送内容");
@@ -274,16 +423,23 @@ public class ReplyChatSessionService extends ServiceImpl<ReplyChatSessionMapper,
         baseMapper.deleteById(sessionId);
     }
 
-    private List<ReplyChatSuggestionDTO> createSuggestionsForMessage(ReplyChatSession session, ReplyChatMessage opponent,
-                                                                     String requestedModel, String userIntent,
-                                                                     List<String> excludeContents) {
+    private AiGenerationResult generateStructuredForSession(
+            ReplyChatSession session,
+            ReplyChatMessage opponent,
+            String requestedModel,
+            String userIntent,
+            String mode,
+            String draftReply,
+            List<String> rewriteGoals,
+            String talkTypeContext,
+            List<String> excludeContents) {
         List<ReplyChatMessage> messages = listMessages(session.getId());
         List<String> recentMessages = messages.stream()
                 .skip(Math.max(0, messages.size() - MAX_CONTEXT_MESSAGES))
                 .map(message -> ("opponent".equals(message.getRole()) ? "对方：" : "我：") + message.getContent())
                 .collect(Collectors.toList());
 
-        List<String> aiSuggestions = aiService.generateContinueChatReplies(
+        return aiService.generateContinueChatWithInsight(
                 session.getRoleBackground(),
                 session.getInitialChatContent(),
                 session.getInitialUserIntent(),
@@ -291,11 +447,13 @@ public class ReplyChatSessionService extends ServiceImpl<ReplyChatSessionMapper,
                 recentMessages,
                 opponent.getContent(),
                 userIntent,
+                mode,
+                draftReply,
+                rewriteGoals,
+                talkTypeContext,
                 requestedModel,
                 excludeContents
         );
-
-        return saveSuggestions(session, opponent, aiSuggestions);
     }
 
     private List<ReplyChatSuggestionDTO> saveSuggestions(ReplyChatSession session, ReplyChatMessage opponent,
@@ -350,7 +508,7 @@ public class ReplyChatSessionService extends ServiceImpl<ReplyChatSessionMapper,
                 throw new RuntimeException("回复建议不存在");
             }
             return new SourceContext(history.getChatContent(), history.getRoleBackground(), history.getUserIntent(),
-                    history.getModelUsed(), ReplyStyleLabelParser.parse(suggestion.getSuggestionText()).content());
+                    history.getModelUsed(), ReplyStyleLabelParser.parse(suggestion.getSuggestionText()).content(), null);
         }
 
         ProfileChatHistory profileHistory = profileChatHistoryMapper.selectById(historyId);
@@ -361,7 +519,8 @@ public class ReplyChatSessionService extends ServiceImpl<ReplyChatSessionMapper,
             }
             return new SourceContext(profileHistory.getChatContent(), profileHistory.getRoleBackground(),
                     profileHistory.getUserIntent(), profileHistory.getModelUsed(),
-                    ReplyStyleLabelParser.parse(suggestion.getSuggestionText()).content());
+                    ReplyStyleLabelParser.parse(suggestion.getSuggestionText()).content(),
+                    profileHistory.getPersonProfileId());
         }
 
         throw new RuntimeException("历史记录不存在");
@@ -394,7 +553,7 @@ public class ReplyChatSessionService extends ServiceImpl<ReplyChatSessionMapper,
     private ReplyChatSession requireActiveSession(String userId, String sessionId) {
         ReplyChatSession session = requireSession(userId, sessionId);
         if (!"active".equals(session.getStatus())) {
-            throw new RuntimeException("这段继续聊已结束，可以重新开启一段新的继续聊");
+            throw new RuntimeException("这段继续聊已结束，可以重新开启一段新的对话");
         }
         return session;
     }
@@ -478,6 +637,9 @@ public class ReplyChatSessionService extends ServiceImpl<ReplyChatSessionMapper,
                                              List<ReplyChatSuggestion> latestSuggestions) {
         return ReplyChatSessionDTO.builder()
                 .id(session.getId())
+                .personProfileId(session.getPersonProfileId())
+                .title(session.getTitle())
+                .mode(normalizeMode(session.getMode()))
                 .historyId(session.getHistoryId())
                 .sourceSuggestionId(session.getSourceSuggestionId())
                 .roleBackground(session.getRoleBackground())
@@ -488,6 +650,7 @@ public class ReplyChatSessionService extends ServiceImpl<ReplyChatSessionMapper,
                 .maxTurnCount(session.getMaxTurnCount())
                 .warnTurnCount(session.getWarnTurnCount())
                 .status(session.getStatus())
+                .latestInsight(deserializeInsight(session.getLatestInsightJson()))
                 .messages(messages.stream().map(this::toMessageDTO).collect(Collectors.toList()))
                 .latestSuggestions(latestSuggestions.stream().map(this::toSuggestionDTO).collect(Collectors.toList()))
                 .build();
@@ -518,6 +681,9 @@ public class ReplyChatSessionService extends ServiceImpl<ReplyChatSessionMapper,
         ReplyChatMessage latest = latestMessage(session.getId());
         return ReplyChatSessionListItemDTO.builder()
                 .id(session.getId())
+                .personProfileId(session.getPersonProfileId())
+                .title(session.getTitle())
+                .mode(normalizeMode(session.getMode()))
                 .roleBackground(session.getRoleBackground())
                 .initialChatContent(session.getInitialChatContent())
                 .latestMessage(latest == null ? session.getInitialChatContent() : latest.getContent())
@@ -558,6 +724,37 @@ public class ReplyChatSessionService extends ServiceImpl<ReplyChatSessionMapper,
         session.setSessionSummary(nextSummary);
     }
 
+    private String serializeInsight(SubtextInsightDTO insight) {
+        if (insight == null) return null;
+        try {
+            return objectMapper.writeValueAsString(insight);
+        } catch (Exception e) {
+            log.warn("Failed to serialize subtext insight: {}", e.getMessage());
+            return null;
+        }
+    }
+
+    private SubtextInsightDTO deserializeInsight(String json) {
+        if (json == null || json.isBlank()) return null;
+        try {
+            return objectMapper.readValue(json, SubtextInsightDTO.class);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private String buildAutoTitle(String text, String roleBackground) {
+        String clean = text == null ? "" : text.replace("【草稿润色】", "").replaceAll("\\s+", " ").trim();
+        if (clean.isEmpty()) {
+            return roleBackground == null || roleBackground.isBlank() ? "新对话" : "与" + roleBackground + "的对话";
+        }
+        return clean.length() > 18 ? clean.substring(0, 18) + "…" : clean;
+    }
+
+    private String normalizeMode(String mode) {
+        return "rewrite".equalsIgnoreCase(mode) ? "rewrite" : "reply";
+    }
+
     private String trimAndLimit(String value, int maxLength, String fieldName) {
         if (value == null || value.trim().isEmpty()) {
             return null;
@@ -582,6 +779,6 @@ public class ReplyChatSessionService extends ServiceImpl<ReplyChatSessionMapper,
     }
 
     private record SourceContext(String chatContent, String roleBackground, String userIntent,
-                                 String modelUsed, String suggestionContent) {
+                                 String modelUsed, String suggestionContent, String personProfileId) {
     }
 }

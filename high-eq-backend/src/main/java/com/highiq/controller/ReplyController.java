@@ -5,6 +5,8 @@ import com.highiq.dto.GenerateReplyRequest;
 import com.highiq.dto.GenerateReplyResponse;
 import com.highiq.dto.HistoryDTO;
 import com.highiq.dto.PageResponse;
+import com.highiq.dto.RefineSuggestionRequest;
+import com.highiq.dto.RefineSuggestionResponse;
 import com.highiq.dto.RegenerateReplyRequest;
 import com.highiq.service.ReplyService;
 import com.highiq.util.JwtUtil;
@@ -46,6 +48,24 @@ public class ReplyController {
             return ApiResponse.success("回复生成成功", response);
         } catch (Exception e) {
             log.error("Failed to generate replies", e);
+            return ApiResponse.error(500, e.getMessage());
+        }
+    }
+
+    /**
+     * 单条回复原地微调
+     */
+    @PostMapping("/refine")
+    public ApiResponse<RefineSuggestionResponse> refineSuggestion(
+            @Valid @RequestBody RefineSuggestionRequest request,
+            @RequestHeader("Authorization") String authHeader) {
+        try {
+            String token = authHeader.replace("Bearer ", "");
+            String userId = jwtUtil.getUserIdFromToken(token);
+            RefineSuggestionResponse response = replyService.refineSingleReply(userId, request);
+            return ApiResponse.success("微调成功", response);
+        } catch (Exception e) {
+            log.error("Failed to refine suggestion", e);
             return ApiResponse.error(500, e.getMessage());
         }
     }

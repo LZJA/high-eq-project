@@ -14,16 +14,14 @@ import { BrandMark } from "./components/icons/BrandIcons";
 const HighEqReply = lazy(() => import("./pages/HighEqReply"));
 const Login = lazy(() => import("./pages/Login"));
 const Register = lazy(() => import("./pages/Register"));
-const ReplyApp = lazy(() => import("./pages/ReplyApp"));
+const CopilotWorkspace = lazy(() => import("./pages/CopilotWorkspace"));
 const ReplyChatHistory = lazy(() => import("./pages/ReplyChatHistory"));
-const ReplyChatSession = lazy(() => import("./pages/ReplyChatSession"));
 const GuestReplyApp = lazy(() => import("./pages/GuestReplyApp"));
 const GuestReplyChatSession = lazy(() => import("./pages/GuestReplyChatSession"));
 const History = lazy(() => import("./pages/History"));
 const Favorites = lazy(() => import("./pages/Favorites"));
 const PersonProfiles = lazy(() => import("./pages/PersonProfiles"));
 const PersonProfileForm = lazy(() => import("./pages/PersonProfileForm"));
-const PersonProfileChat = lazy(() => import("./pages/PersonProfileChat"));
 const PersonProfileDetail = lazy(() => import("./pages/PersonProfileDetail"));
 const AdminStatistics = lazy(() => import("./pages/AdminStatistics"));
 const Orders = lazy(() => import("./pages/Orders"));
@@ -73,7 +71,7 @@ function Router() {
             {() =>
               user ? (
                 <ProtectedRoute>
-                  <ReplyApp />
+                  <CopilotWorkspace />
                 </ProtectedRoute>
               ) : (
                 <GuestReplyApp />
@@ -90,7 +88,7 @@ function Router() {
           <Route path={"/reply-chat/:sessionId"}>
             {({ sessionId }: { sessionId: string }) => (
               <ProtectedRoute>
-                <ReplyChatSession sessionId={sessionId} />
+                <CopilotWorkspace initialSessionId={sessionId} />
               </ProtectedRoute>
             )}
           </Route>
@@ -144,7 +142,7 @@ function Router() {
           <Route path={"/profiles/:profileId/chat"}>
             {({ profileId }: { profileId: string }) => (
               <ProtectedRoute>
-                <PersonProfileChat profileId={profileId} />
+                <CopilotWorkspace initialProfileId={profileId} />
               </ProtectedRoute>
             )}
           </Route>

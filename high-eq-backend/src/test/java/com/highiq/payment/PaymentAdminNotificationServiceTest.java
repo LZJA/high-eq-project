@@ -4,6 +4,7 @@ import com.highiq.entity.ManualPaymentOrder;
 import com.highiq.service.PaymentAdminNotificationService;
 import com.highiq.service.PaymentOrderSubmittedEvent;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 
@@ -11,14 +12,22 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class PaymentAdminNotificationServiceTest {
+
+    @SuppressWarnings("unchecked")
+    private static ObjectProvider<JavaMailSender> providerOf(JavaMailSender sender) {
+        ObjectProvider<JavaMailSender> provider = mock(ObjectProvider.class);
+        when(provider.getIfAvailable()).thenReturn(sender);
+        return provider;
+    }
 
     @Test
     void sendsSubmittedOrderDetailsToConfiguredAdmin() {
         JavaMailSender sender = mock(JavaMailSender.class);
         PaymentAdminNotificationService service = new PaymentAdminNotificationService(
-                () -> sender, "sender@example.com", "admin@example.com");
+                providerOf(sender), "sender@example.com", "admin@example.com");
 
         service.handleSubmittedOrder(new PaymentOrderSubmittedEvent(ManualPaymentOrder.builder()
                 .orderNo("PM123").username("alice").tier("pro").amountCents(999)
@@ -36,7 +45,7 @@ class PaymentAdminNotificationServiceTest {
     void skipsNotificationWhenAdminEmailIsNotConfigured() {
         JavaMailSender sender = mock(JavaMailSender.class);
         PaymentAdminNotificationService service = new PaymentAdminNotificationService(
-                () -> sender, "sender@example.com", "");
+                providerOf(sender), "sender@example.com", "");
 
         service.handleSubmittedOrder(new PaymentOrderSubmittedEvent(ManualPaymentOrder.builder()
                 .orderNo("PM123").build()));
