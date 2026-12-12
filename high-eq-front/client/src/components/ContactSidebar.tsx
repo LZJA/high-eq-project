@@ -1,56 +1,62 @@
 import { useState } from "react";
-import { MessageCircle, X } from "lucide-react";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { IconContinueChat } from "@/components/icons/BrandIcons";
 
 export default function ContactSidebar() {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
     <>
-      {/* 浮动按钮 */}
       <Button
         onClick={() => setIsOpen(true)}
-        className="fixed right-6 bottom-6 w-14 h-14 rounded-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 shadow-xl z-40"
+        aria-label="联系作者"
+        className="fixed right-5 bottom-5 z-40 h-12 rounded-full bg-primary px-4 text-primary-foreground shadow-lg shadow-primary/20 transition-all hover:bg-primary/90 hover:-translate-y-0.5"
       >
-        <MessageCircle className="w-6 h-6" />
+        <IconContinueChat className="size-5" />
+        <span className="hidden text-xs font-medium sm:inline">反馈与交流</span>
       </Button>
 
-      {/* 侧边栏 */}
       {isOpen && (
         <>
           <div
-            className="fixed inset-0 bg-black/50 z-40"
+            className="fixed inset-0 z-40 bg-foreground/25 backdrop-blur-[2px]"
             onClick={() => setIsOpen(false)}
           />
-          <Card className="fixed right-0 top-0 h-full w-80 z-50 rounded-none shadow-2xl p-6 flex flex-col">
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="text-lg font-bold">联系作者</h3>
+          <Card className="fixed right-0 top-0 z-50 flex h-full w-80 flex-col rounded-none border-l border-border bg-card p-6 shadow-2xl">
+            <div className="mb-6 flex items-center justify-between border-b border-border pb-4">
+              <div>
+                <h3 className="text-base font-semibold text-foreground">联系作者</h3>
+                <p className="text-xs text-muted-foreground">产品反馈与使用交流</p>
+              </div>
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={() => setIsOpen(false)}
+                aria-label="关闭"
               >
-                <X className="w-5 h-5" />
+                <X className="size-5" />
               </Button>
             </div>
 
-            <div className="flex-1 flex flex-col items-center justify-center">
-              <p className="text-sm text-gray-600 dark:text-gray-400 mb-4 text-center">
+            <div className="flex flex-1 flex-col items-center justify-center">
+              <p className="mb-4 text-center text-sm text-muted-foreground">
                 扫描二维码添加作者微信
               </p>
-              <div className="w-64 bg-white dark:bg-gray-800 rounded-lg p-2 shadow-lg">
+              <div className="w-60 rounded-xl border border-border bg-secondary/40 p-2.5">
                 <img
                   src="/images/wechat-qr.jpg"
                   alt="微信二维码"
-                  className="w-full h-auto"
+                  className="h-auto w-full rounded-lg"
                   onError={(e) => {
-                    e.currentTarget.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Crect fill='%23f3f4f6' width='200' height='200'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%239ca3af' font-size='14'%3E请放置二维码%3C/text%3E%3C/svg%3E";
+                    e.currentTarget.src =
+                      "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Crect fill='%23f4f0e9' width='200' height='200'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%23746d64' font-size='14'%3E请放置二维码%3C/text%3E%3C/svg%3E";
                   }}
                 />
               </div>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-4 text-center">
-                有问题或建议？欢迎交流
+              <p className="mt-4 text-center text-xs text-muted-foreground">
+                遇到问题或有更好的建议，欢迎随时沟通
               </p>
             </div>
           </Card>

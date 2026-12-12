@@ -3,15 +3,10 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { toast } from "sonner";
 import { Link } from "wouter";
+import { BrandMark } from "@/components/icons/BrandIcons";
+import { Spinner } from "@/components/ui/spinner";
 
 export default function Login() {
   const { login } = useAuth();
@@ -43,24 +38,28 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 dark:from-gray-900 dark:via-purple-900/10 dark:to-pink-900/10 p-4 relative overflow-hidden">
-      {/* 背景装饰 */}
-      <div className="absolute top-20 left-10 w-96 h-96 bg-blue-300/20 rounded-full blur-3xl animate-pulse"></div>
-      <div className="absolute bottom-20 right-10 w-96 h-96 bg-purple-300/20 rounded-full blur-3xl animate-pulse" style={{animationDelay: '1s'}}></div>
-
-      <Card className="w-full max-w-md shadow-2xl border-0 relative z-10 opacity-0 animate-fade-in-up">
-        <CardHeader className="space-y-1 text-center">
-          <CardTitle className="text-[28px] font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">
-            HighEQ
-          </CardTitle>
-          <CardDescription className="text-base">
-            高情商回复生成助手
-          </CardDescription>
-          <p className="text-sm text-muted-foreground mt-2">
-            登录您的账户以继续
+    <div className="min-h-screen warm-canvas flex flex-col items-center justify-center p-4">
+      <div className="w-full max-w-md animate-fade-in-up">
+        <div className="mb-6 flex flex-col items-center text-center">
+          <Link href="/" className="mb-3 inline-flex items-center gap-2.5">
+            <BrandMark className="size-10" />
+            <span className="text-2xl font-bold tracking-tight text-foreground">
+              HighEQ
+            </span>
+          </Link>
+          <p className="text-sm text-muted-foreground">
+            高情商沟通助手 · 让每次回复都恰到好处
           </p>
-        </CardHeader>
-        <CardContent>
+        </div>
+
+        <section className="warm-card p-6 sm:p-8">
+          <div className="mb-6">
+            <h1 className="text-xl font-semibold text-foreground">欢迎回来</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              登录您的账户，继续查看人物档案与继续聊会话
+            </p>
+          </div>
+
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="username">用户名</Label>
@@ -69,15 +68,16 @@ export default function Login() {
                 type="text"
                 placeholder="请输入用户名"
                 value={formData.username}
-                onChange={e =>
+                onChange={(e) =>
                   setFormData({ ...formData, username: e.target.value })
                 }
                 disabled={isLoading}
                 autoComplete="username"
                 required
-                className="transition-all duration-300 focus:scale-[1.02]"
+                className="h-10 rounded-xl border-input bg-card shadow-none"
               />
             </div>
+
             <div className="space-y-2">
               <Label htmlFor="password">密码</Label>
               <Input
@@ -85,34 +85,48 @@ export default function Login() {
                 type="password"
                 placeholder="请输入密码"
                 value={formData.password}
-                onChange={e =>
+                onChange={(e) =>
                   setFormData({ ...formData, password: e.target.value })
                 }
                 disabled={isLoading}
                 autoComplete="current-password"
                 required
-                className="transition-all duration-300 focus:scale-[1.02]"
+                className="h-10 rounded-xl border-input bg-card shadow-none"
               />
             </div>
+
             <Button
               type="submit"
-              className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 transition-all duration-300 hover:scale-105"
+              className="mt-2 h-11 w-full rounded-xl bg-primary text-sm font-medium text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/92"
               disabled={isLoading}
             >
-              {isLoading ? "登录中..." : "登录"}
+              {isLoading ? (
+                <>
+                  <Spinner className="mr-2" />
+                  登录中...
+                </>
+              ) : (
+                "登录"
+              )}
             </Button>
           </form>
-          <div className="mt-4 text-center text-sm text-muted-foreground">
-            还没有账户？{" "}
-            <Link
-              href="/register"
-              className="text-blue-600 hover:text-purple-600 hover:underline font-medium transition-colors duration-300"
-            >
-              立即注册
+
+          <div className="mt-5 flex items-center justify-between border-t border-border/80 pt-4 text-xs text-muted-foreground">
+            <Link href="/app" className="hover:text-foreground transition-colors">
+              先以游客身份体验
             </Link>
+            <span>
+              还没有账户？{" "}
+              <Link
+                href="/register"
+                className="font-semibold text-primary hover:underline underline-offset-4"
+              >
+                立即注册
+              </Link>
+            </span>
           </div>
-        </CardContent>
-      </Card>
+        </section>
+      </div>
     </div>
   );
 }

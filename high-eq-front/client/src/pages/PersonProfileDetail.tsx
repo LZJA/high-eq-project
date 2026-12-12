@@ -2,15 +2,13 @@ import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { profileAPI } from "@/lib/api";
 import { PersonProfile } from "@/types";
-import { AppNav } from "@/components/AppNav";
+import { PageShell } from "@/components/PageShell";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Pagination } from "@/components/ui/pagination";
 import { toast } from "sonner";
-import { ArrowLeft, Edit, Heart, MessageCircle, Trash2, User } from "lucide-react";
+import { ArrowLeft, Copy, Edit, Heart, Trash2 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -29,6 +27,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ImagePreview } from "@/components/ImagePreview";
+import {
+  IconCompose,
+  IllustrationEmptyRecords,
+  getRelationshipPalette,
+  getStyleTone,
+} from "@/components/icons/BrandIcons";
 
 interface PersonProfileDetailProps {
   profileId: string;
@@ -54,7 +58,6 @@ interface HistoryItem {
 interface HistoryDetail extends HistoryItem {
   suggestions: HistorySuggestion[];
 }
-
 
 export default function PersonProfileDetail({ profileId }: PersonProfileDetailProps) {
   const [, setLocation] = useLocation();
@@ -105,7 +108,6 @@ export default function PersonProfileDetail({ profileId }: PersonProfileDetailPr
 
   const handleDeleteProfile = async () => {
     if (!deleteId) return;
-
     try {
       await profileAPI.deleteProfile(deleteId);
       toast.success("删除成功");
@@ -135,7 +137,6 @@ export default function PersonProfileDetail({ profileId }: PersonProfileDetailPr
   const handleToggleHistoryFavorite = async (historyId: string) => {
     try {
       await profileAPI.toggleProfileHistoryFavorite(profileId, historyId);
-
       setHistory((prev) =>
         prev.map((item) =>
           item.id === historyId ? { ...item, isFavorite: !item.isFavorite } : item
@@ -144,314 +145,335 @@ export default function PersonProfileDetail({ profileId }: PersonProfileDetailPr
       setSelectedHistory((prev) =>
         prev && prev.id === historyId ? { ...prev, isFavorite: !prev.isFavorite } : prev
       );
-
       toast.success("收藏状态已更新");
     } catch (error: any) {
       toast.error(error.response?.data?.message || "操作失败");
     }
   };
 
-  const handleGoBack = () => {
-    setLocation("/profiles");
+  const handleCopy = (content: string) => {
+    navigator.clipboard.writeText(content);
+    toast.success("已复制到剪贴板");
   };
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
-        <AppNav showLogout />
-        <div className="flex justify-center py-12">
+      <PageShell activePage="profiles" maxWidthClass="max-w-4xl">
+        <div className="flex justify-center py-16">
           <Spinner />
         </div>
-      </div>
+      </PageShell>
     );
   }
 
-  if (!profile) {
-    return null;
-  }
+  if (!profile) return null;
 
+  const palette = getRelationshipPalette(profile.relationship);
+  const detailRows = [
+    { label: "星座", value: profile.zodiacSign },
+    { label: "属相", value: profile.chineseZodiac },
+    { label: "兴趣爱好", value: profile.hobbies },
+    { label: "备注", value: profile.notes },
+  ].filter((item) => !!item.value);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 relative overflow-hidden">
-      {/* 背景装饰 */}
-      <div className="absolute top-20 left-10 w-72 h-72 bg-blue-400/20 rounded-full blur-3xl animate-pulse" />
-      <div className="absolute bottom-20 right-10 w-96 h-96 bg-purple-400/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }} />
+    <PageShell activePage="profiles" maxWidthClass="max-w-4xl">
+      <Button
+        variant="ghost"
+        size="sm"
+        className="mb-4 h-8 rounded-lg px-2.5 text-muted-foreground hover:bg-secondary hover:text-foreground"
+        onClick={() => setLocation("/profiles")}
+      >
+        <ArrowLeft className="mr-1.5 size-4" />
+        返回人物档案
+      </Button>
 
-      <AppNav showLogout />
-
-      <div className="container mx-auto px-4 py-4 sm:py-8 max-w-4xl relative z-10">
-        <Button variant="ghost" className="mb-3 sm:mb-4" onClick={handleGoBack}>
-          <ArrowLeft className="size-4 mr-2" />
-          返回列表
-        </Button>
-
-        <Card className="mb-4 sm:mb-6 animate-fade-in-up">
-          <CardContent>
-            <div className="flex items-start gap-2 sm:gap-4">
-              <div className="size-12 sm:size-16 rounded-full bg-primary/4 flex items-center justify-center shrink-0">
-                {profile.avatarUrl ? (
-                  <img
-                    src={profile.avatarUrl}
-                    alt={profile.name}
-                    className="size-12 sm:size-16 rounded-full object-cover"
-                  />
-                ) : (
-                  <User className="size-6 sm:size-8 text-primary" />
-                )}
-              </div>
-
-              <div className="flex-1">
-                <div className="flex items-center gap-2 mb-2">
-                  <h1 className="text-2xl font-bold">{profile.name}</h1>
-                  {profile.isFavorite && (
-                    <Heart className="size-5 text-red-500 fill-red-500" />
-                  )}
-                </div>
-
-                <div className="flex flex-wrap gap-2 mb-3">
-                  {profile.gender && <Badge>{profile.gender}</Badge>}
-                  {profile.age && <Badge variant="outline">{profile.age} 岁</Badge>}
-                  {profile.relationship && <Badge variant="secondary">{profile.relationship}</Badge>}
-                  {profile.occupation && <Badge variant="outline">{profile.occupation}</Badge>}
-                </div>
-
-                {profile.personality && (
-                  <p className="text-sm text-muted-foreground mb-3">{profile.personality}</p>
-                )}
-
-                <div className="flex gap-2">
-                  <Button onClick={() => setLocation(`/profiles/${profileId}/chat`)}>
-                    <MessageCircle className="size-4 mr-2" />
-                    开始聊天
-                  </Button>
-                  <Button variant="outline" onClick={() => setLocation(`/profiles/${profileId}/edit`)}>
-                    <Edit className="size-4 mr-2" />
-                    编辑
-                  </Button>
-                  <Button variant="ghost" onClick={() => setDeleteId(profileId)}>
-                    <Trash2 className="size-4 text-destructive" />
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Tabs defaultValue="info" className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="info">详细信息</TabsTrigger>
-            <TabsTrigger value="history">聊天历史 ({totalHistory})</TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="info">
-            <Card>
-              <CardContent className="pt-6 space-y-4">
-                {profile.zodiacSign && (
-                  <div>
-                    <p className="text-sm text-muted-foreground">星座</p>
-                    <p className="font-medium">{profile.zodiacSign}</p>
-                  </div>
-                )}
-
-                {profile.chineseZodiac && (
-                  <div>
-                    <p className="text-sm text-muted-foreground">生肖</p>
-                    <p className="font-medium">{profile.chineseZodiac}</p>
-                  </div>
-                )}
-
-                {profile.hobbies && (
-                  <div>
-                    <p className="text-sm text-muted-foreground">兴趣爱好</p>
-                    <p className="font-medium mt-1">{profile.hobbies}</p>
-                  </div>
-                )}
-
-                {profile.notes && (
-                  <div>
-                    <p className="text-sm text-muted-foreground">备注</p>
-                    <p className="text-sm">{profile.notes}</p>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="history">
-            {history.length === 0 ? (
-              <Card>
-                <CardContent className="py-12 text-center text-muted-foreground">
-                  <MessageCircle className="size-12 mx-auto mb-4 opacity-50" />
-                  <p>暂无聊天记录</p>
-                  <p className="text-sm mt-1">开始与 {profile.name} 聊天后，记录会显示在这里。</p>
-                </CardContent>
-              </Card>
+      {/* 顶部人物名片卡 */}
+      <section className="warm-card mb-6 p-5 sm:p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+          <div
+            className={`flex size-16 shrink-0 items-center justify-center rounded-full border text-xl font-semibold ${palette.avatarBg} ${palette.avatarText}`}
+          >
+            {profile.avatarUrl ? (
+              <img
+                src={profile.avatarUrl}
+                alt={profile.name}
+                className="size-16 rounded-full object-cover"
+              />
             ) : (
-              <div className="space-y-3">
-                {history.map((item) => (
-                  <Card
-                    key={item.id}
-                    className="hover:shadow-md transition-shadow cursor-pointer"
-                    onClick={() => handleOpenHistoryDetail(item.id)}
-                  >
-                    <CardContent className="pt-4">
-                      <div className="flex items-start justify-between gap-2 mb-2">
-                        <div className="flex-1 min-w-0">
-                          {item.chatImage && (
-                            <img
-                              src={item.chatImage}
-                              alt="聊天截图"
-                              className="w-16 h-16 object-cover rounded mb-2 cursor-pointer"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setPreviewImage(item.chatImage!);
-                              }}
-                            />
-                          )}
-                          <p className="text-sm text-muted-foreground line-clamp-1">
-                            {item.chatContent || "（图片内容）"}
-                          </p>
-                          <p className="text-xs text-muted-foreground mt-1">{item.createTime}</p>
-                        </div>
-                        {item.isFavorite && (
-                          <Heart className="size-4 text-red-500 fill-red-500 shrink-0" />
-                        )}
-                      </div>
-                      <p className="text-sm text-muted-foreground bg-muted/50 rounded p-2">
-                        意图：{item.userIntent}
-                      </p>
-                    </CardContent>
-                  </Card>
-                ))}
+              profile.name.slice(0, 1)
+            )}
+          </div>
 
-                <Pagination
-                  currentPage={currentPage}
-                  totalPages={totalPages}
-                  onPageChange={setCurrentPage}
-                />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-2xl font-bold text-foreground">{profile.name}</h1>
+              {profile.isFavorite && (
+                <Heart className="size-4 fill-[#D96B4F] text-[#D96B4F]" />
+              )}
+              {profile.relationship && (
+                <span
+                  className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${palette.badgeClass}`}
+                >
+                  {profile.relationship}
+                </span>
+              )}
+            </div>
+
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {profile.gender && (
+                <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs text-muted-foreground">
+                  {profile.gender}
+                </span>
+              )}
+              {profile.age && (
+                <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs text-muted-foreground">
+                  {profile.age} 岁
+                </span>
+              )}
+              {profile.occupation && (
+                <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs text-muted-foreground">
+                  {profile.occupation}
+                </span>
+              )}
+            </div>
+
+            {profile.personality && (
+              <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                {profile.personality}
+              </p>
+            )}
+
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Button
+                onClick={() => setLocation(`/profiles/${profileId}/chat`)}
+                className="rounded-xl bg-primary text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/92"
+              >
+                <IconCompose className="mr-1.5 size-4" />
+                给 TA 回消息
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => setLocation(`/profiles/${profileId}/edit`)}
+                className="rounded-xl border-border bg-card shadow-none hover:bg-secondary"
+              >
+                <Edit className="mr-1.5 size-4" />
+                编辑档案
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() => setDeleteId(profileId)}
+                className="rounded-xl text-destructive hover:bg-[#FDF2EE] hover:text-destructive"
+              >
+                <Trash2 className="mr-1.5 size-4" />
+                删除
+              </Button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <Tabs defaultValue="info" className="w-full">
+        <TabsList className="mb-4 grid w-full max-w-sm grid-cols-2 rounded-xl border border-border bg-secondary/60 p-1">
+          <TabsTrigger value="info" className="rounded-lg">
+            详细资料
+          </TabsTrigger>
+          <TabsTrigger value="history" className="rounded-lg">
+            聊天历史 ({totalHistory})
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="info">
+          <div className="warm-card p-5 sm:p-6">
+            {detailRows.length === 0 ? (
+              <p className="py-6 text-center text-sm text-muted-foreground">
+                暂无更多补充信息，可点击“编辑档案”完善星座、爱好和沟通习惯。
+              </p>
+            ) : (
+              <div className="grid gap-5 sm:grid-cols-2">
+                {detailRows.map((row) => (
+                  <div
+                    key={row.label}
+                    className="rounded-xl bg-secondary/45 p-3.5"
+                  >
+                    <p className="text-xs text-muted-foreground">{row.label}</p>
+                    <p className="mt-1 text-sm font-medium leading-6 text-foreground">
+                      {row.value}
+                    </p>
+                  </div>
+                ))}
               </div>
             )}
-          </TabsContent>
-        </Tabs>
-      </div>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="history">
+          {history.length === 0 ? (
+            <div className="warm-card flex flex-col items-center px-6 py-12 text-center">
+              <IllustrationEmptyRecords className="mb-3 size-16" />
+              <p className="text-sm font-medium text-foreground">暂无聊天记录</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                开始给 {profile.name} 生成回复后，历史记录会沉淀在这里。
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {history.map((item) => (
+                <article
+                  key={item.id}
+                  onClick={() => handleOpenHistoryDetail(item.id)}
+                  className="warm-card warm-card-hover cursor-pointer p-4"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      {item.chatImage && (
+                        <img
+                          src={item.chatImage}
+                          alt="聊天截图"
+                          className="mb-2 h-16 w-16 rounded-lg border border-border object-cover"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setPreviewImage(item.chatImage!);
+                          }}
+                        />
+                      )}
+                      <p className="line-clamp-2 text-sm font-medium text-foreground">
+                        {item.chatContent || "（聊天截图）"}
+                      </p>
+                      <p className="mt-1.5 text-xs text-muted-foreground">
+                        意图：{item.userIntent}
+                      </p>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleToggleHistoryFavorite(item.id);
+                      }}
+                    >
+                      <Heart
+                        className={`size-4 ${
+                          item.isFavorite ? "fill-[#D96B4F] text-[#D96B4F]" : "text-muted-foreground"
+                        }`}
+                      />
+                    </Button>
+                  </div>
+                  <p className="mt-2.5 text-xs text-muted-foreground">{item.createTime}</p>
+                </article>
+              ))}
+
+              <Pagination
+                className="mt-4"
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={setCurrentPage}
+              />
+            </div>
+          )}
+        </TabsContent>
+      </Tabs>
+
+      {/* 历史详情弹窗 */}
+      <Dialog open={isHistoryDetailOpen} onOpenChange={setIsHistoryDetailOpen}>
+        <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto rounded-2xl border-border">
+          <DialogHeader>
+            <DialogTitle>与 {profile.name} 的记录详情</DialogTitle>
+            <DialogDescription>{selectedHistory?.createTime || ""}</DialogDescription>
+          </DialogHeader>
+
+          {isHistoryDetailLoading ? (
+            <div className="flex justify-center py-10">
+              <Spinner />
+            </div>
+          ) : selectedHistory ? (
+            <div className="space-y-4">
+              {selectedHistory.chatImage && (
+                <img
+                  src={selectedHistory.chatImage}
+                  alt="聊天截图"
+                  className="h-32 w-32 cursor-pointer rounded-xl border border-border object-cover"
+                  onClick={() => setPreviewImage(selectedHistory.chatImage!)}
+                />
+              )}
+              <div className="rounded-xl bg-secondary/50 p-3.5 text-sm">
+                <p className="mb-1 text-xs font-medium text-muted-foreground">对方说的话</p>
+                <p className="whitespace-pre-wrap text-foreground">
+                  {selectedHistory.chatContent || "（图片内容）"}
+                </p>
+              </div>
+              <div className="rounded-xl bg-secondary/50 p-3.5 text-sm">
+                <p className="mb-1 text-xs font-medium text-muted-foreground">你的真实意图</p>
+                <p className="whitespace-pre-wrap text-foreground">{selectedHistory.userIntent}</p>
+              </div>
+              <div className="space-y-2.5">
+                <p className="text-xs font-semibold text-muted-foreground">
+                  回复建议 ({selectedHistory.suggestions?.length || 0})
+                </p>
+                {(selectedHistory.suggestions || []).map((s) => {
+                  const tone = getStyleTone(s.styleLabel);
+                  const StyleIcon = tone.icon;
+                  return (
+                    <div key={s.id} className="rounded-xl border border-border bg-card p-3.5">
+                      <div className="mb-2 flex items-center justify-between gap-2">
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium ${tone.badgeClass}`}
+                        >
+                          <StyleIcon className="size-3" />
+                          {s.styleLabel || "自然得体"}
+                        </span>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 px-2 text-xs"
+                          onClick={() => handleCopy(s.content)}
+                        >
+                          <Copy className="mr-1 size-3.5" />
+                          复制
+                        </Button>
+                      </div>
+                      <p className="whitespace-pre-wrap text-sm leading-6 text-foreground">
+                        {s.content}
+                      </p>
+                      {s.reason && (
+                        <p className="mt-2 rounded-lg bg-secondary/60 px-2.5 py-1.5 text-xs text-muted-foreground">
+                          {s.reason}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+        </DialogContent>
+      </Dialog>
 
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent className="rounded-2xl border-border">
           <AlertDialogHeader>
             <AlertDialogTitle>确认删除</AlertDialogTitle>
             <AlertDialogDescription>
-              确定要删除 {profile.name} 的档案吗？此操作无法撤销。
+              确定要删除「{profile.name}」的人物档案吗？此操作无法撤销。
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>取消</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteProfile}>删除</AlertDialogAction>
+            <AlertDialogCancel className="rounded-xl">取消</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeleteProfile}
+              className="rounded-xl bg-destructive text-destructive-foreground"
+            >
+              删除
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      <Dialog
-        open={isHistoryDetailOpen}
-        onOpenChange={(open) => {
-          setIsHistoryDetailOpen(open);
-          if (!open) {
-            setSelectedHistory(null);
-          }
-        }}
-      >
-        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>聊天记录详情</DialogTitle>
-            <DialogDescription>查看这次聊天的推荐回复和收藏状态。</DialogDescription>
-          </DialogHeader>
-
-          {isHistoryDetailLoading || !selectedHistory ? (
-            <div className="py-4 flex justify-center">
-              <Spinner />
-            </div>
-          ) : (
-            <div className="space-y-4">
-              <div className="flex items-start justify-between gap-4">
-                <div className="space-y-1 min-w-0 flex-1">
-                  {selectedHistory.roleBackground && (
-                    <Badge
-                      variant="outline"
-                      className="max-w-full h-auto shrink justify-start whitespace-normal break-words py-1 text-left leading-relaxed"
-                    >
-                      {selectedHistory.roleBackground}
-                    </Badge>
-                  )}
-                  <p className="text-xs text-muted-foreground">{selectedHistory.createTime}</p>
-                </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="shrink-0"
-                  onClick={() => handleToggleHistoryFavorite(selectedHistory.id)}
-                >
-                  <Heart
-                    className={`size-4 mr-2 ${
-                      selectedHistory.isFavorite ? "fill-red-500 text-red-500" : ""
-                    }`}
-                  />
-                  {selectedHistory.isFavorite ? "已收藏" : "收藏"}
-                </Button>
-              </div>
-
-              {selectedHistory.chatImage && (
-                <div>
-                  <p className="text-sm font-medium mb-2">聊天截图</p>
-                  <img
-                    src={selectedHistory.chatImage}
-                    alt="聊天截图"
-                    className="w-32 h-32 object-cover rounded border cursor-pointer hover:opacity-80"
-                    onClick={() => setPreviewImage(selectedHistory.chatImage!)}
-                  />
-                </div>
-              )}
-
-              <div>
-                <p className="text-sm font-medium mb-2">对方聊天内容</p>
-                <div className="bg-muted/50 rounded-md p-3 text-sm whitespace-pre-wrap">
-                  {selectedHistory.chatContent || "（图片内容）"}
-                </div>
-              </div>
-
-              <div>
-                <p className="text-sm font-medium mb-2">你的意图</p>
-                <div className="bg-muted/50 rounded-md p-3 text-sm whitespace-pre-wrap">
-                  {selectedHistory.userIntent}
-                </div>
-              </div>
-
-              <div className="space-y-3">
-                <p className="text-sm font-medium">
-                  推荐回复 ({selectedHistory.suggestions?.length || 0})
-                </p>
-                {selectedHistory.suggestions?.map((suggestion) => (
-                  <Card key={suggestion.id}>
-                    <CardContent className="pt-4 space-y-2">
-                      <Badge variant="outline">{suggestion.styleLabel || "自然得体"}</Badge>
-                      <p className="text-sm whitespace-pre-wrap">{suggestion.content}</p>
-                      {suggestion.reason && (
-                        <div className="text-sm text-muted-foreground bg-muted/50 rounded-md p-2">
-                          {suggestion.reason}
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
 
       <ImagePreview
         src={previewImage}
         open={!!previewImage}
         onOpenChange={(open) => !open && setPreviewImage(null)}
       />
-    </div>
+    </PageShell>
   );
 }

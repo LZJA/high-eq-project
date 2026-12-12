@@ -1,10 +1,9 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { profileAPI } from "@/lib/api";
-import { PersonProfile, GENDERS, ZODIAC_SIGNS, CHINESE_ZODIAC, RELATIONSHIPS } from "@/types";
-import { AppNav } from "@/components/AppNav";
+import { GENDERS, ZODIAC_SIGNS, CHINESE_ZODIAC, RELATIONSHIPS } from "@/types";
+import { PageShell } from "@/components/PageShell";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -17,7 +16,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ArrowLeft, Save, User } from "lucide-react";
+import { ArrowLeft, Save } from "lucide-react";
+import { IconProfileCard } from "@/components/icons/BrandIcons";
 
 interface PersonProfileFormProps {
   profileId?: string;
@@ -28,7 +28,6 @@ export default function PersonProfileForm({ profileId }: PersonProfileFormProps)
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
-  // 表单字段
   const [name, setName] = useState("");
   const [gender, setGender] = useState("");
   const [age, setAge] = useState<string>("");
@@ -63,7 +62,7 @@ export default function PersonProfileForm({ profileId }: PersonProfileFormProps)
       setHobbies(profile.hobbies || "");
       setRelationship(profile.relationship || "");
       setNotes(profile.notes || "");
-    } catch (error) {
+    } catch {
       toast.error("加载人物档案失败");
       setLocation("/profiles");
     } finally {
@@ -73,7 +72,7 @@ export default function PersonProfileForm({ profileId }: PersonProfileFormProps)
 
   const handleSave = async () => {
     if (!name.trim()) {
-      toast.error("请输入姓名");
+      toast.error("请输入姓名或称呼");
       return;
     }
 
@@ -97,7 +96,7 @@ export default function PersonProfileForm({ profileId }: PersonProfileFormProps)
         toast.success("更新成功");
         setLocation(`/profiles/${profileId}`);
       } else {
-        const response = await profileAPI.createProfile(data);
+        await profileAPI.createProfile(data);
         toast.success("创建成功");
         setLocation("/profiles");
       }
@@ -118,201 +117,217 @@ export default function PersonProfileForm({ profileId }: PersonProfileFormProps)
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
-        <AppNav showLogout />
-        <div className="flex justify-center py-12">
+      <PageShell activePage="profiles" maxWidthClass="max-w-2xl">
+        <div className="flex justify-center py-16">
           <Spinner />
         </div>
-      </div>
+      </PageShell>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 relative overflow-hidden">
-      {/* 背景装饰 */}
-      <div className="absolute top-20 left-10 w-72 h-72 bg-blue-400/20 rounded-full blur-3xl animate-pulse" />
-      <div className="absolute bottom-20 right-10 w-96 h-96 bg-purple-400/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }} />
+    <PageShell activePage="profiles" maxWidthClass="max-w-2xl">
+      <Button
+        variant="ghost"
+        size="sm"
+        className="mb-4 h-8 rounded-lg px-2.5 text-muted-foreground hover:bg-secondary hover:text-foreground"
+        onClick={handleGoBack}
+      >
+        <ArrowLeft className="mr-1.5 size-4" />
+        返回人物档案
+      </Button>
 
-      <AppNav showLogout />
-
-      <div className="container mx-auto px-4 py-4 sm:py-8 max-w-2xl relative z-10">
-        <Button
-          variant="ghost"
-          className="mb-4"
-          onClick={handleGoBack}
-        >
-          <ArrowLeft className="size-4 mr-2" />
-          返回列表
-        </Button>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <User className="size-5 text-blue-600" />
+      <section className="warm-card p-5 sm:p-7">
+        <div className="mb-6 flex items-center gap-3 border-b border-border/80 pb-4">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+            <IconProfileCard className="size-5" />
+          </div>
+          <div>
+            <h1 className="text-lg font-semibold text-foreground">
               {isEdit ? "编辑人物档案" : "新建人物档案"}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {/* 基本信息 */}
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="name">
-                  姓名 <span className="text-destructive">*</span>
-                </Label>
-                <Input
-                  id="name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="输入姓名"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="gender">性别</Label>
-                <Select value={gender} onValueChange={setGender}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="选择性别" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {GENDERS.map((g) => (
-                      <SelectItem key={g} value={g}>
-                        {g}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
+            </h1>
+            <p className="text-xs text-muted-foreground">
+              补充对方的性格与相处背景，AI 会按你们的真实关系拿捏语气
+            </p>
+          </div>
+        </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="age">年龄</Label>
-                <Input
-                  id="age"
-                  type="number"
-                  value={age}
-                  onChange={(e) => setAge(e.target.value)}
-                  placeholder="输入年龄"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="occupation">职业</Label>
-                <Input
-                  id="occupation"
-                  value={occupation}
-                  onChange={(e) => setOccupation(e.target.value)}
-                  placeholder="输入职业"
-                />
-              </div>
-            </div>
-
+        <div className="space-y-5">
+          <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="relationship">与您的关系</Label>
-              <Select  value={relationship} onValueChange={setRelationship}>
-                <SelectTrigger className="w-[48.7%]">
-                  <SelectValue placeholder="选择关系" />
+              <Label htmlFor="name">
+                姓名 / 称呼 <span className="text-[#D96B4F]">*</span>
+              </Label>
+              <Input
+                id="name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="例如：张总监 / 小林"
+                className="rounded-xl border-input shadow-none"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="gender">性别</Label>
+              <Select value={gender} onValueChange={setGender}>
+                <SelectTrigger className="w-full rounded-xl border-input shadow-none">
+                  <SelectValue placeholder="选择性别" />
                 </SelectTrigger>
-                <SelectContent>
-                  {RELATIONSHIPS.map((r) => (
-                    <SelectItem key={r} value={r}>
-                      {r}
+                <SelectContent className="rounded-xl">
+                  {GENDERS.map((g) => (
+                    <SelectItem key={g} value={g}>
+                      {g}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
+          </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="personality">性格特点</Label>
-              <Textarea
-                id="personality"
-                value={personality}
-                onChange={(e) => setPersonality(e.target.value)}
-                placeholder="描述这个人的性格特点..."
-                rows={2}
-              />
+          {/* 关系类型：点选药丸 Chips */}
+          <div className="space-y-2">
+            <Label>与您的关系</Label>
+            <div className="flex flex-wrap gap-2">
+              {RELATIONSHIPS.map((rel) => {
+                const isActive = relationship === rel;
+                return (
+                  <button
+                    key={rel}
+                    type="button"
+                    onClick={() => setRelationship(isActive ? "" : rel)}
+                    className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                      isActive
+                        ? "border-[#D5DDF7] bg-[#EEF1FB] text-[#3444B5]"
+                        : "border-border bg-card text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
+                    }`}
+                  >
+                    {rel}
+                  </button>
+                );
+              })}
             </div>
+          </div>
 
-            {/* 星座属相 */}
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>星座</Label>
-                <Select value={zodiacSign} onValueChange={setZodiacSign}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="选择星座" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {ZODIAC_SIGNS.map((z) => (
-                      <SelectItem key={z} value={z}>
-                        {z}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label>属相</Label>
-                <Select value={chineseZodiac} onValueChange={setChineseZodiac}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="选择属相" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {CHINESE_ZODIAC.map((z) => (
-                      <SelectItem key={z} value={z}>
-                        {z}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
+          <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="hobbies">兴趣爱好</Label>
+              <Label htmlFor="age">年龄</Label>
               <Input
-                id="hobbies"
-                value={hobbies}
-                onChange={(e) => setHobbies(e.target.value)}
-                placeholder="多个爱好用逗号分隔，如：阅读, 旅游, 美食"
+                id="age"
+                type="number"
+                value={age}
+                onChange={(e) => setAge(e.target.value)}
+                placeholder="选填"
+                className="rounded-xl border-input shadow-none"
               />
             </div>
-
             <div className="space-y-2">
-              <Label htmlFor="notes">备注</Label>
-              <Textarea
-                id="notes"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="其他补充信息..."
-                rows={2}
+              <Label htmlFor="occupation">职业</Label>
+              <Input
+                id="occupation"
+                value={occupation}
+                onChange={(e) => setOccupation(e.target.value)}
+                placeholder="例如：产品经理 / 设计师"
+                className="rounded-xl border-input shadow-none"
               />
             </div>
+          </div>
 
-            <div className="flex gap-2 pt-4">
-              <Button onClick={handleSave} disabled={isSaving} className="flex-1">
-                {isSaving ? (
-                  <>
-                    <Spinner className="mr-2" />
-                    保存中...
-                  </>
-                ) : (
-                  <>
-                    <Save className="size-4 mr-2" />
-                    保存
-                  </>
-                )}
-              </Button>
-              <Button
-                variant="outline"
-                onClick={handleGoBack}
-                disabled={isSaving}
-              >
-                取消
-              </Button>
+          <div className="space-y-2">
+            <Label htmlFor="personality">性格特点与沟通习惯</Label>
+            <Textarea
+              id="personality"
+              value={personality}
+              onChange={(e) => setPersonality(e.target.value)}
+              placeholder="比如：慢热、吃软不吃硬、说话直但不记仇、喜欢先说结论…"
+              rows={3}
+              className="resize-none rounded-xl border-input shadow-none"
+            />
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label>星座</Label>
+              <Select value={zodiacSign} onValueChange={setZodiacSign}>
+                <SelectTrigger className="w-full rounded-xl border-input shadow-none">
+                  <SelectValue placeholder="选填" />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl">
+                  {ZODIAC_SIGNS.map((z) => (
+                    <SelectItem key={z} value={z}>
+                      {z}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+            <div className="space-y-2">
+              <Label>属相</Label>
+              <Select value={chineseZodiac} onValueChange={setChineseZodiac}>
+                <SelectTrigger className="w-full rounded-xl border-input shadow-none">
+                  <SelectValue placeholder="选填" />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl">
+                  {CHINESE_ZODIAC.map((z) => (
+                    <SelectItem key={z} value={z}>
+                      {z}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="hobbies">兴趣爱好</Label>
+            <Input
+              id="hobbies"
+              value={hobbies}
+              onChange={(e) => setHobbies(e.target.value)}
+              placeholder="多个爱好用逗号分隔，如：咖啡, 徒步, 摄影"
+              className="rounded-xl border-input shadow-none"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="notes">补充备注</Label>
+            <Textarea
+              id="notes"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="平时忌讳的话题、最近正在忙的事等…"
+              rows={2}
+              className="resize-none rounded-xl border-input shadow-none"
+            />
+          </div>
+
+          <div className="flex gap-2.5 pt-3">
+            <Button
+              onClick={handleSave}
+              disabled={isSaving}
+              className="h-11 flex-1 rounded-xl bg-primary text-sm font-medium text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/92"
+            >
+              {isSaving ? (
+                <>
+                  <Spinner className="mr-2" />
+                  保存中...
+                </>
+              ) : (
+                <>
+                  <Save className="mr-1.5 size-4" />
+                  保存档案
+                </>
+              )}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={handleGoBack}
+              disabled={isSaving}
+              className="h-11 rounded-xl border-border bg-card px-5 shadow-none"
+            >
+              取消
+            </Button>
+          </div>
+        </div>
+      </section>
+    </PageShell>
   );
 }
-

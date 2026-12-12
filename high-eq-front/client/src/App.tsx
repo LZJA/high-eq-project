@@ -1,43 +1,45 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import NotFound from "@/pages/NotFound";
 import { Route, Switch, useLocation } from "wouter";
-import { useEffect } from "react";
+import { Suspense, lazy, useEffect } from "react";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
-import { AuthProvider } from "./contexts/AuthContext";
+import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { QuotaProvider } from "./contexts/QuotaContext";
 import { HelmetProvider } from "react-helmet-async";
 import Home from "./pages/Home";
-import HighEqReply from "./pages/HighEqReply";
-import Login from "./pages/Login";
-import Register from "./pages/Register";
-import ReplyApp from "./pages/ReplyApp";
-import ReplyChatHistory from "./pages/ReplyChatHistory";
-import ReplyChatSession from "./pages/ReplyChatSession";
-import GuestReplyApp from "./pages/GuestReplyApp";
-import GuestReplyChatSession from "./pages/GuestReplyChatSession";
-import History from "./pages/History";
-import Favorites from "./pages/Favorites";
-import PersonProfiles from "./pages/PersonProfiles";
-import PersonProfileForm from "./pages/PersonProfileForm";
-import PersonProfileChat from "./pages/PersonProfileChat";
-import PersonProfileDetail from "./pages/PersonProfileDetail";
 import ProtectedRoute from "./components/ProtectedRoute";
-import AdminStatistics from "./pages/AdminStatistics";
-import Orders from "./pages/Orders";
-import { useAuth } from "./contexts/AuthContext";
-import TalkType from "./pages/TalkType";
-import TalkTypeSharedResult from "./pages/TalkTypeSharedResult";
+import { BrandMark } from "./components/icons/BrandIcons";
 
-function Redirect({ to }: { to: string }) {
-  const [, navigate] = useLocation();
+const HighEqReply = lazy(() => import("./pages/HighEqReply"));
+const Login = lazy(() => import("./pages/Login"));
+const Register = lazy(() => import("./pages/Register"));
+const ReplyApp = lazy(() => import("./pages/ReplyApp"));
+const ReplyChatHistory = lazy(() => import("./pages/ReplyChatHistory"));
+const ReplyChatSession = lazy(() => import("./pages/ReplyChatSession"));
+const GuestReplyApp = lazy(() => import("./pages/GuestReplyApp"));
+const GuestReplyChatSession = lazy(() => import("./pages/GuestReplyChatSession"));
+const History = lazy(() => import("./pages/History"));
+const Favorites = lazy(() => import("./pages/Favorites"));
+const PersonProfiles = lazy(() => import("./pages/PersonProfiles"));
+const PersonProfileForm = lazy(() => import("./pages/PersonProfileForm"));
+const PersonProfileChat = lazy(() => import("./pages/PersonProfileChat"));
+const PersonProfileDetail = lazy(() => import("./pages/PersonProfileDetail"));
+const AdminStatistics = lazy(() => import("./pages/AdminStatistics"));
+const Orders = lazy(() => import("./pages/Orders"));
+const TalkType = lazy(() => import("./pages/TalkType"));
+const TalkTypeSharedResult = lazy(() => import("./pages/TalkTypeSharedResult"));
+const NotFound = lazy(() => import("./pages/NotFound"));
 
-  useEffect(() => {
-    navigate(to, { replace: true });
-  }, [navigate, to]);
-
-  return null;
+function RouteLoadingFallback() {
+  return (
+    <div className="min-h-screen warm-canvas flex items-center justify-center">
+      <div className="flex flex-col items-center gap-3 text-center">
+        <BrandMark className="size-10 animate-pulse" />
+        <p className="text-xs text-muted-foreground">加载中...</p>
+      </div>
+    </div>
+  );
 }
 
 function ScrollToTop() {
@@ -56,113 +58,117 @@ function Router() {
   return (
     <>
       <ScrollToTop />
-      <Switch>
-        <Route path={"/"} component={Home} />
-        <Route path={"/high-eq-reply"} component={HighEqReply} />
-        <Route path={"/talktype/result/:shareId"}>
-          {({ shareId }: { shareId: string }) => <TalkTypeSharedResult shareId={shareId} />}
-        </Route>
-        <Route path={"/talktype/result"} component={TalkType} />
-        <Route path={"/talktype"} component={TalkType} />
-        <Route path={"/login"} component={Login} />
-        <Route path={"/register"} component={Register} />
-        <Route path={"/app"}>
-          {() => user ? (
-            <ProtectedRoute>
-              <ReplyApp />
-            </ProtectedRoute>
-          ) : (
-            <GuestReplyApp />
-          )}
-        </Route>
-        <Route path={"/history"}>
-          {() => (
-            <ProtectedRoute>
-              <History />
-            </ProtectedRoute>
-          )}
-        </Route>
-        <Route path={"/reply-chat/:sessionId"}>
-          {({ sessionId }: { sessionId: string }) => (
-            <ProtectedRoute>
-              <ReplyChatSession sessionId={sessionId} />
-            </ProtectedRoute>
-          )}
-        </Route>
-        <Route path={"/guest-reply-chat/:sessionId"}>
-          {({ sessionId }: { sessionId: string }) => <GuestReplyChatSession sessionId={sessionId} />}
-        </Route>
-        <Route path={"/reply-chat-history"}>
-          {() => (
-            <ProtectedRoute>
-              <ReplyChatHistory />
-            </ProtectedRoute>
-          )}
-        </Route>
-        <Route path={"/favorites"}>
-          {() => (
-            <ProtectedRoute>
-              <Favorites />
-            </ProtectedRoute>
-          )}
-        </Route>
-        <Route path={"/orders"}>
-          {() => <ProtectedRoute><Orders /></ProtectedRoute>}
-        </Route>
-        <Route path={"/profiles"}>
-          {() => (
-            <ProtectedRoute>
-              <PersonProfiles />
-            </ProtectedRoute>
-          )}
-        </Route>
-        <Route path={"/profiles/new"}>
-          {() => (
-            <ProtectedRoute>
-              <PersonProfileForm />
-            </ProtectedRoute>
-          )}
-        </Route>
-        <Route path={"/profiles/:profileId/edit"}>
-          {({ profileId }: { profileId: string }) => (
-            <ProtectedRoute>
-              <PersonProfileForm profileId={profileId} />
-            </ProtectedRoute>
-          )}
-        </Route>
-        <Route path={"/profiles/:profileId/chat"}>
-          {({ profileId }: { profileId: string }) => (
-            <ProtectedRoute>
-              <PersonProfileChat profileId={profileId} />
-            </ProtectedRoute>
-          )}
-        </Route>
-        <Route path={"/profiles/:profileId"}>
-          {({ profileId }: { profileId: string }) => (
-            <ProtectedRoute>
-              <PersonProfileDetail profileId={profileId} />
-            </ProtectedRoute>
-          )}
-        </Route>
-        <Route path={"/admin"}>
-          {() => (
-            <ProtectedRoute>
-              <AdminStatistics />
-            </ProtectedRoute>
-          )}
-        </Route>
-        <Route path={"/404"} component={NotFound} />
-        {/* Final fallback route */}
-        <Route component={NotFound} />
-      </Switch>
+      <Suspense fallback={<RouteLoadingFallback />}>
+        <Switch>
+          <Route path={"/"} component={Home} />
+          <Route path={"/high-eq-reply"} component={HighEqReply} />
+          <Route path={"/talktype/result/:shareId"}>
+            {({ shareId }: { shareId: string }) => <TalkTypeSharedResult shareId={shareId} />}
+          </Route>
+          <Route path={"/talktype/result"} component={TalkType} />
+          <Route path={"/talktype"} component={TalkType} />
+          <Route path={"/login"} component={Login} />
+          <Route path={"/register"} component={Register} />
+          <Route path={"/app"}>
+            {() =>
+              user ? (
+                <ProtectedRoute>
+                  <ReplyApp />
+                </ProtectedRoute>
+              ) : (
+                <GuestReplyApp />
+              )
+            }
+          </Route>
+          <Route path={"/history"}>
+            {() => (
+              <ProtectedRoute>
+                <History />
+              </ProtectedRoute>
+            )}
+          </Route>
+          <Route path={"/reply-chat/:sessionId"}>
+            {({ sessionId }: { sessionId: string }) => (
+              <ProtectedRoute>
+                <ReplyChatSession sessionId={sessionId} />
+              </ProtectedRoute>
+            )}
+          </Route>
+          <Route path={"/guest-reply-chat/:sessionId"}>
+            {({ sessionId }: { sessionId: string }) => (
+              <GuestReplyChatSession sessionId={sessionId} />
+            )}
+          </Route>
+          <Route path={"/reply-chat-history"}>
+            {() => (
+              <ProtectedRoute>
+                <ReplyChatHistory />
+              </ProtectedRoute>
+            )}
+          </Route>
+          <Route path={"/favorites"}>
+            {() => (
+              <ProtectedRoute>
+                <Favorites />
+              </ProtectedRoute>
+            )}
+          </Route>
+          <Route path={"/orders"}>
+            {() => (
+              <ProtectedRoute>
+                <Orders />
+              </ProtectedRoute>
+            )}
+          </Route>
+          <Route path={"/profiles"}>
+            {() => (
+              <ProtectedRoute>
+                <PersonProfiles />
+              </ProtectedRoute>
+            )}
+          </Route>
+          <Route path={"/profiles/new"}>
+            {() => (
+              <ProtectedRoute>
+                <PersonProfileForm />
+              </ProtectedRoute>
+            )}
+          </Route>
+          <Route path={"/profiles/:profileId/edit"}>
+            {({ profileId }: { profileId: string }) => (
+              <ProtectedRoute>
+                <PersonProfileForm profileId={profileId} />
+              </ProtectedRoute>
+            )}
+          </Route>
+          <Route path={"/profiles/:profileId/chat"}>
+            {({ profileId }: { profileId: string }) => (
+              <ProtectedRoute>
+                <PersonProfileChat profileId={profileId} />
+              </ProtectedRoute>
+            )}
+          </Route>
+          <Route path={"/profiles/:profileId"}>
+            {({ profileId }: { profileId: string }) => (
+              <ProtectedRoute>
+                <PersonProfileDetail profileId={profileId} />
+              </ProtectedRoute>
+            )}
+          </Route>
+          <Route path={"/admin"}>
+            {() => (
+              <ProtectedRoute>
+                <AdminStatistics />
+              </ProtectedRoute>
+            )}
+          </Route>
+          <Route path={"/404"} component={NotFound} />
+          <Route component={NotFound} />
+        </Switch>
+      </Suspense>
     </>
   );
 }
-
-// NOTE: About Theme
-// - First choose a default theme according to your design style (dark or light bg), than change color palette in index.css
-//   to keep consistent foreground/background color across components
-// - If you want to make theme switchable, pass `switchable` ThemeProvider and use `useTheme` hook
 
 function App() {
   return (
@@ -170,10 +176,7 @@ function App() {
       <ErrorBoundary>
         <AuthProvider>
           <QuotaProvider>
-            <ThemeProvider
-              defaultTheme="light"
-              // switchable
-            >
+            <ThemeProvider defaultTheme="light">
               <TooltipProvider>
                 <Toaster />
                 <Router />

@@ -1,6 +1,6 @@
-import { cn } from "@/lib/utils";
-import { AlertTriangle, RotateCcw } from "lucide-react";
+import { RotateCcw, Home } from "lucide-react";
 import { Component, ReactNode } from "react";
+import { IllustrationEmptyReplies } from "@/components/icons/BrandIcons";
 
 interface Props {
   children: ReactNode;
@@ -24,32 +24,44 @@ class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex items-center justify-center min-h-screen p-8 bg-background">
-          <div className="flex flex-col items-center w-full max-w-2xl p-8">
-            <AlertTriangle
-              size={48}
-              className="text-destructive mb-6 flex-shrink-0"
-            />
+        <div className="min-h-screen warm-canvas flex items-center justify-center p-6">
+          <div className="warm-card w-full max-w-lg p-7 text-center sm:p-9">
+            <IllustrationEmptyReplies className="mx-auto mb-4 size-18" />
+            <h1 className="text-xl font-bold text-foreground">
+              页面刚刚开了一点小差
+            </h1>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+              别担心，您已保存的数据不会丢失。请刷新页面重试，或先返回首页继续使用。
+            </p>
 
-            <h2 className="text-xl mb-4">An unexpected error occurred.</h2>
-
-            <div className="p-4 w-full rounded bg-muted overflow-auto mb-6">
-              <pre className="text-sm text-muted-foreground whitespace-break-spaces">
-                {this.state.error?.stack}
-              </pre>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground shadow-sm shadow-primary/20 transition-colors hover:bg-primary/92"
+              >
+                <RotateCcw className="size-4" />
+                重新加载页面
+              </button>
+              <a
+                href="/"
+                className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-card px-5 text-sm font-medium text-foreground transition-colors hover:bg-secondary"
+              >
+                <Home className="size-4" />
+                返回首页
+              </a>
             </div>
 
-            <button
-              onClick={() => window.location.reload()}
-              className={cn(
-                "flex items-center gap-2 px-4 py-2 rounded-lg",
-                "bg-primary text-primary-foreground",
-                "hover:opacity-90 cursor-pointer"
-              )}
-            >
-              <RotateCcw size={16} />
-              Reload Page
-            </button>
+            {this.state.error?.stack && (
+              <details className="mt-6 rounded-xl border border-border/80 bg-secondary/45 p-3 text-left">
+                <summary className="cursor-pointer text-xs font-medium text-muted-foreground">
+                  查看技术错误详情
+                </summary>
+                <pre className="mt-2 max-h-44 overflow-auto whitespace-break-spaces text-[11px] leading-5 text-muted-foreground">
+                  {this.state.error.stack}
+                </pre>
+              </details>
+            )}
           </div>
         </div>
       );

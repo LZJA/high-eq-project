@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
-import { AppNav } from "@/components/AppNav";
+import { PageShell } from "@/components/PageShell";
+import { RecordsTabs } from "@/components/RecordsTabs";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -14,12 +14,16 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Pagination } from "@/components/ui/pagination";
 import { Spinner } from "@/components/ui/spinner";
 import { replyChatAPI } from "@/lib/api";
-import { ArrowLeft, Clock, MessageCircle, Trash2 } from "lucide-react";
+import { ArrowRight, Clock, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import {
+  IconCompose,
+  IllustrationEmptyReplies,
+  getRelationshipPalette,
+} from "@/components/icons/BrandIcons";
 
 interface ReplyChatHistoryItem {
   id: string;
@@ -82,99 +86,136 @@ export default function ReplyChatHistory() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <AppNav activePage="replyChatHistory" showLogout />
-      <main className="mx-auto max-w-5xl px-4 py-4 sm:py-6">
-        <div className="mb-4 flex items-center gap-3">
-          <Button variant="ghost" size="sm" onClick={() => navigate("/app")}>
-            <ArrowLeft className="mr-2 size-4" />
-            返回生成器
+    <PageShell activePage="replyChatHistory" maxWidthClass="max-w-5xl">
+      <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">继续聊会话</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            共 {total} 段长上下文对话，点击任意会话即可接着上一轮继续聊
+          </p>
+        </div>
+        <Button
+          onClick={() => navigate("/app")}
+          className="h-9 rounded-xl bg-primary px-4 text-xs font-medium text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/92"
+        >
+          <IconCompose className="mr-1.5 size-3.5" />
+          开启新对话
+        </Button>
+      </div>
+
+      <RecordsTabs active="replyChatHistory" />
+
+      {isLoading ? (
+        <div className="warm-card flex justify-center py-14">
+          <Spinner />
+        </div>
+      ) : items.length === 0 ? (
+        <div className="warm-card flex flex-col items-center px-6 py-14 text-center">
+          <IllustrationEmptyReplies className="mb-4 size-18" />
+          <p className="text-base font-medium text-foreground">还没有继续聊记录</p>
+          <p className="mt-1.5 max-w-sm text-xs leading-5 text-muted-foreground">
+            在回复生成器选中任意一条建议并点击「以此继续聊」，即可记录完整多轮上下文。
+          </p>
+          <Button
+            onClick={() => navigate("/app")}
+            className="mt-5 rounded-xl bg-primary px-5 text-primary-foreground"
+          >
+            去生成第一条回复
           </Button>
         </div>
-
-        <Card className="shadow-sm">
-          <CardHeader>
-            <CardTitle>继续聊记录</CardTitle>
-            <CardDescription>共 {total} 段会话，点击记录可以接着聊</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {isLoading ? (
-              <div className="flex justify-center py-10">
-                <Spinner />
-              </div>
-            ) : items.length === 0 ? (
-              <div className="py-12 text-center text-muted-foreground">
-                <MessageCircle className="mx-auto mb-3 size-10 opacity-50" />
-                <p>暂无继续聊记录</p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {items.map((item) => (
-                  <div
-                    key={item.id}
-                    className="rounded-lg border bg-white p-4 transition-colors hover:bg-accent"
-                    onClick={() => navigate(`/reply-chat/${item.id}`)}
-                  >
-                    <div className="mb-2 flex items-start justify-between gap-3">
-                      <div className="flex min-w-0 flex-wrap items-center gap-2">
-                        <Badge variant="outline">{item.roleBackground || "未设置关系"}</Badge>
-                        <Badge variant={item.status === "active" ? "secondary" : "outline"}>
-                          {item.status === "active" ? "进行中" : "已结束"}
-                        </Badge>
-                        <span className="text-xs text-muted-foreground">
-                          {item.turnCount || 0}/{item.maxTurnCount || 100} 轮
-                        </span>
-                      </div>
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            onClick={(event) => event.stopPropagation()}
-                          >
-                            <Trash2 className="size-4 text-destructive" />
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>确认删除</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              删除后这段继续聊会被彻底移除，无法恢复。
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>取消</AlertDialogCancel>
-                            <AlertDialogAction
-                              className="bg-destructive hover:bg-destructive/90"
-                              onClick={() => handleDelete(item.id)}
-                            >
-                              删除
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
-                    </div>
-                    <p className="line-clamp-2 text-sm leading-6 text-slate-900">
-                      {item.latestMessage || item.initialChatContent || "这段会话还没有更多内容"}
-                    </p>
-                    <div className="mt-3 flex items-center gap-1 text-xs text-muted-foreground">
-                      <Clock className="size-3.5" />
-                      <span>{formatDate(item.updateTime || item.createTime)}</span>
-                    </div>
+      ) : (
+        <div className="space-y-3">
+          {items.map((item) => {
+            const palette = getRelationshipPalette(item.roleBackground);
+            const isActive = item.status === "active";
+            return (
+              <article
+                key={item.id}
+                onClick={() => navigate(`/reply-chat/${item.id}`)}
+                className="warm-card warm-card-hover cursor-pointer p-4 sm:p-5"
+              >
+                <div className="mb-2.5 flex items-start justify-between gap-3">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <span
+                      className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${palette.badgeClass}`}
+                    >
+                      {item.roleBackground || "未设置关系"}
+                    </span>
+                    <span
+                      className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+                        isActive
+                          ? "border-[#CCE5D6] bg-[#EEF6F1] text-[#2C6E4F]"
+                          : "border-border bg-secondary text-muted-foreground"
+                      }`}
+                    >
+                      {isActive ? "进行中" : "已结束"}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      第 {item.turnCount || 0}/{item.maxTurnCount || 100} 轮
+                    </span>
                   </div>
-                ))}
-              </div>
-            )}
 
-            <Pagination
-              className="mt-5"
-              currentPage={currentPage}
-              totalPages={totalPages}
-              onPageChange={setCurrentPage}
-            />
-          </CardContent>
-        </Card>
-      </main>
-    </div>
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={(event) => event.stopPropagation()}
+                        className="size-8 rounded-lg text-muted-foreground hover:bg-[#FDF2EE] hover:text-destructive"
+                        aria-label="删除会话"
+                      >
+                        <Trash2 className="size-4" />
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent
+                      className="rounded-2xl border-border"
+                      onClick={(event) => event.stopPropagation()}
+                    >
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>确认删除会话</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          删除后这段继续聊会被彻底移除，无法恢复。
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel className="rounded-xl">取消</AlertDialogCancel>
+                        <AlertDialogAction
+                          className="rounded-xl bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                          onClick={() => handleDelete(item.id)}
+                        >
+                          删除
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                </div>
+
+                <p className="line-clamp-2 text-sm leading-6 text-foreground">
+                  {item.latestMessage || item.initialChatContent || "这段会话还没有更多内容"}
+                </p>
+
+                <div className="mt-3 flex items-center justify-between border-t border-border/70 pt-2.5 text-xs text-muted-foreground">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Clock className="size-3.5" />
+                    {formatDate(item.updateTime || item.createTime)}
+                  </span>
+                  <span className="inline-flex items-center gap-1 font-medium text-primary">
+                    继续对话
+                    <ArrowRight className="size-3.5" />
+                  </span>
+                </div>
+              </article>
+            );
+          })}
+
+          <Pagination
+            className="mt-5"
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={setCurrentPage}
+          />
+        </div>
+      )}
+    </PageShell>
   );
 }

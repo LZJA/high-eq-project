@@ -1,6 +1,7 @@
 import { ReactNode, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLocation } from "wouter";
+import { BrandMark } from "@/components/icons/BrandIcons";
 
 interface ProtectedRouteProps {
   children: ReactNode;
@@ -22,17 +23,17 @@ export default function ProtectedRoute({ children }: ProtectedRouteProps) {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
-          <p className="mt-2 text-sm text-muted-foreground">加载中...</p>
+      <div className="min-h-screen warm-canvas flex items-center justify-center">
+        <div className="flex flex-col items-center gap-3 text-center">
+          <BrandMark className="size-10 animate-pulse" />
+          <p className="text-xs text-muted-foreground">正在进入工作台...</p>
         </div>
       </div>
     );
   }
 
   if (!isAuthenticated) {
-    return null; // 重定向中
+    return null;
   }
 
   return <>{children}</>;

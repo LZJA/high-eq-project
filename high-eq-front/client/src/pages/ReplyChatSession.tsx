@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "wouter";
-import { AppNav } from "@/components/AppNav";
+import { PageShell } from "@/components/PageShell";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -11,7 +10,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Spinner } from "@/components/ui/spinner";
 import { ModelSelector } from "@/components/ModelSelector";
@@ -22,7 +20,18 @@ import { replyChatAPI } from "@/lib/api";
 import { uploadChatImageToOss } from "@/lib/oss";
 import { ImagePreview } from "@/components/ImagePreview";
 import { toast } from "sonner";
-import { ArrowLeft, Copy, RefreshCw, Send, Sparkles, Upload, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, RefreshCw, X } from "lucide-react";
+import {
+  IconCompose,
+  IconContinueChat,
+  IconScreenshot,
+  IllustrationEmptyReplies,
+} from "@/components/icons/BrandIcons";
+import {
+  ReplySuggestionCard,
+  ReplySkeletonList,
+  type SuggestionCardData,
+} from "@/components/ReplySuggestionCard";
 
 interface ReplyChatSessionProps {
   sessionId: string;
@@ -36,11 +45,7 @@ interface ChatMessage {
   turnIndex: number;
 }
 
-interface ChatSuggestion {
-  id: string;
-  content: string;
-  reason?: string;
-  styleLabel?: string;
+interface ChatSuggestion extends SuggestionCardData {
   isAdopted?: number;
 }
 
@@ -58,6 +63,10 @@ interface ChatSession {
 export default function ReplyChatSession({ sessionId }: ReplyChatSessionProps) {
   const [, navigate] = useLocation();
   const { remainingQuota, isUnlimited, tier, refresh: refreshQuota } = useQuota();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const suggestionsSectionRef = useRef<HTMLElement | null>(null);
+
   const [session, setSession] = useState<ChatSession | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -75,9 +84,11 @@ export default function ReplyChatSession({ sessionId }: ReplyChatSessionProps) {
   const selectedModel = AI_MODELS.find((model) => model.value === modelPreference);
   const selectedModelCost = selectedModel?.costPoints ?? 1;
   const supportsImage = selectedModel?.supportsImage || false;
+  const canUseImageModels = tier === "lite" || tier === "pro";
   const effectiveMaxTurnCount = Math.max(session?.maxTurnCount ?? 100, 100);
   const effectiveWarnTurnCount = Math.max(session?.warnTurnCount ?? 85, 85);
-  const isSessionEnded = session?.status !== "active" || (session?.turnCount ?? 0) >= effectiveMaxTurnCount;
+  const isSessionEnded =
+    session?.status !== "active" || (session?.turnCount ?? 0) >= effectiveMaxTurnCount;
   const shouldWarnLimit = (session?.turnCount ?? 0) >= effectiveWarnTurnCount;
 
   useEffect(() => {
@@ -90,6 +101,10 @@ export default function ReplyChatSession({ sessionId }: ReplyChatSessionProps) {
     }
   }, [supportsImage, chatImage]);
 
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [session?.messages?.length]);
+
   const suggestions = useMemo(() => session?.latestSuggestions || [], [session]);
 
   const handleBack = () => {
@@ -97,7 +112,7 @@ export default function ReplyChatSession({ sessionId }: ReplyChatSessionProps) {
       window.history.back();
       return;
     }
-    navigate("/app");
+    navigate("/reply-chat-history");
   };
 
   const loadSession = async (showPageLoading = true) => {
@@ -122,10 +137,16 @@ export default function ReplyChatSession({ sessionId }: ReplyChatSessionProps) {
 
   const ensureQuota = () => {
     if (!isUnlimited && remainingQuota < selectedModelCost) {
-      const message = tier === "free"
-        ? "今日点数不足，请升级到 Lite 获取更多点数"
-        : `当前模型需要 ${selectedModelCost} 点，今日剩余 ${remainingQuota} 点`;
-      toast.error(message);
+      const message =
+        tier === "free"
+          ? "今日点数不足，请升级到 Lite 获取更多点数"
+          : `当前模型需要 ${selectedModelCost} 点，今日剩余 ${remainingQuota} 点`;
+      toast.error(message, {
+        action: {
+          label: "去升级",
+          onClick: () => navigate("/orders"),
+        },
+      });
       return false;
     }
     return true;
@@ -133,6 +154,7 @@ export default function ReplyChatSession({ sessionId }: ReplyChatSessionProps) {
 
   const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
+    event.target.value = "";
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
@@ -140,7 +162,7 @@ export default function ReplyChatSession({ sessionId }: ReplyChatSessionProps) {
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
-      toast.error("图片大小不能超过10MB");
+      toast.error("图片大小不能超过 10MB");
       return;
     }
 
@@ -155,12 +177,26 @@ export default function ReplyChatSession({ sessionId }: ReplyChatSessionProps) {
       })
       .finally(() => {
         setIsUploadingImage(false);
-        event.target.value = "";
       });
   };
 
-  const handleRemoveImage = () => {
-    setChatImage(null);
+  const handleScreenshotClick = () => {
+    if (supportsImage) {
+      fileInputRef.current?.click();
+      return;
+    }
+    if (canUseImageModels) {
+      setModelPreference("qwen3-vl-plus");
+      toast.message("已自动切换到「高级截图模型」，请选择聊天截图");
+      window.setTimeout(() => fileInputRef.current?.click(), 80);
+      return;
+    }
+    toast.message("聊天截图识别为 Lite / PRO 会员专属能力", {
+      action: {
+        label: "去开通",
+        onClick: () => navigate("/orders"),
+      },
+    });
   };
 
   const handleGenerate = async () => {
@@ -186,13 +222,20 @@ export default function ReplyChatSession({ sessionId }: ReplyChatSessionProps) {
         userIntent,
         modelPreference,
       });
-      setSession((prev) => prev ? { ...prev, latestSuggestions: response.data.suggestions } : prev);
+      setSession((prev) =>
+        prev ? { ...prev, latestSuggestions: response.data.suggestions } : prev
+      );
       setOpponentMessage("");
       setChatImage(null);
       setUserIntent("");
       refreshQuota();
       toast.success("已生成这一轮回复");
       await loadSession(false);
+      if (window.innerWidth < 1024) {
+        window.setTimeout(() => {
+          suggestionsSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 120);
+      }
     } catch (error: any) {
       toast.error(error.response?.data?.message || "生成失败，请稍后重试");
     } finally {
@@ -208,9 +251,11 @@ export default function ReplyChatSession({ sessionId }: ReplyChatSessionProps) {
       const response = await replyChatAPI.regenerateSuggestions(sessionId, {
         userIntent,
         modelPreference,
-        excludeSuggestionIds: suggestions.map((suggestion) => suggestion.id),
+        excludeSuggestionIds: suggestions.map((s) => s.id),
       });
-      setSession((prev) => prev ? { ...prev, latestSuggestions: response.data.suggestions } : prev);
+      setSession((prev) =>
+        prev ? { ...prev, latestSuggestions: response.data.suggestions } : prev
+      );
       refreshQuota();
       toast.success("已换一批新的表达");
     } catch (error: any) {
@@ -225,7 +270,7 @@ export default function ReplyChatSession({ sessionId }: ReplyChatSessionProps) {
     toast.success("已复制到剪贴板");
   };
 
-  const handleOpenAdopt = (suggestion: ChatSuggestion) => {
+  const handleOpenAdopt = (suggestion: SuggestionCardData) => {
     setAdoptingSuggestion(suggestion);
     setFinalContent(suggestion.content);
   };
@@ -255,213 +300,279 @@ export default function ReplyChatSession({ sessionId }: ReplyChatSessionProps) {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-slate-50">
-        <AppNav activePage="app" showLogout />
-        <div className="flex justify-center py-16">
+      <PageShell activePage="replyChatHistory" maxWidthClass="max-w-6xl">
+        <div className="flex justify-center py-20">
           <Spinner />
         </div>
-      </div>
+      </PageShell>
     );
   }
 
   if (!session) return null;
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <AppNav activePage="app" showLogout />
-      <main className="mx-auto flex min-h-[calc(100vh-64px)] max-w-5xl flex-col px-4 py-2 sm:py-4">
-        <div className="mb-2 flex flex-wrap items-center gap-2 sm:mb-3 sm:gap-3">
-          <Button variant="ghost" size="sm" onClick={handleBack}>
-            <ArrowLeft className="mr-2 size-4" />
-            返回上一页
+    <PageShell activePage="replyChatHistory" maxWidthClass="max-w-6xl">
+      {/* 顶部会话状态条 */}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleBack}
+            className="h-8 rounded-lg px-2.5 text-muted-foreground hover:bg-secondary hover:text-foreground"
+          >
+            <ArrowLeft className="mr-1.5 size-4" />
+            返回
           </Button>
-          <Badge variant={isSessionEnded ? "secondary" : "outline"}>
-            {session.status === "active" ? `第 ${session.turnCount}/${effectiveMaxTurnCount} 轮` : "已结束"}
-          </Badge>
+          <span
+            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+              isSessionEnded
+                ? "border-border bg-secondary text-muted-foreground"
+                : "border-[#D5DDF7] bg-[#EEF1FB] text-[#3444B5]"
+            }`}
+          >
+            {session.status === "active"
+              ? `第 ${session.turnCount}/${effectiveMaxTurnCount} 轮`
+              : "会话已结束"}
+          </span>
           {shouldWarnLimit && !isSessionEnded && (
-            <Badge variant="secondary">接近上限，建议收尾</Badge>
+            <span className="inline-flex items-center rounded-full border border-[#F4DFB4] bg-[#FEF6E7] px-2.5 py-0.5 text-xs font-medium text-[#A56312]">
+              接近上限，建议自然收尾
+            </span>
           )}
-          <div className="basis-full sm:ml-auto sm:basis-auto">
-            <QuotaIndicator showSubscriptionRemaining={false} />
-          </div>
+          {suggestions.length > 0 && (
+            <button
+              type="button"
+              onClick={() =>
+                suggestionsSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+              }
+              className="inline-flex items-center gap-1 rounded-full border border-[#F5D5C9] bg-[#FDF2EE] px-2.5 py-0.5 text-xs font-medium text-[#C4553A] lg:hidden"
+            >
+              <span>本轮候选 ({suggestions.length})</span>
+              <ArrowDown className="size-3" />
+            </button>
+          )}
         </div>
+        <QuotaIndicator showSubscriptionRemaining={false} />
+      </div>
 
-        <div className="grid gap-2.5 lg:grid-cols-[1fr_360px] lg:gap-3">
-          <Card className="border-slate-200 py-0 shadow-sm">
-            <CardContent className="flex flex-col p-3">
-              <div className="mb-2.5">
-                <h1 className="text-lg font-semibold sm:text-xl">继续聊</h1>
-                <p className="mt-1 text-xs leading-5 text-muted-foreground sm:text-sm">
-                  这里会记录对方说了什么、你实际发了什么，AI 会按这段上下文继续给建议。
-                </p>
-              </div>
+      {/* 主双栏：左（对话时间线 + 底部输入区）| 右（本轮 5 条候选建议） */}
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)]">
+        {/* 左侧：聊天记录 + 紧贴底部的输入器 */}
+        <section className="warm-card flex flex-col overflow-hidden">
+          <div className="flex items-center gap-3 border-b border-border/80 px-4 py-3.5 sm:px-5">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+              <IconContinueChat className="size-4.5" />
+            </div>
+            <div>
+              <h1 className="text-base font-semibold text-foreground">继续聊</h1>
+              <p className="text-xs text-muted-foreground">
+                按你们真实来回的对话脉络持续生成，越聊越懂当前分寸
+              </p>
+            </div>
+          </div>
 
-              <div className="max-h-[360px] space-y-3 overflow-y-auto pr-1.5 sm:max-h-[460px] sm:pr-2 lg:max-h-[calc(100vh-260px)]">
-                {session.messages.map((message) => (
+          {/* 聊天消息流 */}
+          <div className="max-h-[380px] space-y-3 overflow-y-auto bg-background/50 px-4 py-4 sm:max-h-[440px] sm:px-5">
+            {session.messages.map((message) => {
+              const isUser = message.role === "user";
+              return (
+                <div
+                  key={message.id}
+                  className={`flex ${isUser ? "justify-end" : "justify-start"}`}
+                >
                   <div
-                    key={message.id}
-                    className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}
+                    className={`max-w-[84%] rounded-2xl px-4 py-2.5 text-sm leading-6 ${
+                      isUser
+                        ? "rounded-tr-sm bg-primary text-primary-foreground shadow-sm shadow-primary/15"
+                        : "rounded-tl-sm border border-border bg-card text-foreground shadow-xs"
+                    }`}
                   >
                     <div
-                      className={`max-w-[82%] rounded-2xl border px-4 py-3 text-sm leading-6 shadow-sm ${
-                        message.role === "user"
-                          ? "border-blue-500 bg-blue-600 text-white shadow-blue-100"
-                          : "border-slate-200 bg-white text-slate-900 shadow-slate-100"
+                      className={`mb-1 text-[11px] ${
+                        isUser ? "text-primary-foreground/75" : "text-muted-foreground"
                       }`}
                     >
-                      <div className={`mb-1 text-xs ${message.role === "user" ? "text-blue-100" : "text-slate-500"}`}>
-                        {message.role === "user" ? "我" : "对方"}
-                      </div>
-                      <p className="whitespace-pre-wrap">{message.content}</p>
+                      {isUser ? "我实际发出" : "对方"}
                     </div>
+                    <p className="whitespace-pre-wrap">{message.content}</p>
                   </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
+                </div>
+              );
+            })}
+            <div ref={messagesEndRef} />
+          </div>
 
-          <div className="space-y-2.5 lg:space-y-3">
-            <Card className="py-0 shadow-sm">
-              <CardContent className="space-y-2.5 p-3">
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">对方说了什么</label>
-                  <Textarea
-                    value={opponentMessage}
-                    onChange={(event) => setOpponentMessage(event.target.value)}
-                    placeholder="可以粘贴对方刚说的话，也可以总结最近几轮对方大概表达了什么..."
-                    rows={4}
-                    maxLength={500}
-                    disabled={isGenerating || isUploadingImage || isSessionEnded}
-                    className="resize-none"
-                  />
-                  <p className="text-right text-xs text-muted-foreground">{opponentMessage.length}/500</p>
-                </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">我的真实想法（可选）</label>
-                  <Textarea
-                    value={userIntent}
-                    onChange={(event) => setUserIntent(event.target.value)}
-                    placeholder="比如：我想答应，但不想显得太急..."
-                    rows={3}
-                    maxLength={300}
-                    disabled={isGenerating || isSessionEnded}
-                    className="resize-none"
-                  />
-                  <p className="text-right text-xs text-muted-foreground">{userIntent.length}/300</p>
-                </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">AI 模型</label>
-                  <ModelSelector value={modelPreference} onChange={setModelPreference} disabled={isGenerating || isUploadingImage || isSessionEnded} />
-                  <p className="text-xs text-muted-foreground">本次将消耗 {selectedModelCost} 点</p>
-                </div>
-                {(supportsImage || !!chatImage) && (
-                  <div className="space-y-2">
-                    {!chatImage ? (
-                      <div>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={handleImageUpload}
-                          className="hidden"
-                          id="reply-chat-image-upload"
-                          disabled={isGenerating || isUploadingImage || isSessionEnded}
-                        />
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="w-full"
-                          disabled={isGenerating || isUploadingImage || isSessionEnded}
-                          onClick={() => document.getElementById("reply-chat-image-upload")?.click()}
-                        >
-                          <Upload className="mr-2 size-4" />
-                          {isUploadingImage ? "图片上传中..." : "上传聊天截图"}
-                        </Button>
-                      </div>
-                    ) : (
-                      <div className="relative inline-block">
-                        <img
-                          src={chatImage}
-                          alt="聊天截图"
-                          className="h-20 w-20 cursor-pointer rounded border object-cover hover:opacity-80"
-                          onClick={() => setPreviewImage(chatImage)}
-                        />
-                        <Button
-                          type="button"
-                          variant="destructive"
-                          size="icon-sm"
-                          className="absolute -right-2 -top-2 h-6 w-6 rounded-full"
-                          onClick={handleRemoveImage}
-                          disabled={isGenerating || isUploadingImage || isSessionEnded}
-                        >
-                          <X className="size-4" />
-                        </Button>
-                      </div>
-                    )}
+          {/* 底部一体化输入区 */}
+          <div className="space-y-3 border-t border-border bg-card p-4 sm:p-5">
+            <div className="overflow-hidden rounded-xl border border-input bg-card focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15">
+              <Textarea
+                value={opponentMessage}
+                onChange={(event) => setOpponentMessage(event.target.value)}
+                placeholder="粘贴对方刚发来的消息，或简述对方这几句的大意…"
+                rows={3}
+                maxLength={500}
+                disabled={isGenerating || isUploadingImage || isSessionEnded}
+                className="resize-none border-0 bg-transparent px-3.5 py-2.5 text-sm leading-6 shadow-none focus-visible:ring-0"
+              />
+
+              {chatImage && (
+                <div className="px-3.5 pb-2.5">
+                  <div className="relative inline-block">
+                    <img
+                      src={chatImage}
+                      alt="聊天截图"
+                      className="h-18 w-18 cursor-pointer rounded-lg border border-border object-cover"
+                      onClick={() => setPreviewImage(chatImage)}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setChatImage(null)}
+                      disabled={isGenerating || isUploadingImage || isSessionEnded}
+                      className="absolute -right-2 -top-2 flex size-5 items-center justify-center rounded-full bg-foreground text-background"
+                    >
+                      <X className="size-3" />
+                    </button>
                   </div>
-                )}
-                <Button className="w-full" onClick={handleGenerate} disabled={isGenerating || isUploadingImage || isSessionEnded}>
-                  {isGenerating ? <Spinner className="mr-2" /> : <Sparkles className="mr-2 size-4" />}
-                  生成这一轮回复
-                </Button>
-              </CardContent>
-            </Card>
-
-            <div className="flex items-center justify-between">
-              <h2 className="font-semibold">当前候选</h2>
-              {suggestions.length > 0 && (
-                <Button variant="outline" size="sm" onClick={handleRegenerate} disabled={isRegenerating || isSessionEnded}>
-                  {isRegenerating ? <Spinner className="mr-2" /> : <RefreshCw className="mr-2 size-4" />}
-                  换一批
-                </Button>
+                </div>
               )}
+
+              <div className="flex items-center justify-between border-t border-border/80 bg-secondary/45 px-3 py-1.5">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageUpload}
+                  className="hidden"
+                  disabled={isGenerating || isUploadingImage || isSessionEnded}
+                />
+                <button
+                  type="button"
+                  onClick={handleScreenshotClick}
+                  disabled={isGenerating || isUploadingImage || isSessionEnded}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground/85 transition-colors hover:bg-secondary disabled:opacity-50"
+                >
+                  {isUploadingImage ? (
+                    <Spinner className="size-3.5" />
+                  ) : (
+                    <IconScreenshot className="size-3.5 text-primary" />
+                  )}
+                  <span>{isUploadingImage ? "上传中..." : "上传截图"}</span>
+                </button>
+                <span className="text-[11px] text-muted-foreground">
+                  {opponentMessage.length}/500
+                </span>
+              </div>
             </div>
 
-            {suggestions.length === 0 ? (
-              <Card className="py-0 shadow-sm">
-                <CardContent className="py-5 text-center text-sm text-muted-foreground">
-                  输入对方说了什么后，这里会出现 5 条可选回复。
-                </CardContent>
-              </Card>
-            ) : (
-              <div className="space-y-2.5">
-                {suggestions.map((suggestion) => (
-                  <Card key={suggestion.id} className="py-0 shadow-sm">
-                    <CardContent className="space-y-2.5 p-3">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Badge variant="outline">{suggestion.styleLabel || "自然得体"}</Badge>
-                      </div>
-                      <p className="whitespace-pre-wrap text-sm leading-6">{suggestion.content}</p>
-                      {suggestion.reason && (
-                        <p className="rounded-md bg-muted/60 p-2 text-xs leading-5 text-muted-foreground">
-                          {suggestion.reason}
-                        </p>
-                      )}
-                      <div className="flex gap-2">
-                        <Button variant="outline" size="sm" onClick={() => handleCopy(suggestion.content)}>
-                          <Copy className="mr-2 size-4" />
-                          复制
-                        </Button>
-                        <Button size="sm" onClick={() => handleOpenAdopt(suggestion)} disabled={isSessionEnded}>
-                          <Send className="mr-2 size-4" />
-                          采用并保存
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-medium text-muted-foreground">
+                  我的真实想法（可选）
+                </label>
+                <span className="text-[11px] text-muted-foreground">{userIntent.length}/300</span>
               </div>
+              <Textarea
+                value={userIntent}
+                onChange={(event) => setUserIntent(event.target.value)}
+                placeholder="比如：我想答应，但不想显得太急…"
+                rows={2}
+                maxLength={300}
+                disabled={isGenerating || isSessionEnded}
+                className="resize-none rounded-xl border-input bg-card px-3.5 py-2 text-sm shadow-none"
+              />
+            </div>
+
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+              <div className="min-w-0 flex-1">
+                <ModelSelector
+                  value={modelPreference}
+                  onChange={setModelPreference}
+                  disabled={isGenerating || isUploadingImage || isSessionEnded}
+                />
+              </div>
+              <Button
+                className="h-10 shrink-0 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/92"
+                onClick={handleGenerate}
+                disabled={isGenerating || isUploadingImage || isSessionEnded}
+              >
+                {isGenerating ? (
+                  <Spinner className="mr-1.5 size-4" />
+                ) : (
+                  <IconCompose className="mr-1.5 size-4" />
+                )}
+                生成本轮建议 ({selectedModelCost}点)
+              </Button>
+            </div>
+          </div>
+        </section>
+
+        {/* 右侧：本轮 5 条候选建议面板 */}
+        <section ref={suggestionsSectionRef} className="space-y-3 scroll-mt-20 lg:sticky lg:top-20">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <h2 className="text-base font-semibold text-foreground">本轮候选</h2>
+              {suggestions.length > 0 && (
+                <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                  {suggestions.length} 条
+                </span>
+              )}
+            </div>
+            {suggestions.length > 0 && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleRegenerate}
+                disabled={isRegenerating || isSessionEnded}
+                className="h-8 rounded-lg border-border bg-card text-xs shadow-none"
+              >
+                {isRegenerating ? (
+                  <Spinner className="mr-1.5 size-3.5" />
+                ) : (
+                  <RefreshCw className="mr-1.5 size-3.5" />
+                )}
+                换一批
+              </Button>
             )}
           </div>
-        </div>
-      </main>
 
-      <Dialog open={!!adoptingSuggestion} onOpenChange={(open) => !open && setAdoptingSuggestion(null)}>
-        <DialogContent>
+          {isGenerating ? (
+            <ReplySkeletonList subtitle="正在结合上文对话脉络，为你生成这一轮回复…" />
+          ) : suggestions.length === 0 ? (
+            <div className="warm-card flex flex-col items-center px-5 py-10 text-center">
+              <IllustrationEmptyReplies className="mb-3 size-15" />
+              <p className="text-sm font-medium text-foreground">等待对方的新消息</p>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                在左侧填入对方刚说的话，这里会立刻为你生成 5 条衔接上下文的候选回复。
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3 lg:max-h-[calc(100vh-150px)] lg:overflow-y-auto lg:pr-1">
+              {suggestions.map((suggestion) => (
+                <ReplySuggestionCard
+                  key={suggestion.id}
+                  suggestion={suggestion}
+                  onCopy={handleCopy}
+                  onContinue={handleOpenAdopt}
+                  continueLabel="采用并保存"
+                  continueDisabled={isSessionEnded}
+                  compact
+                />
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+
+      <Dialog
+        open={!!adoptingSuggestion}
+        onOpenChange={(open) => !open && setAdoptingSuggestion(null)}
+      >
+        <DialogContent className="rounded-2xl border-border">
           <DialogHeader>
             <DialogTitle>保存我实际发出的内容</DialogTitle>
             <DialogDescription>
-              如果你复制后自己改过，这里按你最终发给对方的版本保存，后续上下文会更准。
+              如果你复制后自己微调过，按最终发给对方的版本保存，后续上下文衔接会更自然。
             </DialogDescription>
           </DialogHeader>
           <Textarea
@@ -470,21 +581,37 @@ export default function ReplyChatSession({ sessionId }: ReplyChatSessionProps) {
             rows={5}
             maxLength={500}
             disabled={isAdopting}
-            className="resize-none"
+            className="resize-none rounded-xl border-input"
           />
-          <p className="text-right text-xs text-muted-foreground">{finalContent.length}/500</p>
+          <p className="text-right text-xs text-muted-foreground">
+            {finalContent.length}/500
+          </p>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setAdoptingSuggestion(null)} disabled={isAdopting}>
+            <Button
+              variant="outline"
+              onClick={() => setAdoptingSuggestion(null)}
+              disabled={isAdopting}
+              className="rounded-xl"
+            >
               取消
             </Button>
-            <Button onClick={handleAdopt} disabled={isAdopting || !finalContent.trim()}>
+            <Button
+              onClick={handleAdopt}
+              disabled={isAdopting || !finalContent.trim()}
+              className="rounded-xl bg-primary text-primary-foreground"
+            >
               {isAdopting && <Spinner className="mr-2" />}
-              保存
+              保存到对话
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <ImagePreview src={previewImage} open={!!previewImage} onOpenChange={(open) => !open && setPreviewImage(null)} />
-    </div>
+
+      <ImagePreview
+        src={previewImage}
+        open={!!previewImage}
+        onOpenChange={(open) => !open && setPreviewImage(null)}
+      />
+    </PageShell>
   );
 }
