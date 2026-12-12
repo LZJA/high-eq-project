@@ -1,0 +1,29 @@
+high-eq-front/client/src/index.css
+  s_fc0d66b49475b0::t_754b9a9106f77a 402-403
+high-eq-front/client/src/pages/CopilotWorkspace.tsx
+  s_fc0d66b49475b0::t_2c227cbae148a3 1187-1223,1243
+  s_fc0d66b49475b0::t_85ff8e8579b702 1475
+  s_fc0d66b49475b0::t_1ba01c178ba0fa 1224
+  s_fc0d66b49475b0::t_82d77f73848af5 1240-1242
+  s_fc0d66b49475b0::t_9b7b75eb93d7bb 1472-1474
+  s_fc0d66b49475b0::t_7a5815f7bf21eb 1476-1477
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.40",
+  "base_commit_sha": "4da74c7bf36cfaa5cca99ad69a32955fa44d69a2",
+  "prompts": {},
+  "sessions": {
+    "s_fc0d66b49475b0": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "7dafa47d-2019-40ea-85d5-0a4b4bf18604",
+        "model": "claude-opus-5-5-high"
+      },
+      "human_author": "lizijian <lizijian@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,devops.console.sdtyun.com,sd"
+      }
+    }
+  }
+}
