@@ -399,7 +399,8 @@ html {
   .workspace .warm-card {
     box-shadow: none;
   }
-  [role="dialog"] {
+  /* 居中弹窗限制高度；侧边抽屉（Sheet）需铺满整屏高度，不能被截断 */
+  [role="dialog"]:not([data-slot="sheet-content"]) {
     max-height: 90dvh;
     overflow-y: auto;
   }
