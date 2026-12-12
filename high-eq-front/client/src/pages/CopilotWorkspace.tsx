@@ -2022,39 +2022,39 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                 {messages.length > 0 && (
                   <div className="warm-card p-4 sm:p-5">
                     <div className="mb-3 flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <h2 className="text-xs font-semibold tracking-wide text-foreground/85">
-                          对话脉络（{messages.length} 条）
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        <h2 className="shrink-0 whitespace-nowrap text-[13px] font-semibold tracking-wide text-foreground/90">
+                          对话脉络
                         </h2>
-                        <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] text-muted-foreground">
-                          第 {activeSession?.turnCount || 1} 轮
+                        <span className="shrink-0 whitespace-nowrap rounded-full bg-secondary px-2 py-0.5 text-[12px] leading-none tabular-nums text-muted-foreground">
+                          {messages.length}条 · {activeSession?.turnCount || 1}轮
                         </span>
                       </div>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex shrink-0 items-center gap-1">
                         <button
                           type="button"
                           disabled={busy || activeSession?.status === "completed"}
                           onClick={() => setManualLogOpen(true)}
-                          className="inline-flex h-7 items-center gap-1 rounded-lg border border-primary/25 bg-primary/[0.06] px-2 text-[11px] font-medium text-primary transition-colors hover:bg-primary/12 disabled:opacity-40"
+                          className="inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-primary/25 bg-primary/[0.06] px-2 text-[12px] font-medium text-primary transition-colors hover:bg-primary/12 disabled:opacity-40"
                         >
-                          <MessageSquarePlus className="size-3" />
+                          <MessageSquarePlus className="size-3.5 shrink-0" />
                           <span>补录消息</span>
                         </button>
                         {messages.length > 4 && (
                           <button
                             type="button"
                             onClick={() => setTimelineExpanded((v) => !v)}
-                            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] text-muted-foreground hover:bg-secondary hover:text-foreground"
+                            className="inline-flex h-7 shrink-0 items-center gap-0.5 whitespace-nowrap rounded-lg px-2 text-[12px] text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
                           >
                             {timelineExpanded ? (
                               <>
                                 <span>收起</span>
-                                <ChevronUp className="size-3" />
+                                <ChevronUp className="size-3.5 shrink-0" />
                               </>
                             ) : (
                               <>
-                                <span>展开全部</span>
-                                <ChevronDown className="size-3" />
+                                <span>展开</span>
+                                <ChevronDown className="size-3.5 shrink-0" />
                               </>
                             )}
                           </button>
@@ -2064,9 +2064,14 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
 
                     <div className="max-h-[280px] space-y-2.5 overflow-y-auto pr-1">
                       {!timelineExpanded && messages.length > 4 && (
-                        <p className="text-center text-[11px] text-muted-foreground">
-                          已折叠更早的 {messages.length - 4} 条对话记录
-                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setTimelineExpanded(true)}
+                          className="flex w-full items-center justify-center gap-1 rounded-lg py-1.5 text-[12px] text-muted-foreground transition-colors hover:bg-secondary/60 hover:text-foreground"
+                        >
+                          <span>展开更早的 {messages.length - 4} 条记录</span>
+                          <ChevronDown className="size-3.5" />
+                        </button>
                       )}
                       {visibleMessages.map((msg) => {
                         const isUser = msg.role === "user";
