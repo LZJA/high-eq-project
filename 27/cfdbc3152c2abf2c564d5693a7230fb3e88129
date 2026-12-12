@@ -1,0 +1,69 @@
+high-eq-backend/src/main/java/com/highiq/service/QwenVisionService.java
+  s_d6c4ea9f0ebe0a::t_cff557f453690e 102-112,114-116,124
+  s_d6c4ea9f0ebe0a::t_012cd265d72d4d 117
+high-eq-backend/src/main/java/com/highiq/service/ReplyChatSessionService.java
+  s_d6c4ea9f0ebe0a::t_cff557f453690e 49
+  s_d6c4ea9f0ebe0a::t_f9de424b834785 166-178,181-182,184,187-188,281,303,330-332,366-371,381,406-410,426,466,515,644,648,670,733
+  s_d6c4ea9f0ebe0a::t_012cd265d72d4d 322,335,353-356,361,475
+high-eq-backend/src/main/resources/db/migration/V23__copilot_workspace.sql
+  s_d6c4ea9f0ebe0a::t_f9de424b834785 1-28
+high-eq-backend/src/main/java/com/highiq/dto/CreateSavedPhraseRequest.java
+  s_d6c4ea9f0ebe0a::t_f9de424b834785 15-16
+high-eq-backend/src/main/java/com/highiq/service/PersonProfileService.java
+  s_d6c4ea9f0ebe0a::t_cff557f453690e 38-39,156
+high-eq-backend/src/main/java/com/highiq/service/DoubaoVisionService.java
+  s_d6c4ea9f0ebe0a::t_012cd265d72d4d 119
+  s_d6c4ea9f0ebe0a::t_cff557f453690e 104-114,116-118,126
+high-eq-backend/src/main/java/com/highiq/service/AiService.java
+  s_d6c4ea9f0ebe0a::t_012cd265d72d4d 40-43,219,273,318,369,412,531-532
+high-eq-backend/src/main/java/com/highiq/controller/CopilotToolsController.java
+  s_d6c4ea9f0ebe0a::t_8ccbd5bd44a649 1-50
+high-eq-backend/src/main/java/com/highiq/dto/UpdateSavedPhraseRequest.java
+  s_d6c4ea9f0ebe0a::t_f9de424b834785 10-11
+  s_d6c4ea9f0ebe0a::t_012cd265d72d4d 8-9
+high-eq-backend/src/main/java/com/highiq/service/SavedPhraseService.java
+  s_d6c4ea9f0ebe0a::t_012cd265d72d4d 87-88
+  s_d6c4ea9f0ebe0a::t_f9de424b834785 58-59,89-90,112-117,138
+high-eq-backend/src/main/java/com/highiq/service/ReplyService.java
+  s_d6c4ea9f0ebe0a::t_f9de424b834785 248
+high-eq-backend/src/main/java/com/highiq/service/CopilotTools.java
+  s_d6c4ea9f0ebe0a::t_8ccbd5bd44a649 1-82
+high-eq-backend/src/main/java/com/highiq/entity/ReplyChatSession.java
+  s_d6c4ea9f0ebe0a::t_f9de424b834785 27-29
+high-eq-backend/src/main/java/com/highiq/entity/SavedPhrase.java
+  s_d6c4ea9f0ebe0a::t_f9de424b834785 28-29
+high-eq-backend/src/main/java/com/highiq/dto/SavedPhraseDTO.java
+  s_d6c4ea9f0ebe0a::t_f9de424b834785 20-21
+high-eq-backend/src/main/java/com/highiq/dto/ReplyChatSessionDTO.java
+  s_d6c4ea9f0ebe0a::t_f9de424b834785 19-21
+high-eq-backend/src/main/java/com/highiq/controller/ReplyChatSessionController.java
+  s_d6c4ea9f0ebe0a::t_f9de424b834785 60-61,65
+high-eq-backend/src/test/java/com/highiq/service/TalkTypeReportServiceTest.java
+  s_d6c4ea9f0ebe0a::t_23c3e6c7b84963 31,59
+high-eq-backend/src/main/java/com/highiq/service/QuotaService.java
+  s_d6c4ea9f0ebe0a::t_f9de424b834785 26-28,44-49,58,72,76-79
+  s_d6c4ea9f0ebe0a::t_7ae6bf96ec0b1f 80
+high-eq-backend/src/main/java/com/highiq/service/OssPresignService.java
+  s_d6c4ea9f0ebe0a::t_cff557f453690e 115-121
+high-eq-backend/src/test/java/com/highiq/service/CopilotToolsTest.java
+  s_d6c4ea9f0ebe0a::t_1573f9d1005261 1-42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.40",
+  "base_commit_sha": "27cfdbc3152c2abf2c564d5693a7230fb3e88129",
+  "prompts": {},
+  "sessions": {
+    "s_d6c4ea9f0ebe0a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26936-1b9a-7972-ac20-12677585d4eb",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "lizijian <lizijian@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,devops.console.sdtyun.com,sd"
+      }
+    }
+  }
+}
