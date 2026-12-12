@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,15 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Spinner } from "@/components/ui/spinner";
-import {
-  Check,
-  Copy,
-  Heart,
-  ArrowRight,
-  Bookmark,
-  SlidersHorizontal,
-  RotateCcw,
-} from "lucide-react";
+import { Check, Copy, Heart, ArrowRight, Bookmark, SlidersHorizontal, RotateCcw } from "lucide-react";
 import { getStyleTone } from "@/components/icons/BrandIcons";
 
 export interface SuggestionCardData {
@@ -38,7 +31,9 @@ export const REFINE_GOALS = [
 
 interface ReplySuggestionCardProps {
   suggestion: SuggestionCardData;
-  onCopy: (content: string) => void;
+  onCopy: (content: string) => void | Promise<void>;
+  onChangeVersion?: (item: SuggestionCardData) => void;
+  original?: SuggestionCardData;
   onContinue?: (suggestion: SuggestionCardData) => void;
   continueLabel?: string;
   continueDisabled?: boolean;
@@ -48,7 +43,7 @@ interface ReplySuggestionCardProps {
   isPhraseSaved?: boolean;
   onRefine?: (
     suggestion: SuggestionCardData,
-    refineGoal: string
+    refineGoal: string,
   ) => Promise<{ content: string; reason?: string; styleLabel?: string } | null>;
   secondaryAction?: {
     label: string;
@@ -64,6 +59,8 @@ interface ReplySuggestionCardProps {
 export function ReplySuggestionCard({
   suggestion,
   onCopy,
+  original,
+  onChangeVersion,
   onContinue,
   continueLabel = "以此继续聊",
   continueDisabled = false,
@@ -100,8 +97,13 @@ export function ReplySuggestionCard({
     styleLabel: activeStyleLabel,
   };
 
-  const handleCopyClick = () => {
-    onCopy(activeContent);
+  const handleCopyClick = async () => {
+    try {
+      await onCopy(activeContent);
+    } catch {
+      toast.error("复制失败，请长按选中文字复制");
+      return;
+    }
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1600);
   };
@@ -112,6 +114,15 @@ export function ReplySuggestionCard({
     try {
       const result = await onRefine(activeSuggestion, goalPrompt);
       if (result?.content) {
+        if (onChangeVersion) {
+          onChangeVersion({
+            ...activeSuggestion,
+            content: result.content,
+            reason: result.reason,
+            styleLabel: result.styleLabel || activeStyleLabel,
+          });
+          return;
+        }
         setRefinedState({
           content: result.content,
           reason: result.reason,
@@ -164,6 +175,15 @@ export function ReplySuggestionCard({
               已采用
             </span>
           )}
+          {original && onChangeVersion && (
+            <button
+              type="button"
+              className="rounded-lg bg-accent px-2 py-1 text-xs text-accent-foreground"
+              onClick={() => onChangeVersion(original)}
+            >
+              还原原句 ↶
+            </button>
+          )}
           {refinedState && (
             <button
               type="button"
@@ -181,7 +201,7 @@ export function ReplySuggestionCard({
           {onSavePhrase && (
             <button
               type="button"
-              disabled={isSavingPhrase}
+              disabled={isSavingPhrase || isRefining}
               onClick={handleSavePhraseClick}
               aria-label={isPhraseSaved ? "已存入话术库" : "存单条到话术库"}
               title={isPhraseSaved ? "已存入话术库" : "存单条到话术库"}
@@ -195,14 +215,10 @@ export function ReplySuggestionCard({
                 <Spinner className="size-3" />
               ) : (
                 <Bookmark
-                  className={`size-3.5 ${
-                    isPhraseSaved ? "fill-[#D96B4F] text-[#D96B4F]" : ""
-                  }`}
+                  className={`size-3.5 ${isPhraseSaved ? "fill-[#D96B4F] text-[#D96B4F]" : ""}`}
                 />
               )}
-              <span className="hidden sm:inline">
-                {isPhraseSaved ? "已收藏" : "存话术"}
-              </span>
+              <span className="hidden sm:inline">{isPhraseSaved ? "已收藏" : "存话术"}</span>
             </button>
           )}
 
@@ -237,17 +253,18 @@ export function ReplySuggestionCard({
       </p>
 
       {activeReason && (
-        <div className="rounded-lg bg-secondary/75 px-3 py-2 text-xs leading-5 text-muted-foreground">
-          <span className="font-medium text-foreground/80">推荐理由：</span>
+        <details className="text-[13px] text-muted-foreground leading-6">
+          <summary className="cursor-pointer">为什么这样回</summary>
           {activeReason}
-        </div>
+        </details>
       )}
 
-      <div className="flex flex-wrap items-center gap-2 border-t border-border/80 pt-3">
+      <div className="reply-actions flex flex-wrap items-center gap-2 border-t border-border/80 pt-3">
         <Button
           type="button"
           variant="outline"
           size="sm"
+          disabled={isRefining}
           onClick={handleCopyClick}
           className={`h-8 gap-1.5 rounded-lg border-border bg-card text-xs font-medium shadow-none transition-colors ${
             copied
@@ -266,7 +283,7 @@ export function ReplySuggestionCard({
                 type="button"
                 variant="outline"
                 size="sm"
-                disabled={isRefining}
+                disabled={isRefining || isAdoptedFlag}
                 className="h-8 gap-1.5 rounded-lg border-border bg-card text-xs font-medium text-foreground/85 shadow-none hover:bg-secondary"
               >
                 {isRefining ? (
@@ -300,11 +317,11 @@ export function ReplySuggestionCard({
             type="button"
             size="sm"
             variant="secondary"
-            disabled={continueDisabled}
+            disabled={continueDisabled || isAdoptedFlag || isRefining}
             onClick={() => onContinue(activeSuggestion)}
             className="h-8 gap-1.5 rounded-lg bg-[#EEF1FB] px-3 text-xs font-medium text-[#3444B5] shadow-none hover:bg-[#E1E7FA] dark:bg-accent dark:text-accent-foreground"
           >
-            <span>{continueLabel}</span>
+            <span>{isAdoptedFlag ? "已记入" : continueLabel}</span>
             <ArrowRight className="size-3.5" />
           </Button>
         )}

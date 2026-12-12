@@ -7,9 +7,14 @@ interface RecordsTabsProps {
 }
 
 const TABS = [
-  { key: "favorites" as const, href: "/favorites", label: "个人话术库", icon: Bookmark },
-  { key: "history" as const, href: "/history", label: "历史归档记录", icon: IconRecords },
-  { key: "replyChatHistory" as const, href: "/reply-chat-history", label: "全部对话会话", icon: IconContinueChat },
+  { key: "favorites" as const, href: "/favorites", label: "我的话术", icon: Bookmark },
+  { key: "history" as const, href: "/history", label: "早期记录", icon: IconRecords },
+  {
+    key: "replyChatHistory" as const,
+    href: "/reply-chat-history",
+    label: "全部对话",
+    icon: IconContinueChat,
+  },
 ];
 
 export function RecordsTabs({ active }: RecordsTabsProps) {
@@ -28,7 +33,9 @@ export function RecordsTabs({ active }: RecordsTabsProps) {
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <Icon className={`size-3.5 ${isActive && tab.key === "favorites" ? "text-[#D96B4F]" : ""}`} />
+            <Icon
+              className={`size-3.5 ${isActive && tab.key === "favorites" ? "text-[#D96B4F]" : ""}`}
+            />
             <span>{tab.label}</span>
           </Link>
         );

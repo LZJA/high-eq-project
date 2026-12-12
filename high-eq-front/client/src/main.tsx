@@ -4,7 +4,8 @@ import "./index.css";
 
 const rootElement = document.getElementById("root")!;
 
-if (rootElement.hasChildNodes()) {
+const publicRoute = ["/", "/talktype", "/high-eq-reply"].includes(window.location.pathname);
+if (publicRoute && rootElement.hasChildNodes()) {
   hydrateRoot(rootElement, <App />);
 } else {
   createRoot(rootElement).render(<App />);

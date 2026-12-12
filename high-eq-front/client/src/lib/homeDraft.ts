@@ -1,6 +1,7 @@
 const HOME_DRAFT_KEY = "higheq:home_draft_v1";
 
 export interface HomeReplyDraft {
+  autoGenerate?: boolean;
   chatContent?: string;
   roleBackground?: string;
   userIntent?: string;

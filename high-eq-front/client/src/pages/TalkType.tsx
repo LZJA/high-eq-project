@@ -1,3 +1,6 @@
+import {readLocal,storeLocal} from "@/lib/workspace"
+import {saveHomeReplyDraft} from "@/lib/homeDraft"
+import {saveUseTalkTypePref} from "@/lib/talktypeCopilot"
 import SEO from "@/components/SEO";
 import { AppNav } from "@/components/AppNav";
 import { useAuth } from "@/contexts/AuthContext";
@@ -57,7 +60,21 @@ function TalkTypeLogo() {
 }
 
 export default function TalkType() {
-  const { isAuthenticated } = useAuth();
+  const { user,isAuthenticated,isLoading:checking } = useAuth();
+  const progressKey="quiz:"+(user?.id||"guest")
+  const [resume,setResume]=useState(false)
+  const [legacyAnswers,setLegacyAnswers]=useState<TalkTypeAnswer[]>([])
+  useEffect(()=>{
+   if(!user)return
+   const legacy=readLegacy()
+   if(legacy.length===TALKTYPE_TEST_QUESTIONS.length&&TALKTYPE_TEST_QUESTIONS.every(q=>legacy.some(a=>a.questionId===q.id&&q.options.some(o=>o.id===a.optionId))))setLegacyAnswers(legacy)
+   function readLegacy():TalkTypeAnswer[]{
+    try{
+      const parsed=JSON.parse(localStorage.getItem("talktype-latest-result")||"{}")
+      return Array.isArray(parsed.answers)?parsed.answers:[]
+    }catch{return []}
+   }
+  },[user])
   const [location, navigate] = useLocation();
   const seo = getTalkTypePageSeo();
   const [stage, setStage] = useState<TalkTypeStage>(location === "/talktype/result" ? "result" : "intro");
@@ -137,6 +154,7 @@ export default function TalkType() {
     const questionId = currentQuestion.id;
     const nextAnswersByQuestionId = { ...answersByQuestionId, [questionId]: optionId };
 
+    storeLocal(progressKey,nextAnswersByQuestionId)
     setAnswersByQuestionId(nextAnswersByQuestionId);
 
     autoAdvanceTimerRef.current = window.setTimeout(() => {
@@ -166,7 +184,7 @@ export default function TalkType() {
   const viewResult = () => {
     if (!canShowResult) return;
 
-    saveLatestTalkTypeResult(answers);
+    storeLocal(progressKey,null);saveLatestTalkTypeResult(answers);
     setStage("result");
     navigate("/talktype/result");
   };
@@ -188,12 +206,24 @@ export default function TalkType() {
 
   const restart = () => {
     deepReportRequestKeyRef.current = null;
-    setAnswersByQuestionId({});
+    storeLocal(progressKey,{});setResume(false);setAnswersByQuestionId({});
     setCurrentIndex(0);
     setStage("test");
-    navigate("/talktype");
+    navigate("/talktype?restart=1");
   };
 
+  useEffect(()=>{
+    if(isOwnResultRoute||checking)return
+    if(new URLSearchParams(window.location.search).has("restart")){setStage("test");window.history.replaceState(window.history.state,"","/talktype")}
+    const partial=readLocal<Record<string,string>|null>(progressKey,null)
+    if(partial){
+      const valid:Record<string,string>={}
+      for(const q of TALKTYPE_TEST_QUESTIONS) if(q.options.some(o=>o.id===partial[q.id]))valid[q.id]=partial[q.id]
+      const index=TALKTYPE_TEST_QUESTIONS.findIndex(q=>!valid[q.id])
+      setAnswersByQuestionId(valid);setCurrentIndex(index<0?TALKTYPE_TEST_QUESTIONS.length-1:index)
+      setResume(Object.keys(valid).length>0)
+    }else if(loadLatestTalkTypeAnswers().length===TALKTYPE_TEST_QUESTIONS.length) navigate("/talktype/result",{replace:true})
+  },[isOwnResultRoute,checking,progressKey])
   useEffect(() => {
     if (!isOwnResultRoute) {
       setIsResultRouteReady(false);
@@ -251,6 +281,10 @@ export default function TalkType() {
     setIsDeepReportLoading(true);
     setIsDeepReportFailed(false);
 
+    const cached=readLocal<{key:string;report:TalkTypeDeepReport}|null>(progressKey+":report",null,true)
+    if(cached?.key===answersKey&&!deepReportRetryCount){
+      setDeepReport(cached.report);setIsDeepReportLoading(false);return
+    }
     guestApi
       .generateTalkTypeDeepReport(buildTalkTypeDeepReportRequest(result))
       .then((response) => {
@@ -261,7 +295,7 @@ export default function TalkType() {
             setIsDeepReportFailed(true);
             return;
           }
-          setDeepReport(response.data);
+          storeLocal(progressKey+":report",{key:answersKey,report:response.data},true);setDeepReport(response.data);
         }
       })
       .catch(() => {
@@ -471,9 +505,10 @@ export default function TalkType() {
                 你不是情商高或低，你只是有一种独特的说话方式。用 SWBC 四维模型测出你的沟通人格、表达优势和容易踩坑的关系场景。
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <Button size="lg" className="h-12 rounded-xl bg-primary px-7 text-base font-medium text-primary-foreground shadow-md shadow-primary/20 hover:bg-primary/92" onClick={() => setStage("test")}>
-                  开始测试 <ArrowRight className="ml-1.5 h-4 w-4" />
+                <Button size="lg" className="h-12 rounded-xl bg-primary px-7 text-base font-medium text-primary-foreground shadow-md shadow-primary/20 hover:bg-primary/92" onClick={() => setStage(canShowResult?"complete":"test")}>
+                  {resume?"继续测试 · "+answeredCount+"/24":"开始测试"} <ArrowRight className="ml-1.5 h-4 w-4" />
                 </Button>
+                {!!legacyAnswers.length&&!resume&&<Button variant="outline" onClick={()=>{saveLatestTalkTypeResult(legacyAnswers);storeLocal(progressKey,null);navigate("/talktype/result")}}>恢复本机旧版或游客报告</Button>}
               </div>
               <div className="mt-9 grid gap-3 text-sm text-muted-foreground sm:grid-cols-3">
                 {["SWBC 四维画像", "结果可分享", "12 种人格结果"].map((item) => (
@@ -696,6 +731,11 @@ export default function TalkType() {
               {!isDeepReportLoading && isDeepReportFailed && <DeepReportErrorSection onRetry={retryDeepReport} />}
               {!isDeepReportLoading && deepReport && <DeepReportSection report={deepReport} />}
 
+              <div className="mt-6 rounded-2xl bg-accent p-5 space-y-3">
+               <h3 className="font-semibold text-accent-foreground">今天练一句 · {result.personality.name}</h3>
+               <p className="text-sm leading-6">{result.personality.trainingFocus[0]}</p>
+               <div className="flex flex-wrap gap-2"><Button onClick={()=>{saveUseTalkTypePref(true);navigate("/app")}}>按我的人格生成回复</Button>
+               <Button variant="outline" onClick={()=>{saveHomeReplyDraft({chatContent:"这件事今天就能帮我做完吧？",roleBackground:"同事",userIntent:result.personality.trainingFocus[0]});saveUseTalkTypePref(true);navigate("/app")}}>练习回应临时请求</Button></div></div>
               <div className="mt-8 grid gap-4 md:grid-cols-3">
                 <ResultList title="优势" items={result.personality.strengths} />
                 <ResultList title="盲区" items={result.personality.blindSpots} />

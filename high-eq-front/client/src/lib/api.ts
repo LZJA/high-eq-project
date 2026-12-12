@@ -161,6 +161,7 @@ export interface RefineSuggestionResponse {
 }
 
 export interface SavedPhrase {
+  folder?: string; tags?:string;
   id: string;
   sourceSuggestionId?: string | null;
   content: string;
@@ -206,6 +207,7 @@ export interface ReplyChatSuggestionItem {
 }
 
 export interface ReplyChatSessionDetail {
+  lastDraft?:string; lastGoals?:string; lastIntent?:string;
   id: string;
   personProfileId?: string | null;
   title?: string | null;
@@ -322,9 +324,9 @@ export const replyAPI = {
 };
 
 export const replyChatAPI = {
-  listSessions: async (page: number = 1, size: number = 30) => {
+  listSessions: async (page: number = 1, size: number = 30, keyword?:string, profileId?:string) => {
     const response = await apiClient.get('/reply/chat-sessions', {
-      params: { page, size },
+      params: { page, size, keyword, profileId },
     });
     return response.data;
   },
@@ -383,8 +385,8 @@ export const replyChatAPI = {
     rewriteGoals?: string[];
     talkTypeContext?: string;
     roleBackground?: string;
-  }) => {
-    const response = await apiClient.post(`/reply/chat-sessions/${sessionId}/suggestions`, data, { timeout: 0 });
+  }, signal?:AbortSignal) => {
+    const response = await apiClient.post(`/reply/chat-sessions/${sessionId}/suggestions`, data, { timeout: 0, signal });
     return response.data;
   },
 
@@ -426,6 +428,7 @@ export const savedPhraseAPI = {
   },
 
   create: async (data: {
+    folder?:string; tags?:string;
     sourceSuggestionId?: string;
     content: string;
     reason?: string;
@@ -445,6 +448,7 @@ export const savedPhraseAPI = {
       styleLabel?: string;
       sceneTag?: string;
       roleBackground?: string;
+      folder?:string; tags?:string;
       isPinned?: boolean;
     }
   ) => {
@@ -707,3 +711,18 @@ export const guestApi = {
 };
 
 export default apiClient;
+
+export interface Memory { id:string; content:string }
+export interface Usage { operation:string; points:number; model:string; createdAt:string }
+function checked<T>(response:{data:{code:number;message:string;data:T}}):T {
+ if(response.data.code!==200) throw new Error(response.data.message);
+ return response.data.data
+}
+export const assistantAPI = {
+ analyze:async (task:"memory"|"style"|"summary"|"risk"|"read"|"sample",text:string,model?:string,images?:string[]) =>
+ checked<string>(await apiClient.post("/copilot/analyze",{task,text,model,images},{timeout:120000})),
+ usage:async(page:number)=>checked<Usage[]>(await apiClient.get("/copilot/usage",{params:{page}})),
+ memories:async(id:string)=>checked<Memory[]>(await apiClient.get("/copilot/memory/"+id)),
+ save:async(id:string,content:string)=>checked<Memory[]>(await apiClient.post("/copilot/memory/"+id,{content})),
+ remove:async(id:string,key:string)=>checked<Memory[]>(await apiClient.delete("/copilot/memory/"+id+"/"+key))
+}

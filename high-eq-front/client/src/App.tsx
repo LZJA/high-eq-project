@@ -51,7 +51,7 @@ function ScrollToTop() {
 }
 
 function Router() {
-  const { user } = useAuth();
+  const { user, isLoading } = useAuth();
 
   return (
     <>
@@ -69,7 +69,7 @@ function Router() {
           <Route path={"/register"} component={Register} />
           <Route path={"/app"}>
             {() =>
-              user ? (
+              isLoading ? <RouteLoadingFallback/> : user ? (
                 <ProtectedRoute>
                   <CopilotWorkspace />
                 </ProtectedRoute>
@@ -88,7 +88,7 @@ function Router() {
           <Route path={"/reply-chat/:sessionId"}>
             {({ sessionId }: { sessionId: string }) => (
               <ProtectedRoute>
-                <CopilotWorkspace initialSessionId={sessionId} />
+                <CopilotWorkspace key={sessionId} initialSessionId={sessionId} />
               </ProtectedRoute>
             )}
           </Route>
@@ -142,7 +142,7 @@ function Router() {
           <Route path={"/profiles/:profileId/chat"}>
             {({ profileId }: { profileId: string }) => (
               <ProtectedRoute>
-                <CopilotWorkspace initialProfileId={profileId} />
+                <CopilotWorkspace key={profileId} initialProfileId={profileId} />
               </ProtectedRoute>
             )}
           </Route>
@@ -174,7 +174,7 @@ function App() {
       <ErrorBoundary>
         <AuthProvider>
           <QuotaProvider>
-            <ThemeProvider defaultTheme="light">
+            <ThemeProvider switchable>
               <TooltipProvider>
                 <Toaster />
                 <Router />

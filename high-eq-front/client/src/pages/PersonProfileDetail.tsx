@@ -1,3 +1,5 @@
+import { replyChatAPI, type ReplyChatSessionListItem } from "@/lib/api";
+import { MemoryPanel } from "@/components/AssistantTools";
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { profileAPI } from "@/lib/api";
@@ -62,6 +64,24 @@ interface HistoryDetail extends HistoryItem {
 export default function PersonProfileDetail({ profileId }: PersonProfileDetailProps) {
   const [, setLocation] = useLocation();
   const [profile, setProfile] = useState<PersonProfile | null>(null);
+  const [sessions, setSessions] = useState<ReplyChatSessionListItem[]>([]);
+  const [sessionPage, setSessionPage] = useState(1);
+  const [sessionCount, setSessionCount] = useState(0);
+  useEffect(() => {
+    let live = true;
+    replyChatAPI
+      .listSessions(sessionPage, 5, undefined, profileId)
+      .then((r) => {
+        if (live) {
+          setSessions(r.data.items);
+          setSessionCount(r.data.total);
+        }
+      })
+      .catch(() => toast.error("读取人物对话失败"));
+    return () => {
+      live = false;
+    };
+  }, [profileId, sessionPage]);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
@@ -138,12 +158,10 @@ export default function PersonProfileDetail({ profileId }: PersonProfileDetailPr
     try {
       await profileAPI.toggleProfileHistoryFavorite(profileId, historyId);
       setHistory((prev) =>
-        prev.map((item) =>
-          item.id === historyId ? { ...item, isFavorite: !item.isFavorite } : item
-        )
+        prev.map((item) => (item.id === historyId ? { ...item, isFavorite: !item.isFavorite } : item)),
       );
       setSelectedHistory((prev) =>
-        prev && prev.id === historyId ? { ...prev, isFavorite: !prev.isFavorite } : prev
+        prev && prev.id === historyId ? { ...prev, isFavorite: !prev.isFavorite } : prev,
       );
       toast.success("收藏状态已更新");
     } catch (error: any) {
@@ -208,9 +226,7 @@ export default function PersonProfileDetail({ profileId }: PersonProfileDetailPr
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-bold text-foreground">{profile.name}</h1>
-              {profile.isFavorite && (
-                <Heart className="size-4 fill-[#D96B4F] text-[#D96B4F]" />
-              )}
+              {profile.isFavorite && <Heart className="size-4 fill-[#D96B4F] text-[#D96B4F]" />}
               {profile.relationship && (
                 <span
                   className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${palette.badgeClass}`}
@@ -239,9 +255,7 @@ export default function PersonProfileDetail({ profileId }: PersonProfileDetailPr
             </div>
 
             {profile.personality && (
-              <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                {profile.personality}
-              </p>
+              <p className="mt-3 text-sm leading-6 text-muted-foreground">{profile.personality}</p>
             )}
 
             <div className="mt-4 flex flex-wrap gap-2">
@@ -249,8 +263,7 @@ export default function PersonProfileDetail({ profileId }: PersonProfileDetailPr
                 onClick={() => setLocation(`/profiles/${profileId}/chat`)}
                 className="rounded-xl bg-primary text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/92"
               >
-                <IconCompose className="mr-1.5 size-4" />
-                给 TA 回消息
+                <IconCompose className="mr-1.5 size-4" />给 TA 回消息
               </Button>
               <Button
                 variant="outline"
@@ -279,11 +292,12 @@ export default function PersonProfileDetail({ profileId }: PersonProfileDetailPr
             详细资料
           </TabsTrigger>
           <TabsTrigger value="history" className="rounded-lg">
-            聊天历史 ({totalHistory})
+            聊天历史 ({totalHistory + sessionCount})
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="info">
+        <TabsContent value="info" className="space-y-3">
+          <MemoryPanel key={profileId} profile={profileId} source="" />
           <div className="warm-card p-5 sm:p-6">
             {detailRows.length === 0 ? (
               <p className="py-6 text-center text-sm text-muted-foreground">
@@ -292,14 +306,9 @@ export default function PersonProfileDetail({ profileId }: PersonProfileDetailPr
             ) : (
               <div className="grid gap-5 sm:grid-cols-2">
                 {detailRows.map((row) => (
-                  <div
-                    key={row.label}
-                    className="rounded-xl bg-secondary/45 p-3.5"
-                  >
+                  <div key={row.label} className="rounded-xl bg-secondary/45 p-3.5">
                     <p className="text-xs text-muted-foreground">{row.label}</p>
-                    <p className="mt-1 text-sm font-medium leading-6 text-foreground">
-                      {row.value}
-                    </p>
+                    <p className="mt-1 text-sm font-medium leading-6 text-foreground">{row.value}</p>
                   </div>
                 ))}
               </div>
@@ -308,7 +317,34 @@ export default function PersonProfileDetail({ profileId }: PersonProfileDetailPr
         </TabsContent>
 
         <TabsContent value="history">
-          {history.length === 0 ? (
+          <div className="space-y-3 mb-5">
+            {sessions.map((s) => (
+              <button
+                key={s.id}
+                className="warm-card text-left p-4 w-full block"
+                onClick={() => setLocation("/reply-chat/" + s.id)}
+              >
+                <strong>{s.title || "新对话"}</strong>
+                <span className="text-xs ml-3 text-muted-foreground">{s.turnCount} 轮</span>
+                <p className="truncate text-sm text-muted-foreground">{s.latestMessage}</p>
+              </button>
+            ))}
+            {sessionCount > 5 && (
+              <div className="flex justify-between">
+                <Button disabled={sessionPage === 1} onClick={() => setSessionPage(sessionPage - 1)}>
+                  上一页
+                </Button>
+                <Button
+                  disabled={sessionPage * 5 >= sessionCount}
+                  onClick={() => setSessionPage(sessionPage + 1)}
+                >
+                  下一页
+                </Button>
+              </div>
+            )}
+          </div>
+          {totalHistory > 0 && <h3 className="mb-3 text-sm font-semibold">早期记录</h3>}
+          {history.length === 0 && !sessionCount ? (
             <div className="warm-card flex flex-col items-center px-6 py-12 text-center">
               <IllustrationEmptyRecords className="mb-3 size-16" />
               <p className="text-sm font-medium text-foreground">暂无聊天记录</p>
@@ -340,9 +376,7 @@ export default function PersonProfileDetail({ profileId }: PersonProfileDetailPr
                       <p className="line-clamp-2 text-sm font-medium text-foreground">
                         {item.chatContent || "（聊天截图）"}
                       </p>
-                      <p className="mt-1.5 text-xs text-muted-foreground">
-                        意图：{item.userIntent}
-                      </p>
+                      <p className="mt-1.5 text-xs text-muted-foreground">意图：{item.userIntent}</p>
                     </div>
                     <Button
                       variant="ghost"
@@ -454,7 +488,8 @@ export default function PersonProfileDetail({ profileId }: PersonProfileDetailPr
           <AlertDialogHeader>
             <AlertDialogTitle>确认删除</AlertDialogTitle>
             <AlertDialogDescription>
-              确定要删除「{profile.name}」的人物档案吗？此操作无法撤销。
+              确定要删除「{profile.name}
+              」的人物档案吗？关系记忆和旧版记录将删除，新版独立会话保留，可在历史记录中删除。此操作无法撤销。
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
