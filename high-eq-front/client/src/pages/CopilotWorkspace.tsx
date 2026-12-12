@@ -1488,22 +1488,21 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
         {/* Main Copilot Canvas */}
         <main className="min-w-0 flex-1 px-4 py-4 sm:px-6 lg:px-8 lg:py-6">
           {/* Top Context Header Bar */}
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <Button
+          <div className="mb-4 flex items-center justify-between gap-2.5">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5">
+              <button
                 type="button"
-                variant="outline"
-                size="sm"
                 onClick={() => setMobileSidebarOpen(true)}
-                className="h-8 gap-1.5 rounded-lg border-border bg-card px-2.5 text-xs shadow-none lg:hidden"
+                aria-label="打开历史对话与人物侧栏"
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-border bg-card px-2.5 text-xs font-medium text-foreground/85 shadow-xs transition-colors hover:bg-secondary lg:hidden"
               >
-                <PanelLeft className="size-3.5" />
-                <span>对话</span>
-              </Button>
+                <PanelLeft className="size-4 text-primary" />
+                <span>历史对话</span>
+              </button>
 
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <h1 className="truncate text-base sm:text-lg font-semibold tracking-tight text-foreground">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5">
+                  <h1 className="truncate text-[15px] sm:text-lg font-semibold tracking-tight text-foreground">
                     {activeSession ? getSessionDisplayTitle(activeSession) : "沟通副驾工作台"}
                   </h1>
                   {activeSession && (
@@ -1521,41 +1520,28 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                     </button>
                   )}
                 </div>
-                <p className="text-xs text-muted-foreground">
+                <p className="truncate text-xs text-muted-foreground">
                   {selectedProfile
-                    ? `已关联人物档案「${selectedProfile.name}」${
+                    ? `已关联「${selectedProfile.name}」${
                         selectedProfile.relationship ? ` · ${selectedProfile.relationship}` : ""
                       }`
-                    : "自动解读潜台词 · 多轮上下文记忆 · 支持单条微调与草稿润色"}
+                    : "拆解潜台词 · 记住上下文 · 润色高情商回复"}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            {activeSession && (
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                disabled={busy || !ready || activeSession?.status === "completed"}
-                onClick={() => setManualLogOpen(true)}
-                className="h-8 gap-1.5 rounded-lg border-border bg-card px-2.5 text-xs font-medium shadow-none hover:bg-secondary"
+                onClick={() => startNewChat()}
+                className="h-9 shrink-0 gap-1 rounded-xl border-border bg-card px-2.5 text-xs font-medium text-foreground/85 shadow-none hover:bg-secondary"
               >
-                <MessageSquarePlus className="size-3.5 text-primary" />
-                <span>补录消息</span>
+                <Plus className="size-3.5 text-primary" />
+                <span>新对话</span>
               </Button>
-              {activeSession && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => startNewChat()}
-                  className="h-8 gap-1 rounded-lg px-2.5 text-xs text-muted-foreground hover:bg-secondary hover:text-foreground"
-                >
-                  <Plus className="size-3.5" />
-                  <span className="hidden sm:inline">新对话</span>
-                </Button>
-              )}
-            </div>
+            )}
           </div>
 
           {isLoadingSession || !ready ? (
@@ -2049,9 +2035,10 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                           type="button"
                           disabled={busy || activeSession?.status === "completed"}
                           onClick={() => setManualLogOpen(true)}
-                          className="rounded-lg px-2 py-1 text-[11px] font-medium text-primary hover:bg-[#EEF1FB]"
+                          className="inline-flex h-7 items-center gap-1 rounded-lg border border-primary/25 bg-primary/[0.06] px-2 text-[11px] font-medium text-primary transition-colors hover:bg-primary/12 disabled:opacity-40"
                         >
-                          + 补录
+                          <MessageSquarePlus className="size-3" />
+                          <span>补录消息</span>
                         </button>
                         {messages.length > 4 && (
                           <button
