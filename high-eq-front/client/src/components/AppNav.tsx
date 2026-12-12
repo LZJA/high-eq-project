@@ -2,7 +2,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
-import { ChevronDown, LogOut, ShieldCheck, Compass } from "lucide-react";
+import { ChevronDown, LogOut, ShieldCheck, Compass, Sun, Moon, Monitor } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -80,7 +80,7 @@ const PRIMARY_NAV_ITEMS: PrimaryNavItem[] = [
 
 export function AppNav({ activePage }: AppNavProps) {
   const { user, logout } = useAuth();
-  const { preference, toggleTheme } = useTheme();
+  const { preference, theme, setPreference } = useTheme();
   const isAdmin = user?.role?.toUpperCase() === "ADMIN";
   const initial = (user?.username || "U").slice(0, 1).toUpperCase();
 
@@ -155,7 +155,7 @@ export function AppNav({ activePage }: AppNavProps) {
                   <ChevronDown className="size-3.5 text-muted-foreground" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48 rounded-xl border-border p-1.5">
+              <DropdownMenuContent align="end" className="w-56 rounded-xl border-border p-1.5">
                 <DropdownMenuLabel className="px-2.5 py-1.5">
                   <p className="truncate text-sm font-semibold text-foreground">
                     {user?.username || "当前用户"}
@@ -163,15 +163,51 @@ export function AppNav({ activePage }: AppNavProps) {
                   <p className="text-xs font-normal text-muted-foreground">高情商沟通工作台</p>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onSelect={(e) => {
-                    e.preventDefault();
-                    toggleTheme?.();
-                  }}
-                >
-                  外观 · {preference === "system" ? "跟随系统" : preference === "dark" ? "深色" : "浅色"}{" "}
-                  ↻
-                </DropdownMenuItem>
+                <div className="px-2 py-1.5">
+                  <div className="mb-1.5 flex items-center justify-between text-[11px] text-muted-foreground">
+                    <span>外观主题</span>
+                    <span>
+                      {preference === "system"
+                        ? `跟随手机 (${theme === "dark" ? "深色" : "浅色"})`
+                        : preference === "dark"
+                          ? "深色"
+                          : "浅色"}
+                    </span>
+                  </div>
+                  <div
+                    role="radiogroup"
+                    aria-label="外观主题"
+                    className="grid grid-cols-3 gap-1 rounded-lg bg-secondary/75 p-0.5"
+                  >
+                    {(
+                      [
+                        { value: "light", label: "浅色", icon: Sun },
+                        { value: "dark", label: "深色", icon: Moon },
+                        { value: "system", label: "系统", icon: Monitor },
+                      ] as const
+                    ).map(({ value, label, icon: Icon }) => {
+                      const active = preference === value;
+                      return (
+                        <button
+                          key={value}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          onClick={() => setPreference(value)}
+                          className={`inline-flex h-7 items-center justify-center gap-1 rounded-md text-[11px] font-medium transition-colors ${
+                            active
+                              ? "bg-card text-primary shadow-xs"
+                              : "text-muted-foreground hover:text-foreground"
+                          }`}
+                        >
+                          <Icon className="size-3 shrink-0" />
+                          <span>{label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem asChild className="rounded-lg">
                   <Link href="/orders" className="flex items-center gap-2">
                     <IconMembership className="size-4 text-[#C4553A]" />

@@ -151,10 +151,10 @@ export function QuotaIndicatorCompact() {
     <span
       className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
         isExhausted
-          ? 'border-[#F5D5C9] bg-[#FDF2EE] text-[#C4553A]'
+          ? 'border-[#F5D5C9] bg-[#FDF2EE] text-[#C4553A] dark:border-rose-500/35 dark:bg-rose-950/45 dark:text-rose-300'
           : isLow
-            ? 'border-[#F4DFB4] bg-[#FEF6E7] text-[#A56312]'
-            : 'border-[#F4DFB4] bg-[#FEF6E7]/85 text-[#9A5E14]'
+            ? 'border-[#F4DFB4] bg-[#FEF6E7] text-[#A56312] dark:border-amber-500/35 dark:bg-amber-950/45 dark:text-amber-300'
+            : 'border-[#F4DFB4] bg-[#FEF6E7]/85 text-[#9A5E14] dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-300'
       }`}
     >
       <Zap className="size-3 shrink-0" />
