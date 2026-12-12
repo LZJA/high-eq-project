@@ -1,0 +1,113 @@
+high-eq-front/client/src/pages/Orders.tsx
+  s_d6c4ea9f0ebe0a::t_6e5628d8e65715 1-2,68,89-101,109-110,114,123,185,191,196-199,258,263-266
+  s_d6c4ea9f0ebe0a::t_ee94ff6fd7fa48 116
+high-eq-front/client/src/lib/homeDraft.ts
+  s_d6c4ea9f0ebe0a::t_6e5628d8e65715 4
+high-eq-front/client/src/lib/workspace.test.ts
+  s_d6c4ea9f0ebe0a::t_6e5628d8e65715 1-26
+high-eq-front/client/index.html
+  s_d6c4ea9f0ebe0a::t_3672d3e255c8ed 6
+high-eq-front/client/src/components/ui/sonner.tsx
+  s_d6c4ea9f0ebe0a::t_3672d3e255c8ed 1
+high-eq-front/client/src/pages/GuestReplyApp.tsx
+  s_d6c4ea9f0ebe0a::t_0c2355834b5907 551,582
+  s_d6c4ea9f0ebe0a::t_d6167591558365 96,225-226
+  s_d6c4ea9f0ebe0a::t_6e5628d8e65715 1-2,22,30,40,86,88,149,185-187,196-199,219-224,272,304-305,325,334,370,391-398,455-456,499,512,622-624,626-635,642,651,659,662
+high-eq-front/scripts/workspace-smoke.mjs
+  s_d6c4ea9f0ebe0a::t_648b7f07e7bc9a 151,157-159
+  s_d6c4ea9f0ebe0a::t_6e5628d8e65715 1-4,6-23,25-27,29-32,34-36,38-48,55-61,63-68,70-83,85-89,93-94,97-102,104-111,115-130,132-136,138,141-150,152-156,163-165,167-180
+high-eq-front/client/src/pages/ReplyChatHistory.tsx
+  s_d6c4ea9f0ebe0a::t_6e5628d8e65715 1-2,31,50-52,56-58,61,64-65,72,78-80,109-112,121-130,139-141,143,219
+  s_d6c4ea9f0ebe0a::t_ee94ff6fd7fa48 3,103,168
+high-eq-front/client/src/data/talktype/talktypeReport.ts
+  s_d6c4ea9f0ebe0a::t_0c2355834b5907 3-6,11,18
+high-eq-front/client/src/components/AssistantTools.tsx
+  s_d6c4ea9f0ebe0a::t_9d3e80dbcbfcdd 10,225-226,306
+  s_d6c4ea9f0ebe0a::t_6e5628d8e65715 1-9,11-224,227-305
+high-eq-front/client/src/index.css
+  s_d6c4ea9f0ebe0a::t_9bd73d71d06606 415
+  s_d6c4ea9f0ebe0a::t_6e5628d8e65715 48-66,69-78,80-84,86-93,98-106,108-112,115-127,129,137-144,187-190,194,239-240,279-414
+  s_d6c4ea9f0ebe0a::t_0d556bd2aea8c9 278
+high-eq-front/client/src/components/AppNav.tsx
+  s_d6c4ea9f0ebe0a::t_6e5628d8e65715 1,62,77,83,166-174
+  s_d6c4ea9f0ebe0a::t_3672d3e255c8ed 55,188
+high-eq-front/client/src/components/MembershipTools.tsx
+  s_d6c4ea9f0ebe0a::t_6e5628d8e65715 1-7,9-105
+  s_d6c4ea9f0ebe0a::t_0d556bd2aea8c9 8,106
+high-eq-front/client/src/pages/PersonProfileDetail.tsx
+  s_d6c4ea9f0ebe0a::t_6e5628d8e65715 1-2,67-84,161,164,229,258,266,295,299-300,309,311,320-344,346,379,491-492
+  s_d6c4ea9f0ebe0a::t_ee94ff6fd7fa48 345,347
+high-eq-front/client/src/components/RecordsTabs.tsx
+  s_d6c4ea9f0ebe0a::t_6e5628d8e65715 12-17,36-38
+  s_d6c4ea9f0ebe0a::t_ee94ff6fd7fa48 10-11
+docs/product/copilot-v2.4.md
+  s_d6c4ea9f0ebe0a::t_5b91215192d4cd 1-18
+high-eq-front/client/src/App.tsx
+  s_d6c4ea9f0ebe0a::t_d6167591558365 54,72,177
+  s_d6c4ea9f0ebe0a::t_9cf8abe34a58b5 91,145
+high-eq-front/client/src/pages/CopilotWorkspace.tsx
+  s_d6c4ea9f0ebe0a::t_83d12883b62681 736,844,863,1280,1393,1396
+  s_d6c4ea9f0ebe0a::t_3672d3e255c8ed 1493
+  s_d6c4ea9f0ebe0a::t_6e5628d8e65715 32-33,35-45,47-51,80,90,101,140-141,209-213,223,242-268,272,277,319,322-329,332-334,336-339,342-368,372,374-382,386-391,394-407,409,412-414,416-419,422-428,430-433,436,438-441,443-450,452,456-458,460,474,477,491,499-508,517,534-535,541,551-552,554-559,563-565,589,591-592,614,622,630,632-635,642,644-646,651-657,660,664-665,667-668,676-679,683-684,687,689-691,693-697,702,720-725,731,737,744-747,753-755,773,778-782,784,787-789,792,800,803-808,823-824,833,838-839,850-851,854,872,875-876,878,886-887,910-914,916-922,924-926,929-936,938,941-943,945-947,949,951,953-956,958,960-962,964,968,998,1016,1030,1044,1047,1049-1052,1082,1121,1138-1142,1170,1174,1176,1196,1288,1309,1326,1332-1333,1335-1336,1338,1340-1341,1344-1345,1348,1352-1353,1355,1357-1358,1367-1369,1399,1431,1463,1485,1520-1528,1530-1532,1535-1541,1546,1551-1559,1662-1663,1665,1672,1674-1675,1701-1704,1706-1708,1711-1716,1718-1721,1724-1735,1737-1738,1740,1742-1744,1746,1749,1751,1828-1830,1833,1835-1842,1845-1848,1851-1854,1857-1860,1862-1864,1866-1867,1870,1872-1875,1879-1883,1889,1892-1896,1898-1899,1906-1914,1933,1972,1975-1983,2002,2015-2017,2019,2021-2023,2026,2040,2046-2049,2051-2055,2057-2061,2063,2067-2069,2073,2075,2077-2078,2080-2081,2085-2086,2089-2090,2092,2094,2097-2098,2100,2104-2105,2110-2113,2116-2117,2123-2125,2127-2128,2130,2167,2214,2262,2289,2331-2340,2342-2348,2350-2351,2353-2354,2358-2359,2361
+  s_d6c4ea9f0ebe0a::t_0c2355834b5907 146,156
+  s_d6c4ea9f0ebe0a::t_9cf8abe34a58b5 226,316
+  s_d6c4ea9f0ebe0a::t_6d82912a7f575a 2031,2043,2120
+  s_d6c4ea9f0ebe0a::t_012cd265d72d4d 548,1382
+  s_d6c4ea9f0ebe0a::t_d833a9780cec72 495,532,1031
+high-eq-front/client/src/pages/TalkType.tsx
+  s_d6c4ea9f0ebe0a::t_0c2355834b5907 284-287,298
+  s_d6c4ea9f0ebe0a::t_d833a9780cec72 66-77,212,217,511
+  s_d6c4ea9f0ebe0a::t_3672d3e255c8ed 1-3,63-65,157,187,209,215-216,218-226,508-509,734-738
+high-eq-front/client/src/lib/api.ts
+  s_d6c4ea9f0ebe0a::t_d6167591558365 164,210,327,329,388-389,431,451,714-728
+high-eq-front/client/src/main.tsx
+  s_d6c4ea9f0ebe0a::t_6e5628d8e65715 7
+  s_d6c4ea9f0ebe0a::t_0c2355834b5907 8
+high-eq-front/client/src/components/ScreenReaderDialog.tsx
+  s_d6c4ea9f0ebe0a::t_b27c6b539928e2 28,237
+  s_d6c4ea9f0ebe0a::t_6e5628d8e65715 1-27,29-236
+high-eq-front/client/src/components/ReplySuggestionCard.tsx
+  s_d6c4ea9f0ebe0a::t_6e5628d8e65715 13,34-36,46,62-63,101-106,117-124,178-186,204,218,221,256-257,259,267,286,320,324
+  s_d6c4ea9f0ebe0a::t_6f1f10dbc11c20 1,100,125,262
+high-eq-front/client/src/pages/Home.tsx
+  s_d6c4ea9f0ebe0a::t_d833a9780cec72 401
+  s_d6c4ea9f0ebe0a::t_d6167591558365 253,267-268,386,410
+  s_d6c4ea9f0ebe0a::t_0c2355834b5907 398
+high-eq-front/client/src/lib/workspace.ts
+  s_d6c4ea9f0ebe0a::t_9d3e80dbcbfcdd 10,20,23,28,38,76
+  s_d6c4ea9f0ebe0a::t_6e5628d8e65715 1-9,11-19,21-22,24-27,29-37,39-75
+high-eq-front/client/src/pages/History.tsx
+  s_d6c4ea9f0ebe0a::t_d6167591558365 132-133
+  s_d6c4ea9f0ebe0a::t_6e5628d8e65715 26,121,124,208,286
+high-eq-front/client/src/contexts/ThemeContext.tsx
+  s_d6c4ea9f0ebe0a::t_3672d3e255c8ed 53
+  s_d6c4ea9f0ebe0a::t_6e5628d8e65715 7,25-27,29-37,39-51
+high-eq-front/client/src/components/ReplyDeck.tsx
+  s_d6c4ea9f0ebe0a::t_100fa8fc6e2b11 59
+  s_d6c4ea9f0ebe0a::t_6e5628d8e65715 1-58
+high-eq-front/client/src/pages/Favorites.tsx
+  s_d6c4ea9f0ebe0a::t_d6167591558365 815
+  s_d6c4ea9f0ebe0a::t_442b9103a11d8a 115,117,418,429,453
+  s_d6c4ea9f0ebe0a::t_6e5628d8e65715 1-2,5,53,84-114,116,140,172-178,191-192,203-204,223-224,231,233,238-239,247,266-267,278-280,289-296,312,361,366,372,381,389,432-438,440-442,477-541,549,590-605,651-653,680,683,690,712-713,749,814,821,847-858
+  s_d6c4ea9f0ebe0a::t_012cd265d72d4d 226,228
+  s_d6c4ea9f0ebe0a::t_fcb8b2e62f05e1 430-431
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.40",
+  "base_commit_sha": "609c2b60046c5b3b155f66c3aa0192bcdd811db2",
+  "prompts": {},
+  "sessions": {
+    "s_d6c4ea9f0ebe0a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26936-1b9a-7972-ac20-12677585d4eb",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "lizijian <lizijian@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,devops.console.sdtyun.com,sd"
+      }
+    }
+  }
+}
