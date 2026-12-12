@@ -13,6 +13,9 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class ReplyChatSessionListItemDTO {
     private String id;
+    private String personProfileId;
+    private String title;
+    private String mode;
     private String roleBackground;
     private String initialChatContent;
     private String latestMessage;

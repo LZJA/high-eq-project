@@ -1,9 +1,12 @@
 const HOME_DRAFT_KEY = "higheq:home_draft_v1";
 
 export interface HomeReplyDraft {
-  chatContent: string;
+  chatContent?: string;
   roleBackground?: string;
   userIntent?: string;
+  mode?: "reply" | "rewrite";
+  draftReply?: string;
+  personProfileId?: string;
 }
 
 export function saveHomeReplyDraft(draft: HomeReplyDraft): void {
@@ -20,7 +23,9 @@ export function consumeHomeReplyDraft(): HomeReplyDraft | null {
     if (!raw) return null;
     sessionStorage.removeItem(HOME_DRAFT_KEY);
     const parsed = JSON.parse(raw) as HomeReplyDraft;
-    if (!parsed || typeof parsed.chatContent !== "string") return null;
+    if (!parsed || (typeof parsed.chatContent !== "string" && typeof parsed.draftReply !== "string")) {
+      return null;
+    }
     return parsed;
   } catch {
     return null;

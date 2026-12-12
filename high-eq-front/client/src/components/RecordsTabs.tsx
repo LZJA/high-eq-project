@@ -1,15 +1,15 @@
 import { Link } from "wouter";
 import { IconContinueChat, IconRecords } from "@/components/icons/BrandIcons";
-import { Heart } from "lucide-react";
+import { Bookmark } from "lucide-react";
 
 interface RecordsTabsProps {
   active: "history" | "favorites" | "replyChatHistory";
 }
 
 const TABS = [
-  { key: "history" as const, href: "/history", label: "单次生成记录", icon: IconRecords },
-  { key: "favorites" as const, href: "/favorites", label: "我的收藏", icon: Heart },
-  { key: "replyChatHistory" as const, href: "/reply-chat-history", label: "继续聊会话", icon: IconContinueChat },
+  { key: "favorites" as const, href: "/favorites", label: "个人话术库", icon: Bookmark },
+  { key: "history" as const, href: "/history", label: "历史归档记录", icon: IconRecords },
+  { key: "replyChatHistory" as const, href: "/reply-chat-history", label: "全部对话会话", icon: IconContinueChat },
 ];
 
 export function RecordsTabs({ active }: RecordsTabsProps) {

@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
-import { guestApi } from "@/lib/api";
+import { guestApi, type SubtextInsight } from "@/lib/api";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
@@ -13,14 +14,15 @@ import {
 } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "sonner";
-import { LogIn, Zap } from "lucide-react";
+import { Check, LogIn, Plus, X, Zap } from "lucide-react";
 import { createGuestChatSession } from "@/lib/guestReplyChat";
-import { consumeHomeReplyDraft } from "@/lib/homeDraft";
+import { consumeHomeReplyDraft, saveHomeReplyDraft } from "@/lib/homeDraft";
 import {
   BrandMark,
   IconCompose,
   IllustrationEmptyReplies,
 } from "@/components/icons/BrandIcons";
+import { SubtextInsightCard } from "@/components/SubtextInsightCard";
 import {
   ReplySuggestionCard,
   ReplySkeletonList,
@@ -46,36 +48,61 @@ const QUICK_INTENTS = [
   "表达关心但不给压力",
 ];
 
-const GUEST_EXAMPLES = [
+const REWRITE_GOALS = [
+  "更温柔克制",
+  "更有边界感",
+  "更像微信口语",
+  "精简字数",
+  "更专业正式",
+];
+
+const GUEST_EXAMPLES: Array<{
+  title: string;
+  mode: "reply" | "rewrite";
+  role: string;
+  chatContent: string;
+  userIntent?: string;
+  draftReply?: string;
+}> = [
   {
     title: "同事临时加活",
+    mode: "reply",
     role: "同事",
     chatContent: "这个方案今天下班前能不能先给我？老板明天一早要看。",
     userIntent: "想说明时间不够，但不想显得在推脱",
   },
   {
-    title: "朋友情绪低落",
-    role: "朋友",
-    chatContent: "最近有点烦，不太想说话。",
-    userIntent: "想表达关心，但不想追问给对方压力",
+    title: "伴侣语气平淡说「没事」",
+    mode: "reply",
+    role: "伴侣",
+    chatContent: "没事，你先忙你的吧，不用管我。",
+    userIntent: "",
   },
   {
-    title: "伴侣临时爽约",
-    role: "伴侣",
-    chatContent: "今晚临时被留下开会，火锅可能去不了了。",
-    userIntent: "体谅对方辛苦，同时轻松表达期待改天补上",
+    title: "把生硬拒绝改得体面",
+    mode: "rewrite",
+    role: "客户",
+    chatContent: "这周能不能顺便把另外两页改版也一起做了？",
+    draftReply: "这周太忙了，不在原计划里我做不了，下周再说吧。",
   },
 ];
 
 export default function GuestReplyApp() {
   const [, navigate] = useLocation();
+  const [mode, setMode] = useState<"reply" | "rewrite">("reply");
   const [isGenerating, setIsGenerating] = useState(false);
   const [chatContent, setChatContent] = useState("");
+  const [draftReply, setDraftReply] = useState("");
+  const [rewriteGoals, setRewriteGoals] = useState<string[]>(["更温柔克制"]);
   const [roleBackground, setRoleBackground] = useState("");
+  const [isCustomRoleOpen, setIsCustomRoleOpen] = useState(false);
+  const [customRoleInput, setCustomRoleInput] = useState("");
   const [userIntent, setUserIntent] = useState("");
+  const [insight, setInsight] = useState<SubtextInsight | null>(null);
   const [suggestions, setSuggestions] = useState<SuggestionCardData[]>([]);
   const [remainingQuota, setRemainingQuota] = useState(3);
-  const [continueSuggestion, setContinueSuggestion] = useState<SuggestionCardData | null>(null);
+  const [continueSuggestion, setContinueSuggestion] =
+    useState<SuggestionCardData | null>(null);
   const [sentReplyDraft, setSentReplyDraft] = useState("");
 
   useEffect(() => {
@@ -83,7 +110,9 @@ export default function GuestReplyApp() {
 
     const draft = consumeHomeReplyDraft();
     if (draft) {
+      if (draft.mode === "rewrite") setMode("rewrite");
       if (draft.chatContent) setChatContent(draft.chatContent);
+      if (draft.draftReply) setDraftReply(draft.draftReply);
       if (draft.roleBackground) setRoleBackground(draft.roleBackground);
       if (draft.userIntent) setUserIntent(draft.userIntent);
     }
@@ -100,10 +129,25 @@ export default function GuestReplyApp() {
     }
   };
 
+  const navigateWithDraft = (targetPath: string) => {
+    if (chatContent.trim() || draftReply.trim()) {
+      saveHomeReplyDraft({
+        mode,
+        chatContent: chatContent.trim() || undefined,
+        draftReply: draftReply.trim() || undefined,
+        roleBackground: roleBackground || undefined,
+        userIntent: userIntent.trim() || undefined,
+      });
+    }
+    navigate(targetPath);
+  };
+
   const handleApplyExample = (example: (typeof GUEST_EXAMPLES)[number]) => {
+    setMode(example.mode);
     setChatContent(example.chatContent);
     setRoleBackground(example.role);
-    setUserIntent(example.userIntent);
+    setUserIntent(example.userIntent || "");
+    if (example.draftReply) setDraftReply(example.draftReply);
     toast.success(`已填入示例「${example.title}」`);
   };
 
@@ -116,46 +160,65 @@ export default function GuestReplyApp() {
     });
   };
 
+  const toggleRewriteGoal = (goal: string) => {
+    setRewriteGoals((prev) =>
+      prev.includes(goal) ? prev.filter((item) => item !== goal) : [...prev, goal]
+    );
+  };
+
+  const handleApplyCustomRole = () => {
+    const trimmed = customRoleInput.trim();
+    if (trimmed) setRoleBackground(trimmed);
+    setCustomRoleInput("");
+    setIsCustomRoleOpen(false);
+  };
+
   const handleGenerate = async () => {
-    if (!chatContent.trim()) {
-      toast.error("请输入对方聊天内容");
-      return;
+    if (mode === "rewrite") {
+      if (!draftReply.trim()) {
+        toast.error("请输入你想润色的回复草稿");
+        return;
+      }
+    } else {
+      if (!chatContent.trim()) {
+        toast.error("请输入对方聊天内容");
+        return;
+      }
     }
-    if (!roleBackground) {
-      toast.error("请选择对方角色");
-      return;
-    }
-    if (!userIntent.trim()) {
-      toast.error("请输入您的真实意图");
-      return;
-    }
+
+    const effectiveRole = roleBackground.trim() || "日常聊天对象";
 
     setIsGenerating(true);
     setSuggestions([]);
+    setInsight(null);
     try {
       const response = await guestApi.generateReplies({
-        chatContent,
-        roleBackground,
-        userIntent,
+        mode,
+        chatContent: chatContent.trim() || undefined,
+        draftReply: mode === "rewrite" ? draftReply.trim() : undefined,
+        rewriteGoals: mode === "rewrite" ? rewriteGoals : undefined,
+        roleBackground: effectiveRole,
+        userIntent: userIntent.trim() || undefined,
       });
 
       if (response.code === 200) {
-        setSuggestions(response.data.suggestions);
+        setInsight(response.data?.insight || null);
+        setSuggestions(response.data?.suggestions || []);
         setRemainingQuota((prev) => Math.max(0, prev - 1));
-        toast.success("回复建议已生成");
+        toast.success(mode === "rewrite" ? "草稿润色完成" : "回复建议已生成");
       } else {
         toast.error(response.message || "生成失败");
       }
     } catch (error: any) {
       if (error.response?.status === 429) {
-        toast.error("今日免费点数已用完，请注册后继续使用", {
+        toast.error("今日免费点数已用完，注册后即可保留当前内容继续使用", {
           action: {
             label: "去注册",
-            onClick: () => navigate("/register"),
+            onClick: () => navigateWithDraft("/register"),
           },
         });
       } else {
-        toast.error("生成失败，请稍后重试");
+        toast.error(error.response?.data?.message || "生成失败，请稍后重试");
       }
     } finally {
       setIsGenerating(false);
@@ -180,8 +243,8 @@ export default function GuestReplyApp() {
     }
 
     const session = createGuestChatSession({
-      initialOpponentMessage: chatContent,
-      roleBackground,
+      initialOpponentMessage: chatContent || draftReply,
+      roleBackground: roleBackground || "日常聊天对象",
       initialUserIntent: userIntent,
       selectedReply: continueSuggestion.content,
       sentReply: sentReplyDraft,
@@ -192,7 +255,9 @@ export default function GuestReplyApp() {
 
   const handleReset = () => {
     setChatContent("");
+    setDraftReply("");
     setUserIntent("");
+    setInsight(null);
     setSuggestions([]);
   };
 
@@ -221,18 +286,18 @@ export default function GuestReplyApp() {
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => navigate("/login")}
+              onClick={() => navigateWithDraft("/login")}
               className="hidden h-8 rounded-lg text-xs sm:inline-flex"
             >
               登录
             </Button>
             <Button
               size="sm"
-              onClick={() => navigate("/register")}
+              onClick={() => navigateWithDraft("/register")}
               className="h-8 rounded-lg bg-primary px-3 text-xs text-primary-foreground hover:bg-primary/90"
             >
               <LogIn className="mr-1.5 size-3.5" />
-              注册解锁更多
+              注册解锁完整副驾
             </Button>
           </div>
         </div>
@@ -241,11 +306,11 @@ export default function GuestReplyApp() {
       <main className="container mx-auto max-w-6xl flex-1 py-6 sm:py-8">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D5DDF7] bg-[#EEF1FB]/65 px-4 py-3 text-xs text-[#3444B5]">
           <span>
-            无需注册即可每日免费体验 3 次；注册登录后可保存历史记录、人物档案与完整继续聊上下文。
+            无需注册即可每日免费体验 3 次（含潜台词诊断与草稿润色）；注册登录后自动带回当前草稿，解锁单条微调、个人话术库与完整多轮会话记忆。
           </span>
           <button
             type="button"
-            onClick={() => navigate("/register")}
+            onClick={() => navigateWithDraft("/register")}
             className="shrink-0 font-semibold underline underline-offset-4 hover:opacity-80"
           >
             立即免费注册 →
@@ -255,15 +320,17 @@ export default function GuestReplyApp() {
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,1fr)]">
           {/* 左侧输入 */}
           <section className="warm-card p-5 sm:p-6 animate-fade-in-up">
-            <div className="mb-5 flex items-start justify-between gap-3">
+            <div className="mb-4 flex items-start justify-between gap-3">
               <div className="flex items-start gap-3">
                 <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
                   <IconCompose className="size-5" />
                 </div>
                 <div>
-                  <h1 className="text-lg font-semibold text-foreground">生成高情商回复</h1>
+                  <h1 className="text-lg font-semibold text-foreground">
+                    高情商沟通副驾
+                  </h1>
                   <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
-                    贴入对方说的话，为你提供 5 个不同角度的自然回复
+                    先拆解潜台词，再为你提供 5 个不同角度的自然回复
                   </p>
                 </div>
               </div>
@@ -280,24 +347,36 @@ export default function GuestReplyApp() {
               </button>
             </div>
 
+            {/* 双模式切换 */}
+            <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl border border-border/80 bg-secondary/55 p-1">
+              <button
+                type="button"
+                onClick={() => setMode("reply")}
+                className={`rounded-lg py-2 text-xs font-medium transition-all ${
+                  mode === "reply"
+                    ? "bg-card text-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                帮我回消息
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode("rewrite")}
+                className={`rounded-lg py-2 text-xs font-medium transition-all ${
+                  mode === "rewrite"
+                    ? "bg-card text-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                帮我润色草稿
+              </button>
+            </div>
+
             <div className="space-y-5">
               <div className="space-y-2">
                 <label className="text-sm font-medium text-foreground">
-                  对方说了什么 <span className="text-[#D96B4F]">*</span>
-                </label>
-                <Textarea
-                  placeholder="粘贴对方发来的消息..."
-                  value={chatContent}
-                  onChange={(e) => setChatContent(e.target.value)}
-                  rows={4}
-                  disabled={isGenerating}
-                  className="resize-none rounded-xl border-input bg-card px-3.5 py-3 text-sm leading-6 shadow-none focus-visible:border-primary focus-visible:ring-primary/15"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-foreground">
-                  对方角色 <span className="text-[#D96B4F]">*</span>
+                  沟通对象
                 </label>
                 <div className="flex flex-wrap gap-2">
                   {PRESET_ROLES.map((role) => {
@@ -318,35 +397,165 @@ export default function GuestReplyApp() {
                       </button>
                     );
                   })}
+
+                  {roleBackground &&
+                    !PRESET_ROLES.includes(roleBackground) &&
+                    !isCustomRoleOpen && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[#D5DDF7] bg-[#EEF1FB] px-3 py-1.5 text-xs font-medium text-[#3444B5]">
+                        <span>{roleBackground}</span>
+                        <button
+                          type="button"
+                          onClick={() => setRoleBackground("")}
+                        >
+                          <X className="size-3" />
+                        </button>
+                      </span>
+                    )}
+
+                  {isCustomRoleOpen ? (
+                    <div className="flex items-center gap-1">
+                      <Input
+                        value={customRoleInput}
+                        onChange={(e) => setCustomRoleInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            handleApplyCustomRole();
+                          }
+                        }}
+                        placeholder="如：相亲对象、房东"
+                        autoFocus
+                        className="h-8 w-36 rounded-full border-border bg-card px-3 text-xs shadow-none"
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={handleApplyCustomRole}
+                        className="h-8 rounded-full px-3 text-xs"
+                      >
+                        确定
+                      </Button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setIsCustomRoleOpen(true)}
+                      className="inline-flex items-center gap-0.5 rounded-full border border-dashed border-border px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"
+                    >
+                      <Plus className="size-3" />
+                      <span>自定义</span>
+                    </button>
+                  )}
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-foreground">
-                  您的真实意图 <span className="text-[#D96B4F]">*</span>
-                </label>
-                <Textarea
-                  placeholder="描述你心里想达到的目的，比如：委婉拒绝、先安抚情绪..."
-                  value={userIntent}
-                  onChange={(e) => setUserIntent(e.target.value)}
-                  rows={2}
-                  disabled={isGenerating}
-                  className="resize-none rounded-xl border-input bg-card px-3.5 py-2.5 text-sm shadow-none focus-visible:border-primary focus-visible:ring-primary/15"
-                />
-                <div className="flex flex-wrap gap-1.5 pt-0.5">
-                  {QUICK_INTENTS.map((intent) => (
-                    <button
-                      key={intent}
-                      type="button"
+              {mode === "reply" ? (
+                <>
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-foreground">
+                      对方说了什么 <span className="text-[#D96B4F]">*</span>
+                    </label>
+                    <Textarea
+                      placeholder="粘贴对方发来的消息..."
+                      value={chatContent}
+                      onChange={(e) => setChatContent(e.target.value)}
+                      rows={4}
                       disabled={isGenerating}
-                      onClick={() => handleQuickIntent(intent)}
-                      className="rounded-lg bg-secondary/80 px-2.5 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
-                    >
-                      + {intent}
-                    </button>
-                  ))}
-                </div>
-              </div>
+                      className="resize-none rounded-xl border-input bg-card px-3.5 py-3 text-sm leading-6 shadow-none focus-visible:border-primary focus-visible:ring-primary/15"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <label className="text-sm font-medium text-foreground">
+                        您的真实意图
+                      </label>
+                      <span className="text-xs text-muted-foreground">
+                        选填 · 不填也能直接生成
+                      </span>
+                    </div>
+                    <Textarea
+                      placeholder="描述你心里想达到的目的，比如：委婉拒绝、先安抚情绪..."
+                      value={userIntent}
+                      onChange={(e) => setUserIntent(e.target.value)}
+                      rows={2}
+                      disabled={isGenerating}
+                      className="resize-none rounded-xl border-input bg-card px-3.5 py-2.5 text-sm shadow-none focus-visible:border-primary focus-visible:ring-primary/15"
+                    />
+                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                      {QUICK_INTENTS.map((intent) => (
+                        <button
+                          key={intent}
+                          type="button"
+                          disabled={isGenerating}
+                          onClick={() => handleQuickIntent(intent)}
+                          className="rounded-lg bg-secondary/80 px-2.5 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+                        >
+                          + {intent}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-foreground">
+                      我原本想发的草稿 <span className="text-[#D96B4F]">*</span>
+                    </label>
+                    <Textarea
+                      placeholder="写下你原本想直接发出去的大白话，帮你改得更体面、更有分寸…"
+                      value={draftReply}
+                      onChange={(e) => setDraftReply(e.target.value)}
+                      rows={4}
+                      disabled={isGenerating}
+                      className="resize-none rounded-xl border-input bg-card px-3.5 py-3 text-sm leading-6 shadow-none focus-visible:border-primary focus-visible:ring-primary/15"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <label className="text-sm font-medium text-foreground">
+                        对方刚才说了什么
+                      </label>
+                      <span className="text-xs text-muted-foreground">选填</span>
+                    </div>
+                    <Input
+                      placeholder="补充对方原话，润色更贴合语境…"
+                      value={chatContent}
+                      onChange={(e) => setChatContent(e.target.value)}
+                      disabled={isGenerating}
+                      className="h-9 rounded-xl border-input bg-card text-sm shadow-none"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <span className="text-sm font-medium text-foreground">
+                      润色方向（可多选）
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {REWRITE_GOALS.map((goal) => {
+                        const active = rewriteGoals.includes(goal);
+                        return (
+                          <button
+                            key={goal}
+                            type="button"
+                            onClick={() => toggleRewriteGoal(goal)}
+                            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs transition-colors ${
+                              active
+                                ? "border-[#F3CFC2] bg-[#FDF2EE] font-medium text-[#C4553A]"
+                                : "border-border bg-card text-muted-foreground hover:bg-secondary"
+                            }`}
+                          >
+                            {active && <Check className="size-3" />}
+                            <span>{goal}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </>
+              )}
 
               <div className="flex items-center gap-2.5 pt-1">
                 <Button
@@ -357,12 +566,12 @@ export default function GuestReplyApp() {
                   {isGenerating ? (
                     <>
                       <Spinner className="mr-2" />
-                      正在组织措辞...
+                      {mode === "rewrite" ? "正在诊断并润色..." : "正在解读潜台词..."}
                     </>
                   ) : (
                     <>
                       <IconCompose className="mr-1.5 size-4" />
-                      生成 5 条回复建议
+                      {mode === "rewrite" ? "帮我润色成 5 个版本" : "生成 5 条回复建议"}
                     </>
                   )}
                 </Button>
@@ -381,12 +590,12 @@ export default function GuestReplyApp() {
                   今日游客免费点数已用完，
                   <button
                     type="button"
-                    onClick={() => navigate("/register")}
+                    onClick={() => navigateWithDraft("/register")}
                     className="mx-1 font-semibold underline underline-offset-2"
                   >
                     注册登录
                   </button>
-                  即可获得每日更多点数。
+                  即可保留当前内容并获得每日更多点数。
                 </p>
               )}
             </div>
@@ -396,7 +605,9 @@ export default function GuestReplyApp() {
           <section className="space-y-4 animate-fade-in-up animation-delay-200">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <h2 className="text-base font-semibold text-foreground">回复建议</h2>
+                <h2 className="text-base font-semibold text-foreground">
+                  {mode === "rewrite" ? "润色结果" : "回复建议"}
+                </h2>
                 {suggestions.length > 0 && (
                   <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-medium text-muted-foreground">
                     {suggestions.length} 条
@@ -411,7 +622,7 @@ export default function GuestReplyApp() {
               <div className="warm-card flex flex-col items-center px-6 py-11 text-center">
                 <IllustrationEmptyReplies className="mb-4 size-18" />
                 <p className="text-sm font-medium text-foreground">
-                  填写左侧内容后，为你呈现 5 条不同角度的回复
+                  填写左侧内容后，先给你潜台词诊断，再呈现 5 条不同角度的回复
                 </p>
                 <p className="mt-1.5 max-w-xs text-xs leading-5 text-muted-foreground">
                   不确定怎么填？点下面任意场景立即试一试。
@@ -431,6 +642,7 @@ export default function GuestReplyApp() {
               </div>
             ) : (
               <div className="space-y-3">
+                {insight && <SubtextInsightCard insight={insight} mode={mode} />}
                 {suggestions.map((suggestion) => (
                   <ReplySuggestionCard
                     key={suggestion.id}

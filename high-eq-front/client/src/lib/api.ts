@@ -147,23 +147,118 @@ export const authAPI = {
   },
 };
 
+export interface SubtextInsight {
+  emotion?: string;
+  subtext?: string;
+  warning?: string;
+}
+
+export interface RefineSuggestionResponse {
+  content: string;
+  reason?: string;
+  styleLabel?: string;
+  modelUsed?: string;
+}
+
+export interface SavedPhrase {
+  id: string;
+  sourceSuggestionId?: string | null;
+  content: string;
+  reason?: string | null;
+  styleLabel?: string | null;
+  sceneTag?: string | null;
+  roleBackground?: string | null;
+  isPinned: boolean;
+  createTime?: string;
+  updateTime?: string;
+}
+
+export interface ReplyChatSessionListItem {
+  id: string;
+  personProfileId?: string | null;
+  title?: string | null;
+  mode?: 'reply' | 'rewrite' | string;
+  roleBackground?: string | null;
+  initialChatContent?: string | null;
+  latestMessage?: string | null;
+  turnCount: number;
+  maxTurnCount?: number;
+  status?: string;
+  createTime?: string;
+  updateTime?: string;
+}
+
+export interface ReplyChatMessageItem {
+  id: string;
+  role: 'opponent' | 'user' | string;
+  content: string;
+  source?: string | null;
+  turnIndex?: number;
+  createTime?: string;
+}
+
+export interface ReplyChatSuggestionItem {
+  id: string;
+  content: string;
+  reason?: string;
+  styleLabel?: string;
+  isAdopted?: number | boolean;
+}
+
+export interface ReplyChatSessionDetail {
+  id: string;
+  personProfileId?: string | null;
+  title?: string | null;
+  mode?: 'reply' | 'rewrite' | string;
+  historyId?: string | null;
+  sourceSuggestionId?: string | null;
+  roleBackground?: string | null;
+  initialChatContent?: string | null;
+  initialUserIntent?: string | null;
+  modelPreference?: string | null;
+  turnCount: number;
+  maxTurnCount?: number;
+  warnTurnCount?: number;
+  status?: string;
+  latestInsight?: SubtextInsight | null;
+  messages: ReplyChatMessageItem[];
+  latestSuggestions: ReplyChatSuggestionItem[];
+}
+
 /**
  * 回复生成相关 API
  */
 export const replyAPI = {
   /**
-   * 生成高情商回复
+   * 生成高情商回复（支持帮我回消息 / 帮我润色草稿 / TalkType 风格联动）
    */
   generateReplies: async (data: {
-    chatContent: string;
+    chatContent?: string;
     chatImage?: string | null;
     roleBackground: string;
-    userIntent: string;
+    userIntent?: string;
     modelPreference?: string;
     personProfileId?: string;
+    mode?: 'reply' | 'rewrite';
+    draftReply?: string;
+    rewriteGoals?: string[];
+    talkTypeContext?: string;
   }) => {
     const response = await apiClient.post('/reply/generate', data, { timeout: 0 });
     return response.data;
+  },
+
+  /**
+   * 单条回复原地微调
+   */
+  refineSuggestion: async (data: {
+    originalContent: string;
+    refineGoal: string;
+    opponentMessage?: string;
+    roleBackground?: string;
+  }) => {
+    const response = await apiClient.post('/reply/refine', data, { timeout: 0 });
+    return response.data as { code: number; message: string; data: RefineSuggestionResponse };
   },
 
   regenerateReplies: async (historyId: string, data?: {
@@ -227,24 +322,53 @@ export const replyAPI = {
 };
 
 export const replyChatAPI = {
-  listSessions: async (page: number = 1, size: number = 10) => {
+  listSessions: async (page: number = 1, size: number = 30) => {
     const response = await apiClient.get('/reply/chat-sessions', {
       params: { page, size },
     });
     return response.data;
   },
 
-  createSession: async (data: {
-    historyId: string;
-    suggestionId: string;
+  createSession: async (data?: {
+    historyId?: string;
+    suggestionId?: string;
     sentReply?: string;
+    personProfileId?: string;
+    roleBackground?: string;
+    title?: string;
+    mode?: 'reply' | 'rewrite';
+    modelPreference?: string;
   }) => {
-    const response = await apiClient.post('/reply/chat-sessions', data);
+    const response = await apiClient.post('/reply/chat-sessions', data || {});
     return response.data;
   },
 
   getSession: async (sessionId: string) => {
     const response = await apiClient.get(`/reply/chat-sessions/${sessionId}`);
+    return response.data;
+  },
+
+  updateSession: async (
+    sessionId: string,
+    data: {
+      title?: string;
+      roleBackground?: string;
+      personProfileId?: string;
+      mode?: 'reply' | 'rewrite';
+    }
+  ) => {
+    const response = await apiClient.patch(`/reply/chat-sessions/${sessionId}`, data);
+    return response.data;
+  },
+
+  appendMessage: async (
+    sessionId: string,
+    data: {
+      role: 'opponent' | 'user';
+      content: string;
+    }
+  ) => {
+    const response = await apiClient.post(`/reply/chat-sessions/${sessionId}/messages`, data);
     return response.data;
   },
 
@@ -254,6 +378,11 @@ export const replyChatAPI = {
     userIntent?: string;
     modelPreference?: string;
     excludeSuggestionIds?: string[];
+    mode?: 'reply' | 'rewrite';
+    draftReply?: string;
+    rewriteGoals?: string[];
+    talkTypeContext?: string;
+    roleBackground?: string;
   }) => {
     const response = await apiClient.post(`/reply/chat-sessions/${sessionId}/suggestions`, data, { timeout: 0 });
     return response.data;
@@ -263,6 +392,11 @@ export const replyChatAPI = {
     userIntent?: string;
     modelPreference?: string;
     excludeSuggestionIds?: string[];
+    mode?: 'reply' | 'rewrite';
+    draftReply?: string;
+    rewriteGoals?: string[];
+    talkTypeContext?: string;
+    roleBackground?: string;
   }) => {
     const response = await apiClient.post(`/reply/chat-sessions/${sessionId}/suggestions/regenerate`, data || {}, { timeout: 0 });
     return response.data;
@@ -278,6 +412,48 @@ export const replyChatAPI = {
 
   deleteSession: async (sessionId: string) => {
     const response = await apiClient.delete(`/reply/chat-sessions/${sessionId}`);
+    return response.data;
+  },
+};
+
+/**
+ * 个人单条高情商话术素材库 API
+ */
+export const savedPhraseAPI = {
+  list: async (params?: { sceneTag?: string; keyword?: string }) => {
+    const response = await apiClient.get('/phrases', { params });
+    return response.data as { code: number; message: string; data: SavedPhrase[] };
+  },
+
+  create: async (data: {
+    sourceSuggestionId?: string;
+    content: string;
+    reason?: string;
+    styleLabel?: string;
+    sceneTag?: string;
+    roleBackground?: string;
+  }) => {
+    const response = await apiClient.post('/phrases', data);
+    return response.data as { code: number; message: string; data: SavedPhrase };
+  },
+
+  update: async (
+    id: string,
+    data: {
+      content?: string;
+      reason?: string;
+      styleLabel?: string;
+      sceneTag?: string;
+      roleBackground?: string;
+      isPinned?: boolean;
+    }
+  ) => {
+    const response = await apiClient.patch(`/phrases/${id}`, data);
+    return response.data as { code: number; message: string; data: SavedPhrase };
+  },
+
+  remove: async (id: string) => {
+    const response = await apiClient.delete(`/phrases/${id}`);
     return response.data;
   },
 };
@@ -475,9 +651,13 @@ export const guestApi = {
    * 游客生成回复
    */
   generateReplies: async (data: {
-    chatContent: string;
+    chatContent?: string;
     roleBackground?: string;
     userIntent?: string;
+    mode?: 'reply' | 'rewrite';
+    draftReply?: string;
+    rewriteGoals?: string[];
+    talkTypeContext?: string;
   }) => {
     const response = await axios.post(`${API_BASE_URL}/guest/reply/generate`, data, {
       headers: guestHeaders(),

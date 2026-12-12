@@ -21,6 +21,9 @@ public class ReplyChatSession {
     private String id;
 
     private String userId;
+    private String personProfileId;
+    private String title;
+    private String mode;
     private String historyId;
     private String sourceSuggestionId;
     private String roleBackground;
@@ -28,6 +31,7 @@ public class ReplyChatSession {
     private String initialUserIntent;
     private String modelPreference;
     private String sessionSummary;
+    private String latestInsightJson;
     private Integer turnCount;
     private Integer maxTurnCount;
     private Integer warnTurnCount;

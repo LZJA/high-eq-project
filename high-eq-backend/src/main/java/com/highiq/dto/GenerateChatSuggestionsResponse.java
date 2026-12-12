@@ -17,5 +17,6 @@ public class GenerateChatSuggestionsResponse {
     private Integer maxTurnCount;
     private Integer warnTurnCount;
     private String opponentMessageId;
+    private SubtextInsightDTO insight;
     private List<ReplyChatSuggestionDTO> suggestions;
 }

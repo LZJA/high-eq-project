@@ -50,8 +50,8 @@ export default function Register() {
         formData.email || undefined,
         formData.phone || undefined
       );
-      toast.success("注册成功！");
-      window.location.href = "/";
+      toast.success("注册成功！正在进入沟通副驾工作台");
+      window.location.href = "/app";
     } catch (error: any) {
       toast.error(error.response?.data?.message || "注册失败，请稍后重试");
     } finally {

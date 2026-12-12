@@ -6,7 +6,10 @@ import com.highiq.dto.GenerateReplyRequest;
 import com.highiq.dto.GenerateReplyResponse;
 import com.highiq.dto.HistoryDTO;
 import com.highiq.dto.PageResponse;
+import com.highiq.dto.RefineSuggestionRequest;
+import com.highiq.dto.RefineSuggestionResponse;
 import com.highiq.dto.RegenerateReplyRequest;
+import com.highiq.dto.SubtextInsightDTO;
 import com.highiq.dto.SuggestionDTO;
 import com.highiq.entity.History;
 import com.highiq.entity.ProfileChatHistory;
@@ -84,32 +87,55 @@ public class ReplyService extends ServiceImpl<HistoryMapper, History> {
                 throw new RuntimeException("今日点数不足，请切换低消耗模型或升级会员");
             }
 
-            // 调用 AI 服务生成回复。新版本固定生成 5 条，由 AI 自适应风格标签。
+            // 调用 AI 服务生成回复。v2.0 支持回消息/草稿润色双模式，并返回潜台词诊断 + 5 条带风格标签回复。
+            boolean isRewriteMode = "rewrite".equalsIgnoreCase(request.getMode())
+                    && request.getDraftReply() != null && !request.getDraftReply().isBlank();
+            String effectiveIntent = (request.getUserIntent() != null && !request.getUserIntent().isBlank())
+                    ? request.getUserIntent().trim()
+                    : (isRewriteMode ? "润色草稿" : "结合语境自动推荐高情商回应");
+            String effectiveChatContent = (request.getChatContent() != null && !request.getChatContent().isBlank())
+                    ? request.getChatContent().trim()
+                    : (isRewriteMode ? "【待润色草稿】" + request.getDraftReply().trim() : "");
+
+            SubtextInsightDTO insight = null;
             List<String> aiSuggestions;
-            if (AiModel.QWEN3_VL_PLUS.getId().equals(requestedModel)) {
+            if (!isRewriteMode && AiModel.QWEN3_VL_PLUS.getId().equals(requestedModel)) {
                 aiSuggestions = qwenVisionService.generateRepliesWithImage(
                         request.getChatImage(),
-                        request.getChatContent(),
+                        effectiveChatContent,
                         request.getRoleBackground(),
-                        request.getUserIntent(),
+                        effectiveIntent,
                         AiService.DEFAULT_REPLY_COUNT
                 );
-            } else if (AiModel.DOUBAO_SEED_2_PRO.getId().equals(requestedModel)) {
+            } else if (!isRewriteMode && AiModel.DOUBAO_SEED_2_PRO.getId().equals(requestedModel)) {
                 aiSuggestions = doubaoVisionService.generateRepliesWithImage(
                         request.getChatImage(),
-                        request.getChatContent(),
+                        effectiveChatContent,
                         request.getRoleBackground(),
-                        request.getUserIntent(),
+                        effectiveIntent,
                         AiService.DEFAULT_REPLY_COUNT
                 );
-            } else {
-                aiSuggestions = aiService.generateReplies(
+            } else if (isRewriteMode) {
+                AiGenerationResult gen = aiService.generateRewriteReplies(
+                        request.getDraftReply().trim(),
                         request.getChatContent(),
                         request.getRoleBackground(),
-                        request.getUserIntent(),
-                        AiService.DEFAULT_REPLY_COUNT,
+                        request.getRewriteGoals(),
+                        request.getTalkTypeContext(),
                         requestedModel
                 );
+                insight = gen.insight();
+                aiSuggestions = gen.suggestions();
+            } else {
+                AiGenerationResult gen = aiService.generateRepliesWithInsight(
+                        effectiveChatContent,
+                        request.getRoleBackground(),
+                        request.getUserIntent(),
+                        request.getTalkTypeContext(),
+                        requestedModel
+                );
+                insight = gen.insight();
+                aiSuggestions = gen.suggestions();
             }
 
             // 保存到数据库
@@ -123,9 +149,9 @@ public class ReplyService extends ServiceImpl<HistoryMapper, History> {
                         .id(historyId)
                         .personProfileId(request.getPersonProfileId())
                         .userId(userId)
-                        .chatContent(request.getChatContent())
+                        .chatContent(effectiveChatContent)
                         .roleBackground(request.getRoleBackground())
-                        .userIntent(request.getUserIntent())
+                        .userIntent(effectiveIntent)
                         .modelUsed(modelUsed)
                         .chatImage(request.getChatImage())
                         .status(1)
@@ -137,9 +163,9 @@ public class ReplyService extends ServiceImpl<HistoryMapper, History> {
                 History history = History.builder()
                         .id(historyId)
                         .userId(userId)
-                        .chatContent(request.getChatContent())
+                        .chatContent(effectiveChatContent)
                         .roleBackground(request.getRoleBackground())
-                        .userIntent(request.getUserIntent())
+                        .userIntent(effectiveIntent)
                         .modelUsed(modelUsed)
                         .chatImage(request.getChatImage())
                         .status(1)
@@ -202,6 +228,7 @@ public class ReplyService extends ServiceImpl<HistoryMapper, History> {
 
             return GenerateReplyResponse.builder()
                     .historyId(historyId)
+                    .insight(insight)
                     .suggestions(suggestionDTOs)
                     .modelUsed(request.getModelPreference() != null ? request.getModelPreference() : AiModel.DEFAULT_MODEL)
                     .generatedTime(generatedTime)
@@ -210,6 +237,31 @@ public class ReplyService extends ServiceImpl<HistoryMapper, History> {
             log.error("Failed to generate replies", e);
             throw new RuntimeException("生成回复失败: " + e.getMessage());
         }
+    }
+
+    /**
+     * 单条回复原地微调（消耗 1 点基础模型点数）
+     */
+    @Transactional
+    public RefineSuggestionResponse refineSingleReply(String userId, RefineSuggestionRequest request) {
+        String requestedModel = AiModel.DEFAULT_MODEL;
+        if (!quotaService.checkAndConsumeQuota(userId, requestedModel)) {
+            throw new RuntimeException("今日点数不足，请升级会员获取更多点数");
+        }
+        String raw = aiService.refineSingleReply(
+                request.getOriginalContent(),
+                request.getRefineGoal(),
+                request.getOpponentMessage(),
+                request.getRoleBackground(),
+                requestedModel
+        );
+        ReplyStyleLabelParser.ParsedSuggestion parsed = ReplyStyleLabelParser.parse(raw);
+        return RefineSuggestionResponse.builder()
+                .content(parsed.content())
+                .reason(parsed.reason())
+                .styleLabel(parsed.styleLabel())
+                .modelUsed(requestedModel)
+                .build();
     }
     
     /**
@@ -481,19 +533,45 @@ public class ReplyService extends ServiceImpl<HistoryMapper, History> {
     }
 
     /**
-     * 游客生成回复（不保存数据库）
+     * 游客生成回复（不保存数据库，支持 v2.0 潜台词诊断、可选意图与草稿润色）
      */
     public GenerateReplyResponse generateRepliesForGuest(GenerateReplyRequest request) {
         long startTime = System.currentTimeMillis();
 
         try {
-            List<String> aiSuggestions = aiService.generateReplies(
-                    request.getChatContent(),
-                    request.getRoleBackground(),
-                    request.getUserIntent(),
-                    AiService.DEFAULT_REPLY_COUNT
-            );
+            boolean isRewrite = "rewrite".equalsIgnoreCase(request.getMode());
+            String effectiveIntent = request.getUserIntent() != null ? request.getUserIntent().trim() : "";
 
+            AiGenerationResult aiResult;
+            if (isRewrite) {
+                String draft = request.getDraftReply() != null && !request.getDraftReply().isBlank()
+                        ? request.getDraftReply().trim()
+                        : request.getChatContent();
+                if (draft == null || draft.isBlank()) {
+                    throw new RuntimeException("请填写你想润色的回复草稿");
+                }
+                aiResult = aiService.generateRewriteReplies(
+                        draft,
+                        request.getChatContent(),
+                        request.getRoleBackground(),
+                        request.getRewriteGoals(),
+                        request.getTalkTypeContext(),
+                        AiModel.DEFAULT_MODEL
+                );
+            } else {
+                if (request.getChatContent() == null || request.getChatContent().isBlank()) {
+                    throw new RuntimeException("请填写对方发来的消息内容");
+                }
+                aiResult = aiService.generateRepliesWithInsight(
+                        request.getChatContent(),
+                        request.getRoleBackground(),
+                        effectiveIntent,
+                        request.getTalkTypeContext(),
+                        AiModel.DEFAULT_MODEL
+                );
+            }
+
+            List<String> aiSuggestions = aiResult.suggestions();
             List<SuggestionDTO> suggestionDTOs = new ArrayList<>();
 
             for (String aiSuggestion : aiSuggestions.stream().limit(AiService.DEFAULT_REPLY_COUNT).toList()) {
@@ -511,6 +589,7 @@ public class ReplyService extends ServiceImpl<HistoryMapper, History> {
             long endTime = System.currentTimeMillis();
             return GenerateReplyResponse.builder()
                     .historyId(null)
+                    .insight(aiResult.insight())
                     .suggestions(suggestionDTOs)
                     .modelUsed(AiModel.DEFAULT_MODEL)
                     .generatedTime(endTime - startTime)

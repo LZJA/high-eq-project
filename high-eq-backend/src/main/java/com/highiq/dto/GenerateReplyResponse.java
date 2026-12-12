@@ -17,6 +17,8 @@ public class GenerateReplyResponse {
 
     private String historyId;
 
+    private SubtextInsightDTO insight;
+
     private List<SuggestionDTO> suggestions;
 
     private String modelUsed;
