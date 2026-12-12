@@ -1,0 +1,23 @@
+high-eq-front/client/src/pages/CopilotWorkspace.tsx
+  s_fc0d66b49475b0::t_53a8956c891d53 2029
+  s_fc0d66b49475b0::t_17e43758d4f199 2025-2027,2030,2033,2038,2040,2047,2052,2056-2057,2067-2074
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.40",
+  "base_commit_sha": "09e173adc24ea36c4373e22e64a2c35e56e45b8c",
+  "prompts": {},
+  "sessions": {
+    "s_fc0d66b49475b0": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "7dafa47d-2019-40ea-85d5-0a4b4bf18604",
+        "model": "gemini-4-neon-high"
+      },
+      "human_author": "lizijian <lizijian@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,devops.console.sdtyun.com,sd"
+      }
+    }
+  }
+}
