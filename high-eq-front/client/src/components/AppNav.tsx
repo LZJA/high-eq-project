@@ -1,102 +1,232 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
-import { Menu } from "lucide-react";
+import { ChevronDown, LogOut, ShieldCheck, Compass } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  BrandMark,
+  IconCompose,
+  IconContinueChat,
+  IconMembership,
+  IconProfileCard,
+  IconRecords,
+} from "@/components/icons/BrandIcons";
+import { QuotaIndicatorCompact } from "@/components/QuotaIndicator";
+import type { ReactElement, SVGProps } from "react";
 
-type ActivePage = "app" | "history" | "replyChatHistory" | "favorites" | "profiles" | "orders" | "admin";
+export type ActivePage =
+  | "app"
+  | "history"
+  | "replyChatHistory"
+  | "favorites"
+  | "profiles"
+  | "orders"
+  | "admin";
 
 interface AppNavProps {
-  /** 当前所在页面，用于高亮或隐藏对应导航项 */
+  /** 当前所在页面，用于高亮对应导航项（不再隐藏，保持稳定空间记忆） */
   activePage?: ActivePage;
-  /** 是否显示退出按钮，默认 false */
+  /** 是否显示退出选项（保留兼容，下拉菜单中始终提供退出） */
   showLogout?: boolean;
 }
 
-const NAV_LINKS: { href: string; label: string; page: ActivePage }[] = [
-  { href: "/app", label: "回复生成器", page: "app" },
-  { href: "/profiles", label: "人物档案", page: "profiles" },
-  { href: "/history", label: "历史记录", page: "history" },
-  { href: "/reply-chat-history", label: "继续聊记录", page: "replyChatHistory" },
-  { href: "/favorites", label: "收藏", page: "favorites" },
-  { href: "/orders", label: "兑换码", page: "orders" },
+interface PrimaryNavItem {
+  href: string;
+  label: string;
+  mobileLabel: string;
+  matchPages: ActivePage[];
+  icon: (props: SVGProps<SVGSVGElement>) => ReactElement;
+}
+
+const PRIMARY_NAV_ITEMS: PrimaryNavItem[] = [
+  {
+    href: "/app",
+    label: "回复助手",
+    mobileLabel: "回复",
+    matchPages: ["app"],
+    icon: IconCompose,
+  },
+  {
+    href: "/reply-chat-history",
+    label: "继续聊",
+    mobileLabel: "继续聊",
+    matchPages: ["replyChatHistory"],
+    icon: IconContinueChat,
+  },
+  {
+    href: "/profiles",
+    label: "人物档案",
+    mobileLabel: "档案",
+    matchPages: ["profiles"],
+    icon: IconProfileCard,
+  },
+  {
+    href: "/history",
+    label: "记录与收藏",
+    mobileLabel: "记录",
+    matchPages: ["history", "favorites"],
+    icon: IconRecords,
+  },
 ];
 
-export function AppNav({ activePage, showLogout = false }: AppNavProps) {
+export function AppNav({ activePage }: AppNavProps) {
   const { user, logout } = useAuth();
+  const isAdmin = user?.role?.toUpperCase() === "ADMIN";
+  const initial = (user?.username || "U").slice(0, 1).toUpperCase();
 
   return (
-    <nav className="border-b bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm sticky top-0 z-10">
-      <div className="container mx-auto px-4 py-3 flex items-center justify-between">
-        {/* Logo */}
-        <Link
-          href="/"
-          className="text-xl sm:text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent"
-        >
-          HighEQ
-        </Link>
+    <>
+      <header className="sticky top-0 z-30 border-b border-border/90 bg-card/90 backdrop-blur-md">
+        <div className="container mx-auto flex h-15 items-center justify-between gap-3">
+          {/* 品牌标识 */}
+          <Link
+            href="/"
+            className="flex shrink-0 items-center gap-2.5 transition-opacity hover:opacity-90"
+            aria-label="HighEQ 首页"
+          >
+            <BrandMark className="size-8 shrink-0" />
+            <div className="flex flex-col">
+              <span className="text-[17px] font-bold tracking-tight text-foreground leading-none">
+                HighEQ
+              </span>
+              <span className="mt-0.5 hidden text-[10px] text-muted-foreground sm:block">
+                高情商沟通助手
+              </span>
+            </div>
+          </Link>
 
-        {/* 桌面端导航 */}
-        <div className="hidden md:flex items-center gap-4">
-          {NAV_LINKS.filter((link) => link.page !== activePage).map((link) => (
+          {/* 桌面端稳定主导航（4 个高频核心入口，当前项高亮不隐藏） */}
+          <nav className="hidden md:flex items-center gap-1" aria-label="主导航">
+            {PRIMARY_NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const isActive = !!activePage && item.matchPages.includes(activePage);
+
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={isActive ? "page" : undefined}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm transition-colors ${
+                    isActive
+                      ? "bg-accent font-semibold text-accent-foreground"
+                      : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                  }`}
+                >
+                  <Icon className="size-4 shrink-0" />
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+
+          {/* 右侧配额胶囊 + 用户菜单 */}
+          <div className="flex items-center gap-2 sm:gap-2.5">
             <Link
-              key={link.page}
-              href={link.href}
-              className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+              href="/orders"
+              title="查看会员与兑换码"
+              className="transition-opacity hover:opacity-85"
             >
-              {link.label}
+              <QuotaIndicatorCompact />
             </Link>
-          ))}
-          {user?.role?.toUpperCase() === "ADMIN" && activePage !== "admin" && (
-            <Link href="/admin" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-              管理后台
-            </Link>
-          )}
 
-          <span className="text-sm text-muted-foreground">{user?.username}</span>
-          {showLogout && (
-            <Button variant="outline" size="sm" onClick={logout}>
-              退出
-            </Button>
-          )}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-9 gap-2 rounded-full border border-border/80 bg-card px-2 pr-2.5 text-sm font-normal text-foreground shadow-none hover:bg-secondary"
+                >
+                  <span className="flex size-6 items-center justify-center rounded-full bg-accent text-xs font-semibold text-accent-foreground">
+                    {initial}
+                  </span>
+                  <span className="hidden max-w-24 truncate text-xs font-medium sm:inline">
+                    {user?.username || "我的账户"}
+                  </span>
+                  <ChevronDown className="size-3.5 text-muted-foreground" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48 rounded-xl border-border p-1.5">
+                <DropdownMenuLabel className="px-2.5 py-1.5">
+                  <p className="truncate text-sm font-semibold text-foreground">
+                    {user?.username || "当前用户"}
+                  </p>
+                  <p className="text-xs font-normal text-muted-foreground">高情商沟通工作台</p>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild className="rounded-lg">
+                  <Link href="/orders" className="flex items-center gap-2">
+                    <IconMembership className="size-4 text-[#C4553A]" />
+                    <span>会员与兑换码</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="rounded-lg">
+                  <Link href="/favorites" className="flex items-center gap-2">
+                    <IconRecords className="size-4 text-primary" />
+                    <span>我的收藏</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="rounded-lg">
+                  <Link href="/talktype" className="flex items-center gap-2">
+                    <Compass className="size-4 text-muted-foreground" />
+                    <span>TalkType 沟通人格</span>
+                  </Link>
+                </DropdownMenuItem>
+                {isAdmin && (
+                  <DropdownMenuItem asChild className="rounded-lg">
+                    <Link href="/admin" className="flex items-center gap-2">
+                      <ShieldCheck className="size-4 text-primary" />
+                      <span>管理后台</span>
+                    </Link>
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={logout}
+                  className="rounded-lg text-destructive focus:text-destructive"
+                >
+                  <LogOut className="size-4" />
+                  <span>退出登录</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </div>
+      </header>
 
-        {/* 移动端菜单 */}
-        <div className="md:hidden flex items-center gap-2">
-          <span className="text-sm text-muted-foreground">{user?.username}</span>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm">
-                <Menu className="size-5" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-40">
-              {NAV_LINKS.filter((link) => link.page !== activePage).map((link) => (
-                <DropdownMenuItem key={link.page} asChild>
-                  <Link href={link.href}>{link.label}</Link>
-                </DropdownMenuItem>
-              ))}
-              {user?.role?.toUpperCase() === "ADMIN" && activePage !== "admin" && (
-                <DropdownMenuItem asChild>
-                  <Link href="/admin">管理后台</Link>
-                </DropdownMenuItem>
-              )}
-              {showLogout && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={logout}>退出</DropdownMenuItem>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+      {/* 移动端底部固定 TabBar（拇指热区单手切换） */}
+      <nav
+        aria-label="移动端主导航"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 backdrop-blur-md md:hidden pb-[env(safe-area-inset-bottom)]"
+      >
+        <div className="grid grid-cols-4 px-2 py-1.5">
+          {PRIMARY_NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const isActive = !!activePage && item.matchPages.includes(activePage);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={isActive ? "page" : undefined}
+                className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] transition-colors ${
+                  isActive
+                    ? "bg-accent/70 font-semibold text-accent-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <Icon className="size-5" />
+                <span>{item.mobileLabel}</span>
+              </Link>
+            );
+          })}
         </div>
-      </div>
-    </nav>
+      </nav>
+    </>
   );
 }

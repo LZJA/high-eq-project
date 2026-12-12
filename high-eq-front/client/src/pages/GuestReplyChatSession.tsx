@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { useLocation } from "wouter";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useLocation } from "wouter";
 import { guestApi } from "@/lib/api";
 import {
   appendGuestChatMessages,
@@ -10,7 +10,6 @@ import {
   type GuestChatSuggestion,
 } from "@/lib/guestReplyChat";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -19,11 +18,21 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "sonner";
-import { ArrowLeft, Copy, LogIn, Send, Sparkles } from "lucide-react";
+import { ArrowLeft, LogIn, Zap } from "lucide-react";
+import {
+  BrandMark,
+  IconCompose,
+  IconContinueChat,
+  IllustrationEmptyReplies,
+} from "@/components/icons/BrandIcons";
+import {
+  ReplySuggestionCard,
+  ReplySkeletonList,
+  type SuggestionCardData,
+} from "@/components/ReplySuggestionCard";
 
 interface GuestReplyChatSessionProps {
   sessionId: string;
@@ -31,6 +40,8 @@ interface GuestReplyChatSessionProps {
 
 export default function GuestReplyChatSession({ sessionId }: GuestReplyChatSessionProps) {
   const [, navigate] = useLocation();
+  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+
   const [session, setSession] = useState<GuestChatSession | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -57,6 +68,10 @@ export default function GuestReplyChatSession({ sessionId }: GuestReplyChatSessi
         setRemainingQuota(0);
       });
   }, [sessionId]);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [session?.messages?.length]);
 
   const suggestions = useMemo(() => session?.latestSuggestions || [], [session]);
   const isSessionEnded = !session || session.turnCount >= session.maxTurnCount;
@@ -95,7 +110,8 @@ export default function GuestReplyChatSession({ sessionId }: GuestReplyChatSessi
       const response = await guestApi.generateReplies({
         chatContent: buildGuestChatContent(session, opponentMessage),
         roleBackground: session.roleBackground,
-        userIntent: userIntent.trim() || session.initialUserIntent || "结合当前聊天上下文自然回复",
+        userIntent:
+          userIntent.trim() || session.initialUserIntent || "结合当前聊天上下文自然回复",
       });
 
       if (response.code !== 200) {
@@ -106,7 +122,10 @@ export default function GuestReplyChatSession({ sessionId }: GuestReplyChatSessi
       const withOpponent = appendGuestChatMessages(session.id, [
         { role: "opponent", content: opponentMessage, source: "guest_input" },
       ]);
-      const nextSession = updateGuestChatSuggestions(withOpponent.id, response.data.suggestions || []);
+      const nextSession = updateGuestChatSuggestions(
+        withOpponent.id,
+        response.data.suggestions || []
+      );
       setSession(nextSession);
       setOpponentMessage("");
       setUserIntent("");
@@ -128,8 +147,8 @@ export default function GuestReplyChatSession({ sessionId }: GuestReplyChatSessi
     }
   };
 
-  const handleOpenAdopt = (suggestion: GuestChatSuggestion) => {
-    setAdoptingSuggestion(suggestion);
+  const handleOpenAdopt = (suggestion: SuggestionCardData) => {
+    setAdoptingSuggestion(suggestion as GuestChatSuggestion);
     setFinalContent(suggestion.content);
   };
 
@@ -157,188 +176,224 @@ export default function GuestReplyChatSession({ sessionId }: GuestReplyChatSessi
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-slate-50">
-        <div className="flex justify-center py-16">
-          <Spinner />
-        </div>
+      <div className="min-h-screen warm-canvas flex items-center justify-center">
+        <Spinner />
       </div>
     );
   }
 
   if (!session) {
     return (
-      <div className="min-h-screen bg-slate-50 px-4 py-8">
-        <Card className="mx-auto max-w-md py-0 shadow-sm">
-          <CardContent className="space-y-4 p-5 text-center">
-            <h1 className="text-lg font-semibold">这段临时继续聊已失效</h1>
-            <p className="text-sm leading-6 text-muted-foreground">
-              游客继续聊只保存在当前浏览器会话里，关闭页面后可能无法找回。登录后可以使用正式继续聊和更多可用点数。
-            </p>
-            <div className="flex justify-center gap-2">
-              <Button variant="outline" onClick={() => navigate("/app")}>
-                返回生成器
-              </Button>
-              <Button onClick={() => navigate("/login")}>
-                <LogIn className="mr-2 size-4" />
-                登录使用
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+      <div className="min-h-screen warm-canvas flex items-center justify-center px-4 py-12">
+        <div className="warm-card max-w-md space-y-4 p-7 text-center">
+          <IllustrationEmptyReplies className="mx-auto size-16" />
+          <h1 className="text-lg font-semibold text-foreground">这段临时继续聊已失效</h1>
+          <p className="text-sm leading-6 text-muted-foreground">
+            游客继续聊只保存在当前浏览器会话里，关闭页面后可能无法找回。登录后可以使用正式继续聊并保留历史记录。
+          </p>
+          <div className="flex justify-center gap-2.5 pt-2">
+            <Button variant="outline" onClick={() => navigate("/app")} className="rounded-xl">
+              返回生成器
+            </Button>
+            <Button onClick={() => navigate("/login")} className="rounded-xl bg-primary text-primary-foreground">
+              <LogIn className="mr-1.5 size-4" />
+              登录使用
+            </Button>
+          </div>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="sticky top-0 z-10 border-b bg-white/85 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
-          <button
-            className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-xl font-bold text-transparent"
-            onClick={() => navigate("/")}
-          >
-            HighEQ
-          </button>
-          <div className="flex items-center gap-2">
-            <span className="hidden text-xs text-muted-foreground sm:inline">游客临时体验</span>
-            <Button variant="outline" size="sm" onClick={() => navigate("/login")}>
+    <div className="min-h-screen warm-canvas flex flex-col">
+      <header className="sticky top-0 z-30 border-b border-border/90 bg-card/90 backdrop-blur-md">
+        <div className="container mx-auto flex h-15 max-w-6xl items-center justify-between gap-3">
+          <Link href="/" className="flex items-center gap-2.5">
+            <BrandMark className="size-8" />
+            <span className="text-[17px] font-bold tracking-tight text-foreground">HighEQ</span>
+          </Link>
+          <div className="flex items-center gap-2.5">
+            <span className="inline-flex items-center gap-1 rounded-full border border-[#F4DFB4] bg-[#FEF6E7] px-2.5 py-1 text-xs font-medium text-[#A56312]">
+              <Zap className="size-3" />
+              今日剩 {remainingQuota}/3 点
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigate("/login")}
+              className="h-8 rounded-lg border-border bg-card text-xs shadow-none"
+            >
               登录使用正式功能
             </Button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto flex min-h-[calc(100vh-57px)] max-w-5xl flex-col px-4 py-2 sm:py-4">
-        <div className="mb-2 flex flex-wrap items-center gap-2 sm:mb-3">
-          <Button variant="ghost" size="sm" onClick={handleBack}>
-            <ArrowLeft className="mr-2 size-4" />
-            返回上一页
-          </Button>
-          <Badge variant={isSessionEnded ? "secondary" : "outline"}>
-            {isSessionEnded ? "临时体验已到上限" : `第 ${session.turnCount}/${session.maxTurnCount} 轮`}
-          </Badge>
-          <div className="basis-full text-xs text-muted-foreground sm:ml-auto sm:basis-auto">
-            今日剩余: <span className="font-semibold text-blue-600">{remainingQuota}/3 点</span>
+      <main className="container mx-auto max-w-6xl flex-1 py-5 sm:py-7">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleBack}
+              className="h-8 rounded-lg px-2.5 text-muted-foreground hover:bg-secondary hover:text-foreground"
+            >
+              <ArrowLeft className="mr-1.5 size-4" />
+              返回上一页
+            </Button>
+            <span className="inline-flex items-center rounded-full border border-[#D5DDF7] bg-[#EEF1FB] px-2.5 py-0.5 text-xs font-medium text-[#3444B5]">
+              {isSessionEnded
+                ? "临时体验已到上限"
+                : `第 ${session.turnCount}/${session.maxTurnCount} 轮`}
+            </span>
           </div>
         </div>
 
-        <div className="mb-2 rounded-xl border border-blue-100 bg-blue-50 px-3 py-2 text-xs leading-5 text-blue-700">
-          游客继续聊不会进入历史记录，关闭页面后可能无法找回。登录后可以使用正式继续聊，并获得更多可用点数。
+        <div className="mb-4 rounded-2xl border border-[#D5DDF7] bg-[#EEF1FB]/65 px-4 py-2.5 text-xs leading-5 text-[#3444B5]">
+          游客继续聊仅保存在当前浏览器会话里，不会进入长期历史记录。登录后可使用完整继续聊与更多可用点数。
         </div>
 
-        <div className="grid gap-2.5 lg:grid-cols-[1fr_360px] lg:gap-3">
-          <Card className="border-slate-200 py-0 shadow-sm">
-            <CardContent className="flex flex-col p-3">
-              <div className="mb-2.5">
-                <h1 className="text-lg font-semibold sm:text-xl">继续聊</h1>
-                <p className="mt-1 text-xs leading-5 text-muted-foreground sm:text-sm">
-                  对方说了什么、你实际发了什么，都会成为下一轮建议的背景。
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)]">
+          <section className="warm-card flex flex-col overflow-hidden">
+            <div className="flex items-center gap-3 border-b border-border/80 px-4 py-3.5 sm:px-5">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+                <IconContinueChat className="size-4.5" />
+              </div>
+              <div>
+                <h1 className="text-base font-semibold text-foreground">临时继续聊</h1>
+                <p className="text-xs text-muted-foreground">
+                  对方说了什么、你实际发了什么，都会成为下一轮建议的背景
                 </p>
               </div>
+            </div>
 
-              <div className="max-h-[360px] space-y-3 overflow-y-auto pr-1.5 sm:max-h-[460px] sm:pr-2 lg:max-h-[calc(100vh-300px)]">
-                {session.messages.map((message) => (
+            <div className="max-h-[380px] space-y-3 overflow-y-auto bg-background/50 px-4 py-4 sm:max-h-[440px] sm:px-5">
+              {session.messages.map((message) => {
+                const isUser = message.role === "user";
+                return (
                   <div
                     key={message.id}
-                    className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}
+                    className={`flex ${isUser ? "justify-end" : "justify-start"}`}
                   >
                     <div
-                      className={`max-w-[82%] rounded-2xl border px-4 py-3 text-sm leading-6 shadow-sm ${
-                        message.role === "user"
-                          ? "border-blue-500 bg-blue-600 text-white shadow-blue-100"
-                          : "border-slate-200 bg-white text-slate-900 shadow-slate-100"
+                      className={`max-w-[84%] rounded-2xl px-4 py-2.5 text-sm leading-6 ${
+                        isUser
+                          ? "rounded-tr-sm bg-primary text-primary-foreground shadow-sm shadow-primary/15"
+                          : "rounded-tl-sm border border-border bg-card text-foreground shadow-xs"
                       }`}
                     >
-                      <div className={`mb-1 text-xs ${message.role === "user" ? "text-blue-100" : "text-slate-500"}`}>
-                        {message.role === "user" ? "我" : "对方"}
+                      <div
+                        className={`mb-1 text-[11px] ${
+                          isUser ? "text-primary-foreground/75" : "text-muted-foreground"
+                        }`}
+                      >
+                        {isUser ? "我实际发出" : "对方"}
                       </div>
                       <p className="whitespace-pre-wrap">{message.content}</p>
                     </div>
                   </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          <div className="space-y-2.5 lg:space-y-3">
-            <Card className="py-0 shadow-sm">
-              <CardContent className="space-y-2.5 p-3">
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">对方说了什么</label>
-                  <Textarea
-                    value={opponentMessage}
-                    onChange={(event) => setOpponentMessage(event.target.value)}
-                    placeholder="粘贴对方刚说的话，或总结最近几轮对方大概表达了什么..."
-                    rows={4}
-                    maxLength={500}
-                    disabled={isGenerating || isSessionEnded}
-                    className="resize-none"
-                  />
-                  <p className="text-right text-xs text-muted-foreground">{opponentMessage.length}/500</p>
-                </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">我的真实想法（可选）</label>
-                  <Textarea
-                    value={userIntent}
-                    onChange={(event) => setUserIntent(event.target.value)}
-                    placeholder="比如：我想关心，但别显得太黏..."
-                    rows={3}
-                    maxLength={300}
-                    disabled={isGenerating || isSessionEnded}
-                    className="resize-none"
-                  />
-                  <p className="text-right text-xs text-muted-foreground">{userIntent.length}/300</p>
-                </div>
-                <Button className="w-full" onClick={handleGenerate} disabled={isGenerating || isSessionEnded}>
-                  {isGenerating ? <Spinner className="mr-2" /> : <Sparkles className="mr-2 size-4" />}
-                  生成这一轮回复
-                </Button>
-              </CardContent>
-            </Card>
-
-            <div className="flex items-center justify-between">
-              <h2 className="font-semibold">当前候选</h2>
+                );
+              })}
+              <div ref={messagesEndRef} />
             </div>
 
-            {suggestions.length === 0 ? (
-              <Card className="py-0 shadow-sm">
-                <CardContent className="py-5 text-center text-sm text-muted-foreground">
-                  输入对方说了什么后，这里会出现 5 条可选回复。
-                </CardContent>
-              </Card>
+            <div className="space-y-3 border-t border-border bg-card p-4 sm:p-5">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-medium text-foreground">对方说了什么</label>
+                  <span className="text-[11px] text-muted-foreground">
+                    {opponentMessage.length}/500
+                  </span>
+                </div>
+                <Textarea
+                  value={opponentMessage}
+                  onChange={(event) => setOpponentMessage(event.target.value)}
+                  placeholder="粘贴对方刚说的话，或总结最近几轮对方大概表达了什么…"
+                  rows={3}
+                  maxLength={500}
+                  disabled={isGenerating || isSessionEnded}
+                  className="resize-none rounded-xl border-input"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-medium text-muted-foreground">
+                    我的真实想法（可选）
+                  </label>
+                  <span className="text-[11px] text-muted-foreground">{userIntent.length}/300</span>
+                </div>
+                <Textarea
+                  value={userIntent}
+                  onChange={(event) => setUserIntent(event.target.value)}
+                  placeholder="比如：我想关心，但别显得太黏…"
+                  rows={2}
+                  maxLength={300}
+                  disabled={isGenerating || isSessionEnded}
+                  className="resize-none rounded-xl border-input"
+                />
+              </div>
+
+              <Button
+                className="h-10 w-full rounded-xl bg-primary text-sm font-medium text-primary-foreground hover:bg-primary/92"
+                onClick={handleGenerate}
+                disabled={isGenerating || isSessionEnded}
+              >
+                {isGenerating ? (
+                  <Spinner className="mr-1.5 size-4" />
+                ) : (
+                  <IconCompose className="mr-1.5 size-4" />
+                )}
+                生成这一轮回复
+              </Button>
+            </div>
+          </section>
+
+          <section className="space-y-3 lg:sticky lg:top-20">
+            <div className="flex items-center gap-2">
+              <h2 className="text-base font-semibold text-foreground">本轮候选</h2>
+              {suggestions.length > 0 && (
+                <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                  {suggestions.length} 条
+                </span>
+              )}
+            </div>
+
+            {isGenerating ? (
+              <ReplySkeletonList subtitle="正在结合当前对话脉络，为你生成这一轮回复…" />
+            ) : suggestions.length === 0 ? (
+              <div className="warm-card flex flex-col items-center px-5 py-10 text-center">
+                <IllustrationEmptyReplies className="mb-3 size-15" />
+                <p className="text-sm font-medium text-foreground">等待对方的新消息</p>
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                  在左侧输入对方说了什么后，这里会出现 5 条可选回复。
+                </p>
+              </div>
             ) : (
-              <div className="space-y-2.5">
+              <div className="space-y-3">
                 {suggestions.map((suggestion) => (
-                  <Card key={suggestion.id} className="py-0 shadow-sm">
-                    <CardContent className="space-y-2.5 p-3">
-                      <Badge variant="outline">{suggestion.styleLabel || "自然得体"}</Badge>
-                      <p className="whitespace-pre-wrap text-sm leading-6">{suggestion.content}</p>
-                      {suggestion.reason && (
-                        <p className="rounded-md bg-muted/60 p-2 text-xs leading-5 text-muted-foreground">
-                          {suggestion.reason}
-                        </p>
-                      )}
-                      <div className="flex gap-2">
-                        <Button variant="outline" size="sm" onClick={() => handleCopy(suggestion.content)}>
-                          <Copy className="mr-2 size-4" />
-                          复制
-                        </Button>
-                        <Button size="sm" onClick={() => handleOpenAdopt(suggestion)} disabled={isSessionEnded}>
-                          <Send className="mr-2 size-4" />
-                          采用并继续
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
+                  <ReplySuggestionCard
+                    key={suggestion.id}
+                    suggestion={suggestion}
+                    onCopy={handleCopy}
+                    onContinue={handleOpenAdopt}
+                    continueLabel="采用并继续"
+                    continueDisabled={isSessionEnded}
+                    compact
+                  />
                 ))}
               </div>
             )}
-          </div>
+          </section>
         </div>
       </main>
 
-      <Dialog open={!!adoptingSuggestion} onOpenChange={(open) => !open && setAdoptingSuggestion(null)}>
-        <DialogContent>
+      <Dialog
+        open={!!adoptingSuggestion}
+        onOpenChange={(open) => !open && setAdoptingSuggestion(null)}
+      >
+        <DialogContent className="rounded-2xl border-border">
           <DialogHeader>
             <DialogTitle>确认你实际发出的内容</DialogTitle>
             <DialogDescription>
@@ -351,16 +406,27 @@ export default function GuestReplyChatSession({ sessionId }: GuestReplyChatSessi
             rows={5}
             maxLength={500}
             disabled={isAdopting}
-            className="resize-none"
+            className="resize-none rounded-xl border-input"
           />
-          <p className="text-right text-xs text-muted-foreground">{finalContent.length}/500</p>
+          <p className="text-right text-xs text-muted-foreground">
+            {finalContent.length}/500
+          </p>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setAdoptingSuggestion(null)} disabled={isAdopting}>
+            <Button
+              variant="outline"
+              onClick={() => setAdoptingSuggestion(null)}
+              disabled={isAdopting}
+              className="rounded-xl"
+            >
               取消
             </Button>
-            <Button onClick={handleAdopt} disabled={isAdopting || !finalContent.trim()}>
+            <Button
+              onClick={handleAdopt}
+              disabled={isAdopting || !finalContent.trim()}
+              className="rounded-xl bg-primary text-primary-foreground"
+            >
               {isAdopting && <Spinner className="mr-2" />}
-              记入继续聊
+              保存到对话
             </Button>
           </DialogFooter>
         </DialogContent>

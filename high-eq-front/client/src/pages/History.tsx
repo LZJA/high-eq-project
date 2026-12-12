@@ -1,14 +1,7 @@
-import { useState, useEffect } from "react";
-
+import { useState, useEffect, useMemo } from "react";
 import { replyAPI } from "@/lib/api";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,14 +13,18 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "sonner";
-import { ArrowLeft, Clock, Heart, Trash2, User, Copy } from "lucide-react";
-import { Link } from "wouter";
-import { AppNav } from "@/components/AppNav";
+import { Heart, Trash2, Search } from "lucide-react";
+import { PageShell } from "@/components/PageShell";
+import { RecordsTabs } from "@/components/RecordsTabs";
 import { Pagination } from "@/components/ui/pagination";
 import { ImagePreview } from "@/components/ImagePreview";
+import {
+  IllustrationEmptyRecords,
+  getRelationshipPalette,
+} from "@/components/icons/BrandIcons";
+import { ReplySuggestionCard } from "@/components/ReplySuggestionCard";
 
 interface HistoryItem {
   id: string;
@@ -56,15 +53,15 @@ interface HistoryDetail {
 }
 
 export default function History() {
-
   const [isLoading, setIsLoading] = useState(true);
   const [historyList, setHistoryList] = useState<HistoryItem[]>([]);
   const [selectedHistory, setSelectedHistory] = useState<HistoryDetail | null>(null);
   const [isDetailLoading, setIsDetailLoading] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [pageSize] = useState(5);
+  const [pageSize] = useState(8);
   const [total, setTotal] = useState(0);
+  const [keyword, setKeyword] = useState("");
   const [previewImage, setPreviewImage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -75,9 +72,13 @@ export default function History() {
     setIsLoading(true);
     try {
       const response = await replyAPI.getHistory(currentPage, pageSize);
-      setHistoryList(response.data.items || []);
+      const items: HistoryItem[] = response.data.items || [];
+      setHistoryList(items);
       setTotalPages(response.data.totalPages || 1);
       setTotal(response.data.total || 0);
+      if (items.length > 0 && !selectedHistory) {
+        loadHistoryDetail(items[0].id);
+      }
     } catch (error: any) {
       toast.error(error.response?.data?.message || "加载历史记录失败");
     } finally {
@@ -102,6 +103,7 @@ export default function History() {
       await replyAPI.deleteHistory(historyId);
       toast.success("删除成功");
       setHistoryList((prev) => prev.filter((item) => item.id !== historyId));
+      setTotal((prev) => Math.max(0, prev - 1));
       if (selectedHistory?.id === historyId) {
         setSelectedHistory(null);
       }
@@ -115,9 +117,7 @@ export default function History() {
       await replyAPI.toggleFavorite(historyId);
       setHistoryList((prev) =>
         prev.map((item) =>
-          item.id === historyId
-            ? { ...item, isFavorite: !item.isFavorite }
-            : item
+          item.id === historyId ? { ...item, isFavorite: !item.isFavorite } : item
         )
       );
       if (selectedHistory?.id === historyId) {
@@ -125,7 +125,7 @@ export default function History() {
           prev ? { ...prev, isFavorite: !prev.isFavorite } : null
         );
       }
-      toast.success("操作成功");
+      toast.success("收藏状态已更新");
     } catch (error: any) {
       toast.error(error.response?.data?.message || "操作失败");
     }
@@ -139,7 +139,6 @@ export default function History() {
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
     return date.toLocaleString("zh-CN", {
-      year: "numeric",
       month: "2-digit",
       day: "2-digit",
       hour: "2-digit",
@@ -147,249 +146,253 @@ export default function History() {
     });
   };
 
+  const filteredList = useMemo(() => {
+    const kw = keyword.trim().toLowerCase();
+    if (!kw) return historyList;
+    return historyList.filter(
+      (item) =>
+        (item.chatContent || "").toLowerCase().includes(kw) ||
+        (item.roleBackground || "").toLowerCase().includes(kw) ||
+        (item.userIntent || "").toLowerCase().includes(kw)
+    );
+  }, [historyList, keyword]);
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 relative overflow-hidden">
-      {/* 背景装饰 */}
-      <div className="absolute top-20 left-10 w-72 h-72 bg-blue-400/20 rounded-full blur-3xl animate-pulse" />
-      <div className="absolute bottom-20 right-10 w-96 h-96 bg-purple-400/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }} />
+    <PageShell activePage="history" maxWidthClass="max-w-6xl">
+      <div className="mb-5">
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">记录与收藏</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          回顾过往生成过的回复建议，随时翻找好用的表达
+        </p>
+      </div>
 
-      {/* 导航栏 */}
-      <AppNav activePage="history" />
+      <RecordsTabs active="history" />
 
-      <div className="container mx-auto px-4 py-4 sm:py-8 max-w-7xl relative z-10">
-        <div className="mb-3 sm:mb-4">
-          <Link href="/app">
-            <Button variant="ghost" size="sm">
-              <ArrowLeft className="size-4 mr-2" />
-              返回生成器
-            </Button>
-          </Link>
-        </div>
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
+        {/* 左侧列表 */}
+        <section className="warm-card p-4">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-foreground">
+              历史记录 <span className="font-normal text-muted-foreground">({total})</span>
+            </h2>
+          </div>
 
-        <h1 className="text-2xl sm:text-3xl font-bold mb-4 sm:mb-6">历史记录</h1>
+          {historyList.length > 0 && (
+            <div className="relative mb-3">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={keyword}
+                onChange={(e) => setKeyword(e.target.value)}
+                placeholder="筛选当前页记录…"
+                className="h-8 rounded-lg border-border bg-secondary/45 pl-8 text-xs shadow-none"
+              />
+            </div>
+          )}
 
-        <div className="grid lg:grid-cols-3 gap-6">
-          {/* 左侧列表 */}
-          <div className="lg:col-span-1 animate-fade-in-up">
-            <Card className="shadow-lg">
-              <CardHeader>
-                <CardTitle className="text-lg">记录列表</CardTitle>
-                <CardDescription>共 {total} 条记录</CardDescription>
-              </CardHeader>
-              <CardContent>
-                {isLoading ? (
-                  <div className="flex justify-center py-8">
-                    <Spinner />
-                  </div>
-                ) : historyList.length === 0 ? (
-                  <div className="text-center py-8 text-muted-foreground">
-                    <Clock className="size-12 mx-auto mb-4 opacity-50" />
-                    <p>暂无历史记录</p>
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    {historyList.map((item) => (
-                      <div
-                        key={item.id}
-                        className={`p-3 rounded-lg border cursor-pointer transition-colors hover:bg-accent ${
-                          selectedHistory?.id === item.id ? "bg-accent border-primary" : ""
-                        }`}
-                        onClick={() => loadHistoryDetail(item.id)}
+          {isLoading ? (
+            <div className="flex justify-center py-10">
+              <Spinner />
+            </div>
+          ) : filteredList.length === 0 ? (
+            <div className="flex flex-col items-center py-10 text-center">
+              <IllustrationEmptyRecords className="mb-3 size-14" />
+              <p className="text-sm text-muted-foreground">暂无历史记录</p>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {filteredList.map((item) => {
+                const palette = getRelationshipPalette(item.roleBackground);
+                const isSelected = selectedHistory?.id === item.id;
+                return (
+                  <div
+                    key={item.id}
+                    onClick={() => loadHistoryDetail(item.id)}
+                    className={`cursor-pointer rounded-xl border p-3 transition-colors ${
+                      isSelected
+                        ? "border-[#D5DDF7] bg-[#EEF1FB]/65"
+                        : "border-border/80 bg-card hover:bg-secondary/50"
+                    }`}
+                  >
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <span
+                        className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${palette.badgeClass}`}
                       >
-                        <div className="flex items-start justify-between gap-2 mb-2">
-                          <Badge variant="outline" className="text-xs">
-                            {item.roleBackground}
-                          </Badge>
-                          <div className="flex gap-1">
+                        {item.roleBackground || "日常对话"}
+                      </span>
+                      <div className="flex items-center gap-0.5">
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          className="size-7 rounded-lg"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleToggleFavorite(item.id);
+                          }}
+                        >
+                          <Heart
+                            className={`size-3.5 ${
+                              item.isFavorite
+                                ? "fill-[#D96B4F] text-[#D96B4F]"
+                                : "text-muted-foreground"
+                            }`}
+                          />
+                        </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
                             <Button
                               variant="ghost"
                               size="icon-sm"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleToggleFavorite(item.id);
-                              }}
+                              className="size-7 rounded-lg text-muted-foreground hover:text-destructive"
+                              onClick={(e) => e.stopPropagation()}
                             >
-                              <Heart
-                                className={`size-4 ${
-                                  item.isFavorite ? "fill-red-500 text-red-500" : ""
-                                }`}
-                              />
+                              <Trash2 className="size-3.5" />
                             </Button>
-                            <AlertDialog>
-                              <AlertDialogTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="icon-sm"
-                                  onClick={(e) => e.stopPropagation()}
-                                >
-                                  <Trash2 className="size-4 text-destructive" />
-                                </Button>
-                              </AlertDialogTrigger>
-                              <AlertDialogContent>
-                                <AlertDialogHeader>
-                                  <AlertDialogTitle>确认删除</AlertDialogTitle>
-                                  <AlertDialogDescription>
-                                    删除后无法恢复，确定要删除这条记录吗？
-                                  </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                  <AlertDialogCancel>取消</AlertDialogCancel>
-                                  <AlertDialogAction
-                                    onClick={() => handleDelete(item.id)}
-                                    className="bg-destructive hover:bg-destructive/90"
-                                  >
-                                    删除
-                                  </AlertDialogAction>
-                                </AlertDialogFooter>
-                              </AlertDialogContent>
-                            </AlertDialog>
-                          </div>
-                        </div>
-                        {item.chatImage && (
-                          <img
-                            src={item.chatImage}
-                            alt="聊天截图"
-                            className="w-16 h-16 object-cover rounded mb-2 cursor-pointer"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setPreviewImage(item.chatImage!);
-                            }}
-                          />
-                        )}
-                        <p className="text-sm text-muted-foreground line-clamp-2">
-                          {item.chatContent || "（图片内容）"}
-                        </p>
-                        <p className="text-xs text-muted-foreground mt-2">
-                          {formatDate(item.createTime)}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {/* 分页 */}
-                <Pagination
-                  className="mt-4"
-                  currentPage={currentPage}
-                  totalPages={totalPages}
-                  onPageChange={setCurrentPage}
-                />
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* 右侧详情 */}
-          <div className="lg:col-span-2 animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
-            {isDetailLoading ? (
-              <Card>
-                <CardContent className="py-12 flex justify-center">
-                  <Spinner />
-                </CardContent>
-              </Card>
-            ) : !selectedHistory ? (
-              <Card>
-                <CardContent className="py-12 text-center text-muted-foreground">
-                  <Clock className="size-12 mx-auto mb-4 opacity-50" />
-                  <p>选择一条记录查看详情</p>
-                </CardContent>
-              </Card>
-            ) : (
-              <Card>
-                <CardHeader>
-                  <div className="flex items-start justify-between">
-                    <div className="flex items-center gap-2">
-                      <CardTitle>记录详情</CardTitle>
-                      <div className="flex items-center gap-2">
-                        <Badge variant="outline">{selectedHistory.roleBackground}</Badge>
-                        <span className="text-xs">{formatDate(selectedHistory.createTime)}</span>
-                      </div>
-                    </div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleToggleFavorite(selectedHistory.id)}
-                    >
-                      <Heart
-                        className={`size-4 mr-2 ${
-                          selectedHistory.isFavorite ? "fill-red-500 text-red-500" : ""
-                        }`}
-                      />
-                      {selectedHistory.isFavorite ? "已收藏" : "收藏"}
-                    </Button>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  {/* 聊天截图 */}
-                  {selectedHistory.chatImage && (
-                    <div>
-                      <h3 className="text-sm font-medium mb-2">聊天截图</h3>
-                      <img
-                        src={selectedHistory.chatImage}
-                        alt="聊天截图"
-                        className="w-32 h-32 object-cover rounded cursor-pointer"
-                        onClick={() => setPreviewImage(selectedHistory.chatImage!)}
-                      />
-                    </div>
-                  )}
-
-                  {/* 对方聊天内容 */}
-                  <div>
-                    <h3 className="text-sm font-medium mb-2 flex items-center gap-2">
-                      <User className="size-4" />
-                      对方聊天内容
-                    </h3>
-                    <div className="bg-muted/50 rounded-md p-3 text-sm">
-                      {selectedHistory.chatContent || "（图片内容）"}
-                    </div>
-                  </div>
-
-                  {/* 用户意图 */}
-                  <div>
-                    <h3 className="text-sm font-medium mb-2">您的意图</h3>
-                    <div className="bg-muted/50 rounded-md p-3 text-sm">
-                      {selectedHistory.userIntent}
-                    </div>
-                  </div>
-
-                  {/* 回复建议 */}
-                  <div>
-                    <h3 className="text-sm font-medium mb-3">
-                      回复建议 ({selectedHistory.suggestions.length})
-                    </h3>
-                    <div className="space-y-3">
-                      {selectedHistory.suggestions.map((suggestion) => (
-                        <Card key={suggestion.id} className="shadow-sm">
-                          <CardContent className="pt-4">
-                            <div className="flex items-start justify-between gap-2 mb-2">
-                              <Badge variant="outline">{suggestion.styleLabel || "自然得体"}</Badge>
-                              <Button
-                                variant="ghost"
-                                size="icon-sm"
-                                onClick={() => handleCopy(suggestion.content)}
-                                title="复制"
+                          </AlertDialogTrigger>
+                          <AlertDialogContent
+                            className="rounded-2xl border-border"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>确认删除</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                删除后无法恢复，确定要删除这条记录吗？
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel className="rounded-xl">取消</AlertDialogCancel>
+                              <AlertDialogAction
+                                onClick={() => handleDelete(item.id)}
+                                className="rounded-xl bg-destructive text-destructive-foreground"
                               >
-                                <Copy className="size-4" />
-                              </Button>
-                            </div>
-                            <p className="text-base mb-3 whitespace-pre-wrap">
-                              {suggestion.content}
-                            </p>
-                            {suggestion.reason && (
-                              <div className="text-sm text-muted-foreground bg-muted/50 rounded-md p-2">
-                                <span className="font-medium">推荐理由：</span>
-                                {suggestion.reason}
-                              </div>
-                            )}
-                          </CardContent>
-                        </Card>
-                      ))}
+                                删除
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
                     </div>
+
+                    {item.chatImage && (
+                      <img
+                        src={item.chatImage}
+                        alt="聊天截图"
+                        className="mb-1.5 h-14 w-14 rounded-lg border border-border object-cover"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPreviewImage(item.chatImage!);
+                        }}
+                      />
+                    )}
+                    <p className="line-clamp-2 text-xs leading-5 text-foreground">
+                      {item.chatContent || "（聊天截图）"}
+                    </p>
+                    <p className="mt-1.5 text-[11px] text-muted-foreground">
+                      {formatDate(item.createTime)}
+                    </p>
                   </div>
-                </CardContent>
-              </Card>
-            )}
-          </div>
-        </div>
+                );
+              })}
+            </div>
+          )}
+
+          <Pagination
+            className="mt-4"
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={setCurrentPage}
+          />
+        </section>
+
+        {/* 右侧详情 */}
+        <section>
+          {isDetailLoading ? (
+            <div className="warm-card flex justify-center py-16">
+              <Spinner />
+            </div>
+          ) : !selectedHistory ? (
+            <div className="warm-card flex flex-col items-center px-6 py-16 text-center">
+              <IllustrationEmptyRecords className="mb-3 size-16" />
+              <p className="text-sm font-medium text-foreground">选择左侧一条记录查看详情</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                点击任意记录可查看完整上下文与当时的 5 条回复建议
+              </p>
+            </div>
+          ) : (
+            <div className="warm-card space-y-5 p-5 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/80 pb-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-base font-semibold text-foreground">记录详情</h2>
+                  <span className="rounded-full border border-border bg-secondary px-2.5 py-0.5 text-xs font-medium text-foreground">
+                    {selectedHistory.roleBackground}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {formatDate(selectedHistory.createTime)}
+                  </span>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleToggleFavorite(selectedHistory.id)}
+                  className={`h-8 rounded-lg border-border text-xs shadow-none ${
+                    selectedHistory.isFavorite
+                      ? "border-[#F5D5C9] bg-[#FDF2EE] text-[#C4553A]"
+                      : "bg-card"
+                  }`}
+                >
+                  <Heart
+                    className={`mr-1.5 size-3.5 ${
+                      selectedHistory.isFavorite ? "fill-[#D96B4F] text-[#D96B4F]" : ""
+                    }`}
+                  />
+                  {selectedHistory.isFavorite ? "已收藏" : "收藏"}
+                </Button>
+              </div>
+
+              {selectedHistory.chatImage && (
+                <div>
+                  <p className="mb-2 text-xs font-medium text-muted-foreground">聊天截图</p>
+                  <img
+                    src={selectedHistory.chatImage}
+                    alt="聊天截图"
+                    className="h-28 w-28 cursor-pointer rounded-xl border border-border object-cover"
+                    onClick={() => setPreviewImage(selectedHistory.chatImage!)}
+                  />
+                </div>
+              )}
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="rounded-xl bg-secondary/50 p-3.5">
+                  <p className="mb-1 text-xs font-medium text-muted-foreground">对方说的话</p>
+                  <p className="whitespace-pre-wrap text-sm leading-6 text-foreground">
+                    {selectedHistory.chatContent || "（图片内容）"}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-secondary/50 p-3.5">
+                  <p className="mb-1 text-xs font-medium text-muted-foreground">你的真实意图</p>
+                  <p className="whitespace-pre-wrap text-sm leading-6 text-foreground">
+                    {selectedHistory.userIntent}
+                  </p>
+                </div>
+              </div>
+
+              <div>
+                <h3 className="mb-3 text-sm font-semibold text-foreground">
+                  回复建议 ({selectedHistory.suggestions.length})
+                </h3>
+                <div className="space-y-3">
+                  {selectedHistory.suggestions.map((suggestion) => (
+                    <ReplySuggestionCard
+                      key={suggestion.id}
+                      suggestion={suggestion}
+                      onCopy={handleCopy}
+                      compact
+                    />
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
       </div>
 
       <ImagePreview
@@ -397,6 +400,6 @@ export default function History() {
         open={!!previewImage}
         onOpenChange={(open) => !open && setPreviewImage(null)}
       />
-    </div>
+    </PageShell>
   );
 }

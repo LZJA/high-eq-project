@@ -1,22 +1,8 @@
 import { useState, useEffect } from "react";
-import { useLocation } from "wouter";
+import { Link, useLocation } from "wouter";
 import { guestApi } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -25,30 +11,61 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "sonner";
-import { Copy, LogIn, MessageCircle, Wand2 } from "lucide-react";
+import { LogIn, Zap } from "lucide-react";
 import { createGuestChatSession } from "@/lib/guestReplyChat";
+import { consumeHomeReplyDraft } from "@/lib/homeDraft";
+import {
+  BrandMark,
+  IconCompose,
+  IllustrationEmptyReplies,
+} from "@/components/icons/BrandIcons";
+import {
+  ReplySuggestionCard,
+  ReplySkeletonList,
+  type SuggestionCardData,
+} from "@/components/ReplySuggestionCard";
 
-// 预设角色
 const PRESET_ROLES = [
-  { value: "同事", label: "同事" },
-  { value: "朋友", label: "朋友" },
-  { value: "家人", label: "家人" },
-  { value: "领导", label: "领导" },
-  { value: "客户", label: "客户" },
-  { value: "陌生人", label: "陌生人" },
-  { value: "伴侣", label: "伴侣" },
-  { value: "老师", label: "老师" },
+  "同事",
+  "领导",
+  "伴侣",
+  "朋友",
+  "客户",
+  "家人",
+  "老师",
+  "陌生人",
 ];
 
-interface ReplySuggestion {
-  id: string;
-  content: string;
-  reason: string;
-  styleLabel?: string;
-}
+const QUICK_INTENTS = [
+  "委婉拒绝，不伤关系",
+  "先安抚情绪再沟通",
+  "礼貌推进，明确节点",
+  "轻松幽默化解尴尬",
+  "表达关心但不给压力",
+];
+
+const GUEST_EXAMPLES = [
+  {
+    title: "同事临时加活",
+    role: "同事",
+    chatContent: "这个方案今天下班前能不能先给我？老板明天一早要看。",
+    userIntent: "想说明时间不够，但不想显得在推脱",
+  },
+  {
+    title: "朋友情绪低落",
+    role: "朋友",
+    chatContent: "最近有点烦，不太想说话。",
+    userIntent: "想表达关心，但不想追问给对方压力",
+  },
+  {
+    title: "伴侣临时爽约",
+    role: "伴侣",
+    chatContent: "今晚临时被留下开会，火锅可能去不了了。",
+    userIntent: "体谅对方辛苦，同时轻松表达期待改天补上",
+  },
+];
 
 export default function GuestReplyApp() {
   const [, navigate] = useLocation();
@@ -56,13 +73,20 @@ export default function GuestReplyApp() {
   const [chatContent, setChatContent] = useState("");
   const [roleBackground, setRoleBackground] = useState("");
   const [userIntent, setUserIntent] = useState("");
-  const [suggestions, setSuggestions] = useState<ReplySuggestion[]>([]);
+  const [suggestions, setSuggestions] = useState<SuggestionCardData[]>([]);
   const [remainingQuota, setRemainingQuota] = useState(3);
-  const [continueSuggestion, setContinueSuggestion] = useState<ReplySuggestion | null>(null);
+  const [continueSuggestion, setContinueSuggestion] = useState<SuggestionCardData | null>(null);
   const [sentReplyDraft, setSentReplyDraft] = useState("");
 
   useEffect(() => {
     loadQuota();
+
+    const draft = consumeHomeReplyDraft();
+    if (draft) {
+      if (draft.chatContent) setChatContent(draft.chatContent);
+      if (draft.roleBackground) setRoleBackground(draft.roleBackground);
+      if (draft.userIntent) setUserIntent(draft.userIntent);
+    }
   }, []);
 
   const loadQuota = async () => {
@@ -76,9 +100,25 @@ export default function GuestReplyApp() {
     }
   };
 
+  const handleApplyExample = (example: (typeof GUEST_EXAMPLES)[number]) => {
+    setChatContent(example.chatContent);
+    setRoleBackground(example.role);
+    setUserIntent(example.userIntent);
+    toast.success(`已填入示例「${example.title}」`);
+  };
+
+  const handleQuickIntent = (intent: string) => {
+    setUserIntent((prev) => {
+      const trimmed = prev.trim();
+      if (!trimmed) return intent;
+      if (trimmed.includes(intent)) return prev;
+      return `${trimmed}，${intent}`;
+    });
+  };
+
   const handleGenerate = async () => {
     if (!chatContent.trim()) {
-      toast.error("请输入对话内容");
+      toast.error("请输入对方聊天内容");
       return;
     }
     if (!roleBackground) {
@@ -101,8 +141,8 @@ export default function GuestReplyApp() {
 
       if (response.code === 200) {
         setSuggestions(response.data.suggestions);
-        setRemainingQuota(prev => Math.max(0, prev - 1));
-        toast.success("回复生成成功");
+        setRemainingQuota((prev) => Math.max(0, prev - 1));
+        toast.success("回复建议已生成");
       } else {
         toast.error(response.message || "生成失败");
       }
@@ -127,7 +167,7 @@ export default function GuestReplyApp() {
     toast.success("已复制到剪贴板");
   };
 
-  const handleOpenContinue = (suggestion: ReplySuggestion) => {
+  const handleOpenContinue = (suggestion: SuggestionCardData) => {
     setContinueSuggestion(suggestion);
     setSentReplyDraft(suggestion.content);
   };
@@ -157,112 +197,172 @@ export default function GuestReplyApp() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 relative overflow-hidden">
-      <div className="absolute top-20 left-10 w-72 h-72 bg-blue-400/20 rounded-full blur-3xl animate-pulse" />
-      <div className="absolute bottom-20 right-10 w-96 h-96 bg-purple-400/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }} />
-
-      <div className="relative container mx-auto px-4 py-4 sm:py-8 max-w-6xl">
-        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-6 sm:mb-8">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-              免费体验
-            </h1>
-            <p className="text-sm sm:text-base text-gray-600 dark:text-gray-400 mt-2">
-              每日 3 点免费体验
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="text-sm">
-              剩余点数: <span className="font-bold text-blue-600">{remainingQuota}/3</span>
+    <div className="min-h-screen warm-canvas flex flex-col">
+      {/* 游客顶部导航 */}
+      <header className="sticky top-0 z-30 border-b border-border/90 bg-card/90 backdrop-blur-md">
+        <div className="container mx-auto flex h-15 items-center justify-between gap-3">
+          <Link href="/" className="flex items-center gap-2.5">
+            <BrandMark className="size-8" />
+            <div>
+              <span className="text-[17px] font-bold tracking-tight text-foreground leading-none block">
+                HighEQ
+              </span>
+              <span className="mt-0.5 block text-[10px] text-muted-foreground">
+                游客免费体验
+              </span>
             </div>
-            <Button onClick={() => navigate("/register")} variant="outline" size="sm">
-              <LogIn className="w-4 h-4 mr-2" />
+          </Link>
+
+          <div className="flex items-center gap-2 sm:gap-2.5">
+            <span className="inline-flex items-center gap-1 rounded-full border border-[#F4DFB4] bg-[#FEF6E7] px-2.5 py-1 text-xs font-medium text-[#A56312]">
+              <Zap className="size-3" />
+              今日剩 {remainingQuota}/3 点
+            </span>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => navigate("/login")}
+              className="hidden h-8 rounded-lg text-xs sm:inline-flex"
+            >
+              登录
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => navigate("/register")}
+              className="h-8 rounded-lg bg-primary px-3 text-xs text-primary-foreground hover:bg-primary/90"
+            >
+              <LogIn className="mr-1.5 size-3.5" />
               注册解锁更多
             </Button>
           </div>
         </div>
+      </header>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <Card className="shadow-lg animate-fade-in-up">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Wand2 className="size-5 text-blue-600" />
-                生成高情商回复
-              </CardTitle>
-              <CardDescription>
-                填写以下信息，AI 将为您生成得体的回复建议
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {/* 对方聊天内容 */}
+      <main className="container mx-auto max-w-6xl flex-1 py-6 sm:py-8">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D5DDF7] bg-[#EEF1FB]/65 px-4 py-3 text-xs text-[#3444B5]">
+          <span>
+            无需注册即可每日免费体验 3 次；注册登录后可保存历史记录、人物档案与完整继续聊上下文。
+          </span>
+          <button
+            type="button"
+            onClick={() => navigate("/register")}
+            className="shrink-0 font-semibold underline underline-offset-4 hover:opacity-80"
+          >
+            立即免费注册 →
+          </button>
+        </div>
+
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,1fr)]">
+          {/* 左侧输入 */}
+          <section className="warm-card p-5 sm:p-6 animate-fade-in-up">
+            <div className="mb-5 flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+                  <IconCompose className="size-5" />
+                </div>
+                <div>
+                  <h1 className="text-lg font-semibold text-foreground">生成高情商回复</h1>
+                  <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+                    贴入对方说的话，为你提供 5 个不同角度的自然回复
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  handleApplyExample(
+                    GUEST_EXAMPLES[Math.floor(Math.random() * GUEST_EXAMPLES.length)]
+                  )
+                }
+                className="shrink-0 rounded-lg px-2.5 py-1 text-xs font-medium text-primary hover:bg-accent"
+              >
+                试个示例
+              </button>
+            </div>
+
+            <div className="space-y-5">
               <div className="space-y-2">
-                <label className="text-sm font-medium">
-                  对方聊天内容 <span className="text-destructive">*</span>
+                <label className="text-sm font-medium text-foreground">
+                  对方说了什么 <span className="text-[#D96B4F]">*</span>
                 </label>
                 <Textarea
-                  placeholder="粘贴对方的聊天内容..."
+                  placeholder="粘贴对方发来的消息..."
                   value={chatContent}
                   onChange={(e) => setChatContent(e.target.value)}
                   rows={4}
                   disabled={isGenerating}
-                  className="resize-none transition-transform focus:scale-[1.02]"
+                  className="resize-none rounded-xl border-input bg-card px-3.5 py-3 text-sm leading-6 shadow-none focus-visible:border-primary focus-visible:ring-primary/15"
                 />
               </div>
 
-              {/* 角色背景 */}
               <div className="space-y-2">
-                <label className="text-sm font-medium">
-                  对方角色 <span className="text-destructive">*</span>
+                <label className="text-sm font-medium text-foreground">
+                  对方角色 <span className="text-[#D96B4F]">*</span>
                 </label>
-                <Select
-                  value={roleBackground}
-                  onValueChange={setRoleBackground}
-                  disabled={isGenerating}
-                >
-                  <SelectTrigger className="w-full transition-transform focus:scale-[1.02]">
-                    <SelectValue placeholder="选择对方的角色" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {PRESET_ROLES.map((role) => (
-                      <SelectItem key={role.value} value={role.value}>
-                        {role.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <div className="flex flex-wrap gap-2">
+                  {PRESET_ROLES.map((role) => {
+                    const isActive = roleBackground === role;
+                    return (
+                      <button
+                        key={role}
+                        type="button"
+                        disabled={isGenerating}
+                        onClick={() => setRoleBackground(role)}
+                        className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                          isActive
+                            ? "border-[#D5DDF7] bg-[#EEF1FB] text-[#3444B5]"
+                            : "border-border bg-card text-muted-foreground hover:border-[#D7CEBE] hover:bg-secondary/60 hover:text-foreground"
+                        }`}
+                      >
+                        {role}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
-              {/* 用户意图 */}
               <div className="space-y-2">
-                <label className="text-sm font-medium">
-                  您的真实意图 <span className="text-destructive">*</span>
+                <label className="text-sm font-medium text-foreground">
+                  您的真实意图 <span className="text-[#D96B4F]">*</span>
                 </label>
                 <Textarea
-                  placeholder="描述您想要达到的目的，比如：委婉拒绝、表达感谢、缓和气氛..."
+                  placeholder="描述你心里想达到的目的，比如：委婉拒绝、先安抚情绪..."
                   value={userIntent}
                   onChange={(e) => setUserIntent(e.target.value)}
                   rows={2}
                   disabled={isGenerating}
-                  className="resize-none transition-transform focus:scale-[1.02]"
+                  className="resize-none rounded-xl border-input bg-card px-3.5 py-2.5 text-sm shadow-none focus-visible:border-primary focus-visible:ring-primary/15"
                 />
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                  {QUICK_INTENTS.map((intent) => (
+                    <button
+                      key={intent}
+                      type="button"
+                      disabled={isGenerating}
+                      onClick={() => handleQuickIntent(intent)}
+                      className="rounded-lg bg-secondary/80 px-2.5 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+                    >
+                      + {intent}
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              {/* 操作按钮 */}
-              <div className="flex gap-2">
+              <div className="flex items-center gap-2.5 pt-1">
                 <Button
                   onClick={handleGenerate}
                   disabled={isGenerating || remainingQuota === 0}
-                  className="flex-1 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
+                  className="h-11 flex-1 rounded-xl bg-primary text-sm font-medium text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/92"
                 >
                   {isGenerating ? (
                     <>
                       <Spinner className="mr-2" />
-                      生成中...
+                      正在组织措辞...
                     </>
                   ) : (
                     <>
-                      <Wand2 className="w-4 h-4 mr-2" />
-                      生成高情商回复
+                      <IconCompose className="mr-1.5 size-4" />
+                      生成 5 条回复建议
                     </>
                   )}
                 </Button>
@@ -270,133 +370,121 @@ export default function GuestReplyApp() {
                   onClick={handleReset}
                   disabled={isGenerating}
                   variant="outline"
+                  className="h-11 rounded-xl border-border bg-card px-4 text-sm text-muted-foreground shadow-none hover:bg-secondary"
                 >
-                  重置
+                  清空
                 </Button>
               </div>
+
               {remainingQuota === 0 && (
-                <p className="text-sm text-red-600 text-center">
-                  今日次数已用完，
+                <p className="rounded-xl border border-[#F5D5C9] bg-[#FDF2EE] px-3.5 py-2.5 text-center text-xs text-[#C4553A]">
+                  今日游客免费点数已用完，
                   <button
+                    type="button"
                     onClick={() => navigate("/register")}
-                    className="underline font-medium"
+                    className="mx-1 font-semibold underline underline-offset-2"
                   >
-                    注册
+                    注册登录
                   </button>
-                  后继续使用
+                  即可获得每日更多点数。
                 </p>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </section>
 
           {/* 右侧回复建议 */}
-          <div className="space-y-4 animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
+          <section className="space-y-4 animate-fade-in-up animation-delay-200">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold">
-                回复建议 {suggestions.length > 0 && `(${suggestions.length})`}
-              </h2>
+              <div className="flex items-center gap-2">
+                <h2 className="text-base font-semibold text-foreground">回复建议</h2>
+                {suggestions.length > 0 && (
+                  <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                    {suggestions.length} 条
+                  </span>
+                )}
+              </div>
             </div>
 
-            {suggestions.length === 0 ? (
-              <Card className="shadow-sm">
-                <CardContent className="py-12 text-center text-muted-foreground">
-                  <Wand2 className="size-12 mx-auto mb-4 opacity-50" />
-                  <p>填写信息后点击"生成回复建议"</p>
-                  <p className="text-sm mt-2">AI 将为您生成多条高情商回复</p>
-                </CardContent>
-              </Card>
+            {isGenerating ? (
+              <ReplySkeletonList />
+            ) : suggestions.length === 0 ? (
+              <div className="warm-card flex flex-col items-center px-6 py-11 text-center">
+                <IllustrationEmptyReplies className="mb-4 size-18" />
+                <p className="text-sm font-medium text-foreground">
+                  填写左侧内容后，为你呈现 5 条不同角度的回复
+                </p>
+                <p className="mt-1.5 max-w-xs text-xs leading-5 text-muted-foreground">
+                  不确定怎么填？点下面任意场景立即试一试。
+                </p>
+                <div className="mt-5 flex flex-wrap justify-center gap-2">
+                  {GUEST_EXAMPLES.map((example) => (
+                    <button
+                      key={example.title}
+                      type="button"
+                      onClick={() => handleApplyExample(example)}
+                      className="rounded-full border border-border bg-secondary/50 px-3 py-1.5 text-xs font-medium text-foreground/85 transition-colors hover:border-[#D5DDF7] hover:bg-[#EEF1FB] hover:text-[#3444B5]"
+                    >
+                      {example.title}
+                    </button>
+                  ))}
+                </div>
+              </div>
             ) : (
-              <div className="space-y-4">
+              <div className="space-y-3">
                 {suggestions.map((suggestion) => (
-                  <Card key={suggestion.id} className="py-0 shadow-sm hover:shadow-md transition-shadow">
-                    <CardContent className="p-4 sm:px-6">
-                      <div className="mb-2 flex items-start justify-between gap-2">
-                        <Badge variant="outline">{suggestion.styleLabel || "自然得体"}</Badge>
-                        <div className="ml-auto flex shrink-0 items-center gap-2">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleCopy(suggestion.content)}
-                            title="复制"
-                          >
-                            <Copy className="mr-1.5 size-4" />
-                            复制
-                          </Button>
-                          <Button
-                            size="sm"
-                            onClick={() => handleOpenContinue(suggestion)}
-                            title="继续聊"
-                          >
-                            <MessageCircle className="mr-1.5 size-4" />
-                            继续聊
-                          </Button>
-                        </div>
-                      </div>
-                      <p className="text-base mb-3 whitespace-pre-wrap">
-                        {suggestion.content}
-                      </p>
-                      {suggestion.reason && (
-                        <div className="text-sm text-muted-foreground bg-muted/50 rounded-md p-2">
-                          <span className="font-medium">推荐理由：</span>
-                          {suggestion.reason}
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
+                  <ReplySuggestionCard
+                    key={suggestion.id}
+                    suggestion={suggestion}
+                    onCopy={handleCopy}
+                    onContinue={handleOpenContinue}
+                  />
                 ))}
               </div>
             )}
-          </div>
+          </section>
         </div>
+      </main>
 
-        <div className="mt-8">
-          <Card className="bg-gradient-to-r from-blue-50 to-purple-50 border-blue-200">
-            <CardContent className="py-6">
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div className="text-center sm:text-left">
-                  <p className="font-medium text-gray-900 mb-1">想要更多功能？</p>
-                  <p className="text-sm text-gray-600">
-                    注册后可使用：历史记录、收藏、人物档案等功能
-                  </p>
-                </div>
-                <div className="flex gap-3 shrink-0">
-                  <Button onClick={() => navigate("/register")} className="bg-gradient-to-r from-blue-600 to-purple-600">
-                    注册账号
-                  </Button>
-                  <Button onClick={() => navigate("/login")} variant="outline">
-                    已有账号登录
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-      <Dialog open={!!continueSuggestion} onOpenChange={(open) => !open && setContinueSuggestion(null)}>
-        <DialogContent>
+      <Dialog
+        open={!!continueSuggestion}
+        onOpenChange={(open) => !open && setContinueSuggestion(null)}
+      >
+        <DialogContent className="rounded-2xl border-border">
           <DialogHeader>
             <DialogTitle>开启临时继续聊</DialogTitle>
             <DialogDescription>
-              先确认你实际发给对方的话。游客继续聊只保存在当前浏览器会话里，关闭页面后可能无法找回。
+              先确认你实际发给对方的话。游客继续聊仅保存在当前浏览器会话里，登录后可永久记录。
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
-            <label className="text-sm font-medium">我实际发出的内容</label>
+            <label className="text-sm font-medium text-foreground">
+              我实际发出的内容
+            </label>
             <Textarea
               value={sentReplyDraft}
               onChange={(event) => setSentReplyDraft(event.target.value)}
               rows={5}
               maxLength={500}
-              className="resize-none"
+              className="resize-none rounded-xl border-input"
             />
-            <p className="text-right text-xs text-muted-foreground">{sentReplyDraft.length}/500</p>
+            <p className="text-right text-xs text-muted-foreground">
+              {sentReplyDraft.length}/500
+            </p>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setContinueSuggestion(null)}>
+            <Button
+              variant="outline"
+              onClick={() => setContinueSuggestion(null)}
+              className="rounded-xl"
+            >
               取消
             </Button>
-            <Button onClick={handleCreateContinueChat} disabled={!sentReplyDraft.trim()}>
-              进入继续聊
+            <Button
+              onClick={handleCreateContinueChat}
+              disabled={!sentReplyDraft.trim()}
+              className="rounded-xl bg-primary text-primary-foreground hover:bg-primary/90"
+            >
+              进入临时继续聊
             </Button>
           </DialogFooter>
         </DialogContent>

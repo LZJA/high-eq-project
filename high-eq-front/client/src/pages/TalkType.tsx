@@ -24,7 +24,8 @@ import {
   type TalkTypeAnswer,
 } from "@/data/talktype";
 import { guestApi } from "@/lib/api";
-import { ArrowLeft, ArrowRight, Brain, Check, Download, RotateCcw, Share2, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Download, RotateCcw, Share2 } from "lucide-react";
+import { BrandMark, IconCompose, IllustrationEmptyReplies } from "@/components/icons/BrandIcons";
 import QRCode from "qrcode";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -43,13 +44,11 @@ const categoryLabels: Record<string, string> = {
 
 function TalkTypeLogo() {
   return (
-    <div className="flex items-center gap-2">
-      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-purple-600 text-white shadow-sm shadow-blue-500/20">
-        <Brain className="h-5 w-5" />
-      </div>
+    <div className="flex items-center gap-2.5">
+      <BrandMark className="size-9 shrink-0" />
       <div>
-        <p className="text-sm font-semibold leading-none text-gray-900">TalkType</p>
-        <p className="mt-1 text-xs text-stone-500">沟通人格测试</p>
+        <p className="text-sm font-semibold leading-none text-foreground">TalkType</p>
+        <p className="mt-1 text-xs text-muted-foreground">沟通人格测试</p>
       </div>
     </div>
   );
@@ -422,7 +421,7 @@ export default function TalkType() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 text-gray-900">
+    <div className="min-h-screen warm-canvas text-foreground">
       <SEO
         title={seo.title}
         description={seo.description}
@@ -431,16 +430,16 @@ export default function TalkType() {
         structuredData={structuredData}
       />
 
-      <header className="sticky top-0 z-30 border-b border-blue-100/80 bg-white/85 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
+      <header className="sticky top-0 z-30 border-b border-border/90 bg-card/88 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
           <button type="button" onClick={() => navigate("/")} className="text-left">
             <TalkTypeLogo />
           </button>
           <div className="flex items-center gap-2">
-            <Button variant="ghost" className="hidden text-stone-600 sm:inline-flex" onClick={() => navigate("/app")}>
+            <Button variant="ghost" className="hidden rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground sm:inline-flex" onClick={() => navigate("/app")}>
               高情商回复
             </Button>
-            <Button className="bg-gradient-to-r from-blue-600 to-purple-600 text-white hover:from-blue-700 hover:to-purple-700" onClick={() => {
+            <Button className="h-9 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/92" onClick={() => {
               setStage("test");
               navigate("/talktype");
             }}>
@@ -452,37 +451,37 @@ export default function TalkType() {
 
       {stage === "intro" && (
         <main>
-          <section className="mx-auto grid max-w-6xl gap-10 px-4 py-12 md:grid-cols-[1fr_420px] md:items-center md:py-20">
+          <section className="mx-auto grid max-w-6xl gap-10 px-4 py-12 md:grid-cols-[1fr_420px] md:items-center md:py-18">
             <div>
-              <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-blue-200/70 bg-blue-50/70 px-4 py-2 text-sm text-blue-700 shadow-sm">
-                <Sparkles className="h-4 w-4 text-purple-600" />
+              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-muted-foreground shadow-xs">
+                <span className="size-2 rounded-full bg-[#D96B4F]" />
                 24 道真实沟通场景，生成专属沟通代码
               </div>
-              <h1 className="max-w-3xl bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-4xl font-semibold leading-tight tracking-normal text-transparent md:text-6xl">
-                TalkType 沟通人格测试
+              <h1 className="max-w-3xl text-4xl font-bold leading-tight tracking-tight text-foreground md:text-5xl">
+                TalkType <span className="text-primary">沟通人格测试</span>
               </h1>
-              <p className="mt-5 max-w-2xl text-lg leading-8 text-stone-600">
+              <p className="mt-5 max-w-2xl text-base leading-8 text-muted-foreground sm:text-lg">
                 你不是情商高或低，你只是有一种独特的说话方式。用 SWBC 四维模型测出你的沟通人格、表达优势和容易踩坑的关系场景。
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <Button size="lg" className="h-12 bg-gradient-to-r from-blue-600 to-purple-600 px-7 text-white hover:from-blue-700 hover:to-purple-700" onClick={() => setStage("test")}>
-                  开始测试 <ArrowRight className="h-4 w-4" />
+                <Button size="lg" className="h-12 rounded-xl bg-primary px-7 text-base font-medium text-primary-foreground shadow-md shadow-primary/20 hover:bg-primary/92" onClick={() => setStage("test")}>
+                  开始测试 <ArrowRight className="ml-1.5 h-4 w-4" />
                 </Button>
               </div>
-              <div className="mt-10 grid gap-3 text-sm text-stone-600 sm:grid-cols-3">
+              <div className="mt-9 grid gap-3 text-sm text-muted-foreground sm:grid-cols-3">
                 {["SWBC 四维画像", "结果可分享", "12 种人格结果"].map((item) => (
                   <div key={item} className="flex items-center gap-2">
-                    <Check className="h-4 w-4 text-blue-600" />
+                    <Check className="h-4 w-4 text-primary" />
                     {item}
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="relative overflow-hidden rounded-2xl border border-blue-100 bg-white p-4 shadow-xl shadow-blue-500/10">
-              <div className="relative overflow-hidden rounded-xl bg-gradient-to-br from-blue-100 via-purple-100 to-pink-100">
-                <div className="absolute left-5 top-5 z-10 rounded-full bg-white/85 px-3 py-1 text-xs font-medium text-purple-700 shadow-sm backdrop-blur">示例人格</div>
-                <div className="absolute right-5 top-5 z-10 whitespace-nowrap rounded-full bg-white/85 px-3 py-1 text-xs text-purple-700 shadow-sm backdrop-blur">S90 W75</div>
+            <div className="warm-card relative overflow-hidden p-3.5 shadow-lg shadow-[#2A2218]/6">
+              <div className="relative overflow-hidden rounded-xl bg-secondary/45">
+                <div className="absolute left-4 top-4 z-10 rounded-full border border-border/80 bg-card/90 px-3 py-1 text-xs font-medium text-primary shadow-xs backdrop-blur">示例人格</div>
+                <div className="absolute right-4 top-4 z-10 whitespace-nowrap rounded-full border border-border/80 bg-card/90 px-3 py-1 text-xs font-medium text-foreground shadow-xs backdrop-blur">S90 W75</div>
                 <div className="aspect-[4/5] overflow-hidden">
                   {introVisualAsset?.imagePath ? (
                     <img
@@ -492,20 +491,20 @@ export default function TalkType() {
                     />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center">
-                      <Sparkles className="h-16 w-16 text-purple-600" />
+                      <IconCompose className="h-16 w-16 text-primary" />
                     </div>
                   )}
                 </div>
 
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-white via-white/95 to-white/0 px-5 pb-5 pt-20">
-                  <h2 className="text-3xl font-semibold text-gray-900">情绪翻译官</h2>
-                  <p className="mt-2 text-sm leading-6 text-stone-600">别人没说出口的话，你常常已经听懂。</p>
-                  <div className="mt-4 rounded-2xl bg-white/80 p-4 shadow-lg shadow-stone-300/25 backdrop-blur">
-                    <p className="text-xs font-medium text-stone-500">沟通代码</p>
-                    <p className="mt-1 text-xl font-semibold text-gray-900">S90 W75 B55 C75</p>
-                    <div className="mt-4 flex flex-wrap gap-2">
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-card via-card/95 to-card/0 px-5 pb-5 pt-20">
+                  <h2 className="text-2xl font-bold text-foreground sm:text-3xl">情绪翻译官</h2>
+                  <p className="mt-1.5 text-sm leading-6 text-muted-foreground">别人没说出口的话，你常常已经听懂。</p>
+                  <div className="mt-4 rounded-xl border border-border/80 bg-card/90 p-3.5 shadow-xs backdrop-blur">
+                    <p className="text-[11px] font-medium text-muted-foreground">沟通代码</p>
+                    <p className="mt-0.5 text-lg font-bold tracking-tight text-foreground">S90 W75 B55 C75</p>
+                    <div className="mt-3 flex flex-wrap gap-1.5">
                       {["潜台词雷达", "关系修复", "表达翻译"].map((item) => (
-                        <span key={item} className="rounded-full bg-blue-50 px-3 py-1 text-xs text-blue-700">
+                        <span key={item} className="rounded-full border border-[#D5DDF7] bg-[#EEF1FB] px-2.5 py-0.5 text-xs font-medium text-[#3444B5]">
                           {item}
                         </span>
                       ))}
@@ -520,27 +519,27 @@ export default function TalkType() {
       )}
 
       {(stage === "test" || stage === "complete") && (
-        <main className="mx-auto max-w-4xl px-3 py-4 sm:px-4 md:py-10">
-          <div className="mb-4 md:mb-8">
-            <div className="mb-2 flex items-center justify-between text-xs text-stone-500 sm:text-sm">
-              <span>
-                {currentIndex + 1} / {TALKTYPE_TEST_QUESTIONS.length}
+        <main className="mx-auto max-w-4xl px-3 py-5 sm:px-4 md:py-10">
+          <div className="mb-5 md:mb-7">
+            <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground sm:text-sm">
+              <span className="font-medium text-foreground">
+                第 {currentIndex + 1} / {TALKTYPE_TEST_QUESTIONS.length} 题
               </span>
               <span>{progress}% 完成</span>
             </div>
-            <Progress value={progress} className="h-2 bg-blue-100 [&_[data-slot=progress-indicator]]:bg-gradient-to-r [&_[data-slot=progress-indicator]]:from-blue-600 [&_[data-slot=progress-indicator]]:to-purple-600" />
+            <Progress value={progress} className="h-2 bg-secondary [&_[data-slot=progress-indicator]]:bg-primary" />
           </div>
 
-          <section className="rounded-2xl border border-blue-100 bg-white/90 p-4 shadow-lg shadow-blue-100/70 backdrop-blur md:p-8">
-            <div className="mb-3 flex flex-wrap items-center gap-2 md:mb-6 md:gap-3">
-              <span className="rounded-full bg-stone-100 px-3 py-1 text-xs text-stone-600">
+          <section className="warm-card p-5 md:p-8">
+            <div className="mb-3 flex flex-wrap items-center gap-2 md:mb-5 md:gap-3">
+              <span className="rounded-full border border-[#F5D5C9] bg-[#FDF2EE] px-3 py-0.5 text-xs font-medium text-[#C4553A]">
                 {categoryLabels[currentQuestion.category]}
               </span>
-              <span className="text-xs text-stone-500 sm:text-sm">{currentQuestion.scene}</span>
+              <span className="text-xs text-muted-foreground sm:text-sm">{currentQuestion.scene}</span>
             </div>
-            <h2 className="text-xl font-semibold leading-snug sm:text-2xl md:text-3xl">{currentQuestion.prompt}</h2>
+            <h2 className="text-xl font-semibold leading-snug text-foreground sm:text-2xl md:text-3xl">{currentQuestion.prompt}</h2>
 
-            <div className="mt-4 grid gap-2.5 md:mt-8 md:gap-3">
+            <div className="mt-5 grid gap-2.5 md:mt-7 md:gap-3">
               {currentQuestion.options.map((option) => {
                 const selected = selectedOptionId === option.id;
 
@@ -549,15 +548,15 @@ export default function TalkType() {
                     key={option.id}
                     type="button"
                     onClick={() => selectOption(option.id)}
-                    className={`flex min-h-14 items-start gap-3 rounded-xl border p-3 text-left text-sm transition sm:min-h-16 sm:gap-4 sm:p-4 sm:text-base ${
+                    className={`flex min-h-14 items-start gap-3 rounded-xl border p-3.5 text-left text-sm transition-colors sm:min-h-16 sm:gap-4 sm:p-4 sm:text-base ${
                       selected
-                        ? "border-blue-300 bg-blue-50 text-gray-900 shadow-sm"
-                        : "border-blue-100 bg-white hover:border-purple-300 hover:bg-blue-50/40"
+                        ? "border-[#D5DDF7] bg-[#EEF1FB] text-foreground shadow-xs"
+                        : "border-border bg-card hover:border-[#D7CEBE] hover:bg-secondary/45"
                     }`}
                   >
                     <span
-                      className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
-                        selected ? "bg-gradient-to-br from-blue-600 to-purple-600 text-white" : "bg-blue-50 text-slate-600"
+                      className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
+                        selected ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"
                       }`}
                     >
                       {option.id.toUpperCase()}
@@ -568,17 +567,17 @@ export default function TalkType() {
               })}
             </div>
 
-            <div className="mt-4 flex items-center justify-between md:mt-8">
-              <Button variant="outline" className="border-blue-200 bg-white text-blue-700 hover:bg-blue-50" onClick={goBack}>
-                <ArrowLeft className="h-4 w-4" />
+            <div className="mt-5 flex items-center justify-between md:mt-8">
+              <Button variant="outline" className="rounded-xl border-border bg-card text-foreground shadow-none hover:bg-secondary" onClick={goBack}>
+                <ArrowLeft className="mr-1.5 h-4 w-4" />
                 上一题
               </Button>
               {canViewResult ? (
-                <Button className="bg-gradient-to-r from-blue-600 to-purple-600 text-white hover:from-blue-700 hover:to-purple-700" onClick={viewResult}>
-                  查看我的结果 <ArrowRight className="h-4 w-4" />
+                <Button className="rounded-xl bg-primary px-5 text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/92" onClick={viewResult}>
+                  查看我的结果 <ArrowRight className="ml-1.5 h-4 w-4" />
                 </Button>
               ) : (
-                <span className="text-xs text-stone-400">选择后自动进入下一题</span>
+                <span className="text-xs text-muted-foreground">选择后自动进入下一题</span>
               )}
             </div>
           </section>
@@ -587,13 +586,13 @@ export default function TalkType() {
 
       {stage === "result" && !result && (
         <main className="mx-auto max-w-3xl px-4 py-16">
-          <section className="rounded-2xl border border-blue-100 bg-white/90 p-8 text-center shadow-lg shadow-blue-100/70">
-            <Sparkles className="mx-auto h-10 w-10 text-purple-600" />
-            <h1 className="mt-4 text-2xl font-semibold text-gray-900">还没有可查看的 TalkType 结果</h1>
-            <p className="mt-3 text-sm leading-6 text-stone-600">
+          <section className="warm-card p-8 text-center">
+            <IllustrationEmptyReplies className="mx-auto size-18" />
+            <h1 className="mt-4 text-2xl font-semibold text-foreground">还没有可查看的 TalkType 结果</h1>
+            <p className="mt-3 text-sm leading-6 text-muted-foreground">
               完成 24 道沟通场景题后，会在这里生成你的完整人格报告。
             </p>
-            <Button className="mt-6 bg-gradient-to-r from-blue-600 to-purple-600 text-white hover:from-blue-700 hover:to-purple-700" onClick={() => {
+            <Button className="mt-6 rounded-xl bg-primary px-6 text-primary-foreground hover:bg-primary/92" onClick={() => {
               setStage("test");
               navigate("/talktype");
             }}>
@@ -605,19 +604,19 @@ export default function TalkType() {
 
       {stage === "result" && result && visualAsset && (
         <main className="mx-auto max-w-6xl px-4 py-10">
-          <section className="grid gap-6 lg:grid-cols-[420px_1fr]">
-            <div className="overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-xl shadow-blue-100/70">
+          <section className="grid gap-6 lg:grid-cols-[410px_1fr] lg:items-start">
+            <div className="warm-card overflow-hidden">
               <div
-                className="p-6"
+                className="p-5 sm:p-6"
                 style={{
                   background: `linear-gradient(135deg, ${visualAsset.primaryColor}, ${visualAsset.secondaryColor})`,
                 }}
               >
-                <div className="rounded-2xl bg-white/80 p-5 backdrop-blur">
-                  <p className="text-sm text-stone-600">我的 TalkType 是</p>
-                  <h2 className="mt-2 text-4xl font-semibold">{result.personality.name}</h2>
-                  <p className="mt-3 text-stone-700">{result.personality.tagline}</p>
-                  <div className="mt-8 overflow-hidden rounded-2xl bg-white/55">
+                <div className="rounded-2xl bg-card/88 p-5 backdrop-blur">
+                  <p className="text-xs font-medium text-muted-foreground">我的 TalkType 是</p>
+                  <h2 className="mt-1.5 text-3xl font-bold text-foreground sm:text-4xl">{result.personality.name}</h2>
+                  <p className="mt-2.5 text-sm leading-6 text-foreground/80">{result.personality.tagline}</p>
+                  <div className="mt-6 overflow-hidden rounded-2xl bg-card/60">
                     {visualAsset.imagePath ? (
                       <img
                         src={visualAsset.imagePath}
@@ -627,16 +626,16 @@ export default function TalkType() {
                     ) : (
                       <div className="flex aspect-square items-center justify-center">
                         <div className="text-center">
-                          <Sparkles className="mx-auto h-16 w-16 text-purple-600" />
-                          <p className="mt-5 max-w-56 text-sm leading-6 text-stone-700">{visualAsset.shareText}</p>
+                          <IconCompose className="mx-auto h-14 w-14 text-primary" />
+                          <p className="mt-4 max-w-56 text-sm leading-6 text-foreground/80">{visualAsset.shareText}</p>
                         </div>
                       </div>
                     )}
                   </div>
-                  <p className="mt-4 rounded-xl bg-white/70 px-4 py-3 text-sm leading-6 text-stone-700">{visualAsset.shareText}</p>
-                  <div className="mt-5 flex flex-wrap gap-2">
+                  <p className="mt-4 rounded-xl bg-card/85 px-4 py-3 text-sm leading-6 text-foreground/85">{visualAsset.shareText}</p>
+                  <div className="mt-4 flex flex-wrap gap-2">
                     {visualAsset.symbolicObjects.map((item) => (
-                      <span key={item} className="rounded-full bg-white px-3 py-1 text-xs text-stone-600">
+                      <span key={item} className="rounded-full border border-border/80 bg-card px-3 py-1 text-xs text-muted-foreground">
                         {item}
                       </span>
                     ))}
@@ -645,16 +644,16 @@ export default function TalkType() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-blue-100 bg-white/90 p-5 shadow-lg shadow-blue-100/70 backdrop-blur md:p-8">
-              <div className="flex flex-col justify-between gap-4 border-b border-blue-100 pb-6 md:flex-row md:items-start">
+            <div className="warm-card p-5 md:p-8">
+              <div className="flex flex-col justify-between gap-4 border-b border-border pb-6 md:flex-row md:items-start">
                 <div>
-                  <p className="text-sm text-stone-500">沟通代码</p>
-                  <h3 className="mt-2 text-3xl font-semibold">{result.communicationCode}</h3>
-                  <p className="mt-3 max-w-2xl leading-7 text-stone-600">{result.personality.summary}</p>
+                  <p className="text-xs font-medium text-muted-foreground">沟通代码</p>
+                  <h3 className="mt-1.5 text-3xl font-bold tracking-tight text-foreground">{result.communicationCode}</h3>
+                  <p className="mt-3 max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">{result.personality.summary}</p>
                 </div>
-                <div className="min-w-20 rounded-xl bg-gradient-to-br from-blue-600 to-purple-600 px-5 py-4 text-center text-white">
-                  <p className="whitespace-nowrap text-xs text-white/70">成熟度</p>
-                  <p className="mt-1 text-3xl font-semibold">{result.maturityScore}</p>
+                <div className="min-w-22 shrink-0 rounded-xl bg-primary px-5 py-3.5 text-center text-primary-foreground shadow-sm shadow-primary/20">
+                  <p className="whitespace-nowrap text-xs text-primary-foreground/75">成熟度</p>
+                  <p className="mt-1 text-3xl font-bold">{result.maturityScore}</p>
                 </div>
               </div>
 
@@ -669,16 +668,16 @@ export default function TalkType() {
                   return (
                     <div key={dimension.key}>
                       <div className="mb-2 flex items-center justify-between">
-                        <span className="font-medium">
+                        <span className="text-sm font-semibold text-foreground">
                           {dimension.key} {dimension.name}
                         </span>
-                        <span className="text-sm text-stone-500">{score}</span>
+                        <span className="text-sm font-medium text-muted-foreground">{score}</span>
                       </div>
                       <Progress
                         value={score}
-                        className="h-2 bg-blue-100 [&_[data-slot=progress-indicator]]:bg-gradient-to-r [&_[data-slot=progress-indicator]]:from-blue-600 [&_[data-slot=progress-indicator]]:to-purple-600"
+                        className="h-2 bg-secondary [&_[data-slot=progress-indicator]]:bg-primary"
                       />
-                      <p className="mt-2 text-sm leading-6 text-stone-500">
+                      <p className="mt-1.5 text-xs leading-6 text-muted-foreground sm:text-sm">
                         {getTalkTypeDimensionScoreInsight(dimension.key, score)}
                       </p>
                     </div>
@@ -696,22 +695,22 @@ export default function TalkType() {
                 <ResultList title="训练方向" items={result.personality.trainingFocus} />
               </div>
 
-              <div className="mt-8 rounded-2xl border border-purple-100 bg-gradient-to-br from-purple-50 via-white to-blue-50 p-5">
+              <div className="mt-8 rounded-2xl border border-border bg-secondary/45 p-5">
                 <div className="grid gap-5 xl:grid-cols-[1fr_260px] xl:items-center">
                   <div className="min-w-0">
-                    <p className="font-semibold text-gray-900">分享你的 TalkType 身份卡</p>
-                    <p className="mt-2 max-w-xl text-sm leading-6 text-stone-600">
+                    <p className="font-semibold text-foreground">分享你的 TalkType 身份卡</p>
+                    <p className="mt-1.5 max-w-xl text-sm leading-6 text-muted-foreground">
                       保存带二维码的结果卡，朋友扫码就能直接进入测试页。
                     </p>
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <Button className="h-11 bg-gradient-to-r from-blue-600 to-purple-600 px-3 text-white hover:from-blue-700 hover:to-purple-700" onClick={saveShareCardImage}>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <Button className="h-10 rounded-xl bg-primary px-3 text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/92" onClick={saveShareCardImage}>
                       <Download className="h-4 w-4 shrink-0" />
                       <span className="truncate">保存图片</span>
                     </Button>
                     <Button
                       variant="outline"
-                      className="h-11 border-blue-200 bg-white px-3 text-blue-700 hover:bg-blue-50"
+                      className="h-10 rounded-xl border-border bg-card px-3 text-foreground shadow-none hover:bg-secondary"
                       onClick={shareResult}
                       disabled={isDeepReportLoading || isShareCreating}
                     >
@@ -722,9 +721,9 @@ export default function TalkType() {
                 </div>
               </div>
 
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <Button variant="outline" className="border-blue-200 bg-white text-blue-700 hover:bg-blue-50" onClick={restart}>
-                  <RotateCcw className="h-4 w-4" />
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+                <Button variant="outline" className="rounded-xl border-border bg-card text-foreground shadow-none hover:bg-secondary" onClick={restart}>
+                  <RotateCcw className="mr-1.5 h-4 w-4" />
                   重新测试
                 </Button>
               </div>
@@ -737,13 +736,13 @@ export default function TalkType() {
                 key={link.path}
                 type="button"
                 onClick={() => navigate(link.path)}
-                className="flex w-full flex-col justify-between gap-4 rounded-xl border border-blue-100 bg-white p-5 text-left transition hover:border-purple-300 hover:shadow-md sm:flex-row sm:items-center"
+                className="warm-card warm-card-hover flex w-full flex-col justify-between gap-4 p-5 text-left sm:flex-row sm:items-center"
               >
                 <div>
-                  <p className="font-medium">{link.label}</p>
-                  <p className="mt-2 text-sm text-stone-500">把刚测出的沟通人格，用到真实聊天回复里。</p>
+                  <p className="font-semibold text-foreground">{link.label}</p>
+                  <p className="mt-1.5 text-sm text-muted-foreground">把刚测出的沟通人格，用到真实聊天回复里。</p>
                 </div>
-                <ArrowRight className="h-4 w-4 text-purple-600" />
+                <ArrowRight className="h-4 w-4 shrink-0 text-primary" />
               </button>
             ))}
           </section>
@@ -751,14 +750,14 @@ export default function TalkType() {
       )}
 
       <Dialog open={!!sharePreviewImage} onOpenChange={closeSharePreview}>
-        <DialogContent className="max-h-[92vh] max-w-[calc(100%-1rem)] overflow-y-auto p-4 sm:max-w-sm">
+        <DialogContent className="max-h-[92vh] max-w-[calc(100%-1rem)] overflow-y-auto rounded-2xl border-border p-4 sm:max-w-sm">
           <DialogHeader>
             <DialogTitle>保存 TalkType 结果卡</DialogTitle>
             <DialogDescription>长按图片，选择“保存图片”即可存到手机相册。</DialogDescription>
           </DialogHeader>
           {sharePreviewImage && (
             <div className="space-y-3">
-              <div className="overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-sm">
+              <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
                 <img
                   src={sharePreviewImage.url}
                   alt="TalkType 结果卡预览"
@@ -766,7 +765,7 @@ export default function TalkType() {
                   draggable={false}
                 />
               </div>
-              <p className="text-center text-xs leading-5 text-stone-500">
+              <p className="text-center text-xs leading-5 text-muted-foreground">
                 如果浏览器不支持长按保存，可以截图保存这张卡片。
               </p>
             </div>
@@ -775,7 +774,7 @@ export default function TalkType() {
       </Dialog>
 
       <Dialog open={!!shareGuide} onOpenChange={(open) => !open && setShareGuide(null)}>
-        <DialogContent className="max-w-sm">
+        <DialogContent className="max-w-sm rounded-2xl border-border">
           <DialogHeader>
             <DialogTitle>分享这份 TalkType 结果</DialogTitle>
             <DialogDescription>
@@ -784,16 +783,16 @@ export default function TalkType() {
           </DialogHeader>
           {shareGuide && (
             <div className="space-y-4">
-              <div className="rounded-2xl border border-purple-100 bg-gradient-to-br from-purple-50 via-white to-blue-50 p-4">
-                <p className="text-sm font-semibold text-gray-900">{shareGuide.title}</p>
-                <p className="mt-2 line-clamp-4 text-sm leading-6 text-stone-600">{shareGuide.text}</p>
-                <p className="mt-3 break-all rounded-xl bg-white/80 px-3 py-2 text-xs leading-5 text-blue-700">{shareGuide.url}</p>
+              <div className="rounded-xl border border-border bg-secondary/45 p-4">
+                <p className="text-sm font-semibold text-foreground">{shareGuide.title}</p>
+                <p className="mt-2 line-clamp-4 text-sm leading-6 text-muted-foreground">{shareGuide.text}</p>
+                <p className="mt-3 break-all rounded-lg border border-border bg-card px-3 py-2 text-xs leading-5 text-primary">{shareGuide.url}</p>
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <Button variant="outline" className="border-blue-200 bg-white text-blue-700 hover:bg-blue-50" onClick={copyShareLink}>
+                <Button variant="outline" className="rounded-xl border-border bg-card shadow-none" onClick={copyShareLink}>
                   复制链接
                 </Button>
-                <Button className="bg-gradient-to-r from-blue-600 to-purple-600 text-white hover:from-blue-700 hover:to-purple-700" onClick={() => setShareGuide(null)}>
+                <Button className="rounded-xl bg-primary text-primary-foreground hover:bg-primary/92" onClick={() => setShareGuide(null)}>
                   知道了
                 </Button>
               </div>
@@ -1038,21 +1037,21 @@ function drawRoundRect(
 function TalkTypeSeoContent({ seo }: { seo: ReturnType<typeof getTalkTypePageSeo> }) {
   return (
     <section className="mx-auto max-w-6xl px-4 pb-16 md:pb-20">
-      <div className="border-t border-blue-100 pt-10">
+      <div className="border-t border-border pt-10">
         <div className="max-w-3xl">
-          <p className="text-sm font-medium text-blue-600">TalkType 指南</p>
-          <h2 className="mt-3 text-2xl font-semibold text-gray-900 md:text-3xl">先理解自己的沟通人格，再训练高情商表达</h2>
-          <p className="mt-4 leading-7 text-stone-600">{seo.intro}</p>
+          <p className="text-xs font-semibold tracking-wider text-primary">TalkType 指南</p>
+          <h2 className="mt-2 text-2xl font-bold text-foreground md:text-3xl">先理解自己的沟通人格，再训练高情商表达</h2>
+          <p className="mt-3 text-sm leading-7 text-muted-foreground sm:text-base">{seo.intro}</p>
         </div>
 
         <div className="mt-8 grid gap-4 md:grid-cols-2">
           {seo.contentSections?.map((section) => (
-            <article key={section.title} className="rounded-2xl border border-blue-100 bg-white/85 p-5 shadow-sm shadow-blue-100/60">
-              <h3 className="text-lg font-semibold text-gray-900">{section.title}</h3>
-              <p className="mt-3 text-sm leading-7 text-stone-600">{section.body}</p>
+            <article key={section.title} className="warm-card p-5">
+              <h3 className="text-base font-semibold text-foreground sm:text-lg">{section.title}</h3>
+              <p className="mt-2.5 text-sm leading-7 text-muted-foreground">{section.body}</p>
               <div className="mt-4 flex flex-wrap gap-2">
                 {section.keywords.map((keyword) => (
-                  <span key={keyword} className="rounded-full bg-blue-50 px-3 py-1 text-xs text-blue-700">
+                  <span key={keyword} className="rounded-full border border-[#D5DDF7] bg-[#EEF1FB] px-2.5 py-0.5 text-xs font-medium text-[#3444B5]">
                     {keyword}
                   </span>
                 ))}
@@ -1061,13 +1060,13 @@ function TalkTypeSeoContent({ seo }: { seo: ReturnType<typeof getTalkTypePageSeo
           ))}
         </div>
 
-        <div className="mt-8 rounded-2xl border border-purple-100 bg-white/85 p-5 shadow-sm shadow-purple-100/60">
-          <h2 className="text-xl font-semibold text-gray-900">常见问题</h2>
-          <div className="mt-5 grid gap-4 md:grid-cols-2">
+        <div className="warm-card mt-6 p-5 sm:p-6">
+          <h2 className="text-lg font-semibold text-foreground sm:text-xl">常见问题</h2>
+          <div className="mt-5 grid gap-5 md:grid-cols-2">
             {seo.faq.map((item) => (
               <article key={item.question}>
-                <h3 className="font-medium text-gray-900">{item.question}</h3>
-                <p className="mt-2 text-sm leading-7 text-stone-600">{item.answer}</p>
+                <h3 className="font-medium text-foreground">{item.question}</h3>
+                <p className="mt-2 text-sm leading-7 text-muted-foreground">{item.answer}</p>
               </article>
             ))}
           </div>
@@ -1079,31 +1078,31 @@ function TalkTypeSeoContent({ seo }: { seo: ReturnType<typeof getTalkTypePageSeo
 
 function DeepReportLoadingSection() {
   return (
-    <section className="mt-8 rounded-2xl border border-amber-100 bg-gradient-to-br from-amber-50 via-white to-blue-50 p-5 shadow-sm shadow-amber-100/70 md:p-6">
+    <section className="mt-8 rounded-2xl border border-[#F4DFB4] bg-[#FEF6E7]/55 p-5 md:p-6">
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div>
-          <div className="inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1 text-xs font-medium text-amber-700 ring-1 ring-amber-100">
-            <Sparkles className="h-3.5 w-3.5 animate-pulse" />
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#F4DFB4] bg-card px-3 py-1 text-xs font-medium text-[#A56312]">
+            <span className="size-2 animate-pulse rounded-full bg-[#D96B4F]" />
             AI 深度报告
           </div>
-          <h3 className="mt-3 text-2xl font-semibold text-gray-900">AI 正在认真读懂你</h3>
-          <p className="mt-2 text-sm leading-6 text-stone-600">
+          <h3 className="mt-3 text-xl font-semibold text-foreground sm:text-2xl">AI 正在认真读懂你</h3>
+          <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
             正在生成专属深度报告，可能需要几秒钟。先别急，这份报告正在努力变得更像你。
           </p>
         </div>
-        <span className="w-fit rounded-full bg-white/80 px-3 py-1 text-xs text-amber-700 ring-1 ring-amber-100">
+        <span className="w-fit rounded-full border border-[#F4DFB4] bg-card px-3 py-1 text-xs text-[#A56312]">
           生成中
         </span>
       </div>
 
       <div className="mt-5 grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
         {[0, 1].map((item) => (
-          <article key={item} className="rounded-2xl bg-white/85 p-5 ring-1 ring-amber-100">
-            <div className="h-4 w-32 animate-pulse rounded-full bg-amber-100" />
+          <article key={item} className="rounded-2xl border border-border bg-card p-5">
+            <div className="h-4 w-32 animate-pulse rounded-full bg-secondary" />
             <div className="mt-5 space-y-3">
-              <div className="h-3 animate-pulse rounded-full bg-stone-100" />
-              <div className="h-3 w-11/12 animate-pulse rounded-full bg-stone-100" />
-              <div className="h-3 w-4/5 animate-pulse rounded-full bg-stone-100" />
+              <div className="h-3 animate-pulse rounded-full bg-secondary" />
+              <div className="h-3 w-11/12 animate-pulse rounded-full bg-secondary" />
+              <div className="h-3 w-4/5 animate-pulse rounded-full bg-secondary" />
             </div>
           </article>
         ))}
@@ -1114,16 +1113,15 @@ function DeepReportLoadingSection() {
 
 function DeepReportErrorSection({ onRetry }: { onRetry: () => void }) {
   return (
-    <section className="mt-8 rounded-2xl border border-rose-100 bg-gradient-to-br from-rose-50 via-white to-amber-50 p-5 shadow-sm shadow-rose-100/60 md:p-6">
-      <div className="inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1 text-xs font-medium text-rose-700 ring-1 ring-rose-100">
-        <Sparkles className="h-3.5 w-3.5" />
+    <section className="mt-8 rounded-2xl border border-[#F5D5C9] bg-[#FDF2EE]/75 p-5 md:p-6">
+      <div className="inline-flex items-center gap-2 rounded-full border border-[#F5D5C9] bg-card px-3 py-1 text-xs font-medium text-[#C4553A]">
         AI 深度报告
       </div>
-      <h3 className="mt-3 text-2xl font-semibold text-gray-900">情商太高啦，服务器先懵了一下</h3>
-      <p className="mt-2 text-sm leading-7 text-stone-600">
-        这次 AI 深度报告生成失败了，不是你的问题，是服务器刚刚没接住你的高阶沟通信号。可以稍后重新进入结果页再试一次。
+      <h3 className="mt-3 text-xl font-semibold text-foreground sm:text-2xl">情商太高啦，服务器先懵了一下</h3>
+      <p className="mt-2 text-sm leading-7 text-muted-foreground">
+        这次 AI 深度报告生成失败了，不是你的问题，是服务器刚刚没接住你的高阶沟通信号。可以稍后重新试一次。
       </p>
-      <Button className="mt-5 bg-gradient-to-r from-blue-600 to-purple-600 text-white hover:from-blue-700 hover:to-purple-700" onClick={onRetry}>
+      <Button className="mt-5 rounded-xl bg-primary text-primary-foreground hover:bg-primary/92" onClick={onRetry}>
         重新生成
       </Button>
     </section>
@@ -1138,66 +1136,66 @@ function DeepReportSection({ report }: { report: TalkTypeDeepReport }) {
   };
 
   return (
-    <section className="mt-8 rounded-2xl border border-amber-100 bg-gradient-to-br from-amber-50 via-white to-blue-50 p-5 shadow-sm shadow-amber-100/70 md:p-6">
+    <section className="mt-8 rounded-2xl border border-[#F4DFB4] bg-[#FEF6E7]/45 p-5 md:p-6">
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div>
-          <div className="inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1 text-xs font-medium text-amber-700 ring-1 ring-amber-100">
-            <Sparkles className="h-3.5 w-3.5" />
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#F4DFB4] bg-card px-3 py-1 text-xs font-medium text-[#A56312]">
+            <span className="size-1.5 rounded-full bg-[#D96B4F]" />
             AI 深度报告
           </div>
-          <h3 className="mt-3 text-2xl font-semibold text-gray-900">为什么你会这样沟通？</h3>
-          <p className="mt-2 text-sm leading-6 text-stone-600">
+          <h3 className="mt-3 text-xl font-semibold text-foreground sm:text-2xl">为什么你会这样沟通？</h3>
+          <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
             把你的四维分数和人格画像翻译成更生活化的解读，看看哪些沟通习惯正在影响你的关系体验。
           </p>
         </div>
-        <span className="w-fit whitespace-nowrap rounded-full bg-white/80 px-3 py-1 text-xs text-stone-500 ring-1 ring-stone-100">
+        <span className="w-fit whitespace-nowrap rounded-full border border-border bg-card px-3 py-1 text-xs text-muted-foreground">
           解读完成
         </span>
       </div>
 
       <div className="mt-5 grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
-        <article className="rounded-2xl bg-white/85 p-5 ring-1 ring-amber-100">
-          <p className="text-sm font-semibold text-amber-700">AI 读到的隐藏模式</p>
-          <p className="mt-3 text-sm leading-7 text-stone-700">{report.hiddenPattern}</p>
-          <div className="mt-5 rounded-xl bg-amber-50/80 p-4">
-            <p className="text-sm font-semibold text-gray-900">你真正需要的</p>
-            <p className="mt-2 text-sm leading-7 text-stone-700">{report.innerNeed}</p>
+        <article className="rounded-2xl border border-border bg-card p-5">
+          <p className="text-sm font-semibold text-[#A56312]">AI 读到的隐藏模式</p>
+          <p className="mt-3 text-sm leading-7 text-foreground/85">{report.hiddenPattern}</p>
+          <div className="mt-5 rounded-xl bg-[#FEF6E7]/70 p-4">
+            <p className="text-sm font-semibold text-foreground">你真正需要的</p>
+            <p className="mt-1.5 text-sm leading-7 text-foreground/85">{report.innerNeed}</p>
           </div>
         </article>
 
-        <article className="rounded-2xl bg-white/85 p-5 ring-1 ring-blue-100">
-          <p className="text-sm font-semibold text-blue-700">最容易戳中你的三句话</p>
+        <article className="rounded-2xl border border-border bg-card p-5">
+          <p className="text-sm font-semibold text-primary">最容易戳中你的三句话</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {report.triggerPhrases.slice(0, 3).map((phrase) => (
-              <span key={phrase} className="rounded-full bg-blue-50 px-3 py-2 text-sm text-blue-700">
+              <span key={phrase} className="rounded-full border border-[#D5DDF7] bg-[#EEF1FB] px-3 py-1.5 text-xs font-medium text-[#3444B5]">
                 {phrase}
               </span>
             ))}
           </div>
-          <div className="mt-5 rounded-xl bg-blue-50/80 p-4">
-            <p className="text-sm font-semibold text-gray-900">别人可能误解你的地方</p>
-            <p className="mt-2 text-sm leading-7 text-stone-700">{report.misreadByOthers}</p>
+          <div className="mt-5 rounded-xl bg-secondary/60 p-4">
+            <p className="text-sm font-semibold text-foreground">别人可能误解你的地方</p>
+            <p className="mt-1.5 text-sm leading-7 text-foreground/85">{report.misreadByOthers}</p>
           </div>
         </article>
       </div>
 
       <div className="mt-4 grid gap-4 md:grid-cols-3">
         {Object.entries(report.relationshipNotes).map(([key, value]) => (
-          <article key={key} className="rounded-2xl bg-white/80 p-4 ring-1 ring-stone-100">
-            <p className="text-sm font-semibold text-gray-900">{relationshipLabels[key as keyof typeof relationshipLabels]}</p>
-            <p className="mt-2 text-sm leading-7 text-stone-600">{value}</p>
+          <article key={key} className="rounded-2xl border border-border bg-card p-4">
+            <p className="text-sm font-semibold text-foreground">{relationshipLabels[key as keyof typeof relationshipLabels]}</p>
+            <p className="mt-2 text-sm leading-7 text-muted-foreground">{value}</p>
           </article>
         ))}
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_1fr]">
-        <article className="rounded-2xl bg-white/80 p-5 ring-1 ring-purple-100">
-          <p className="text-sm font-semibold text-purple-700">一句专属提醒</p>
-          <p className="mt-3 text-sm leading-7 text-stone-700">{report.growthSuggestion}</p>
+        <article className="rounded-2xl border border-[#F5D5C9] bg-card p-5">
+          <p className="text-sm font-semibold text-[#C4553A]">一句专属提醒</p>
+          <p className="mt-3 text-sm leading-7 text-foreground/85">{report.growthSuggestion}</p>
         </article>
-        <article className="rounded-2xl bg-white/80 p-5 ring-1 ring-green-100">
-          <p className="text-sm font-semibold text-green-700">接下来可以练什么</p>
-          <ul className="mt-3 space-y-2 text-sm leading-6 text-stone-700">
+        <article className="rounded-2xl border border-[#CCE5D6] bg-card p-5">
+          <p className="text-sm font-semibold text-[#2C6E4F]">接下来可以练什么</p>
+          <ul className="mt-3 space-y-2 text-sm leading-6 text-foreground/85">
             {report.practicePrompts.slice(0, 3).map((prompt) => (
               <li key={prompt}>· {prompt}</li>
             ))}
@@ -1218,18 +1216,18 @@ function SnapshotReportCards({ report }: { report: ReturnType<typeof buildTalkTy
   return (
     <section className="mt-6 grid gap-4 md:grid-cols-3">
       {cards.map((card) => (
-        <article key={card.title} className="rounded-2xl border border-blue-100 bg-gradient-to-br from-white to-blue-50/70 p-4 shadow-sm shadow-blue-100/50">
-          <h4 className="text-base font-semibold text-gray-900">{card.title}</h4>
+        <article key={card.title} className="rounded-2xl border border-border bg-secondary/35 p-4">
+          <h4 className="text-sm font-semibold text-foreground sm:text-base">{card.title}</h4>
           {card.tags && (
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-2.5 flex flex-wrap gap-1.5">
               {card.tags.map((tag) => (
-                <span key={tag} className="rounded-full bg-white px-3 py-1 text-xs text-blue-700 ring-1 ring-blue-100">
+                <span key={tag} className="rounded-full border border-[#D5DDF7] bg-[#EEF1FB] px-2.5 py-0.5 text-xs font-medium text-[#3444B5]">
                   {tag}
                 </span>
               ))}
             </div>
           )}
-          <p className="mt-3 text-sm leading-7 text-stone-600">{card.body}</p>
+          <p className="mt-2.5 text-sm leading-7 text-muted-foreground">{card.body}</p>
         </article>
       ))}
     </section>
@@ -1238,9 +1236,9 @@ function SnapshotReportCards({ report }: { report: ReturnType<typeof buildTalkTy
 
 function ResultList({ title, items }: { title: string; items: string[] }) {
   return (
-    <div className="rounded-xl bg-blue-50/70 p-4">
-      <h4 className="font-semibold">{title}</h4>
-      <ul className="mt-3 space-y-2 text-sm leading-6 text-stone-600">
+    <div className="rounded-xl border border-border/80 bg-secondary/40 p-4">
+      <h4 className="text-sm font-semibold text-foreground">{title}</h4>
+      <ul className="mt-3 space-y-2 text-sm leading-6 text-muted-foreground">
         {items.map((item) => (
           <li key={item}>· {item}</li>
         ))}

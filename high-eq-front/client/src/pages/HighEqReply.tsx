@@ -1,34 +1,36 @@
 import SEO from "@/components/SEO";
 import ContactSidebar from "@/components/ContactSidebar";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import {
-  ArrowRight,
-  Brain,
-  CheckCircle2,
-  MessageCircle,
-  Sparkles,
-  Tags,
-  Wand2,
-} from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useLocation } from "wouter";
+import {
+  BrandMark,
+  IconCompose,
+  IconContinueChat,
+  IconStyleBoundary,
+  getStyleTone,
+} from "@/components/icons/BrandIcons";
 
 const scenarios = [
   {
     title: "职场沟通",
-    description: "催进度、拒绝临时加班、解释延期、向领导同步风险时，既说清事实，也保留合作感。",
+    description:
+      "催进度、拒绝临时加班、解释延期、向领导同步风险时，既说清事实，也保留合作感。",
   },
   {
     title: "恋爱聊天",
-    description: "面对冷淡、撒娇、误会和情绪化表达时，先接住对方的感受，再把关系往前推。",
+    description:
+      "面对冷淡、撒娇、误会和情绪化表达时，先接住对方的感受，再把关系往前推。",
   },
   {
     title: "朋友相处",
-    description: "想关心但怕冒犯、想表达不满但不想翻脸时，用更自然的方式把话说出来。",
+    description:
+      "想关心但怕冒犯、想表达不满但不想翻脸时，用更自然的方式把话说出来。",
   },
   {
     title: "家庭边界",
-    description: "回应催促、关心和分歧时，既不硬顶，也不委屈自己，让边界表达更温和。",
+    description:
+      "回应催促、关心和分歧时，既不硬顶，也不委屈自己，让边界表达更温和。",
   },
 ];
 
@@ -58,13 +60,15 @@ const advancedFeatures = [
     title: "风格标签帮你快速判断",
     description:
       "同一段聊天默认给出多条候选，每条都会结合关系、情绪和场景生成贴合的风格标签。你不用先猜语气，扫一眼就能判断哪条更适合当下。",
-    icon: Tags,
+    icon: IconStyleBoundary,
+    iconBox: "bg-[#EEF1FB] text-[#3444B5] border-[#D5DDF7]",
   },
   {
     title: "继续聊保留长上下文",
     description:
       "选中一条回复后可以进入继续聊，把对方后续回应、你实际发送的话和前面聊天内容一起保留下来。后面再生成回复时，AI 会参考完整长上下文，不会只看最后一句。",
-    icon: MessageCircle,
+    icon: IconContinueChat,
+    iconBox: "bg-[#EEF6F1] text-[#2C6E4F] border-[#CCE5D6]",
   },
 ];
 
@@ -149,7 +153,7 @@ export default function HighEqReply() {
   ];
 
   return (
-    <div className="min-h-screen bg-white text-gray-900 dark:bg-gray-950 dark:text-gray-100">
+    <div className="min-h-screen warm-canvas text-foreground">
       <SEO
         title="高情商回复生成器 - 多风格标签和继续聊长上下文"
         description="HighEQ 高情商回复生成器根据聊天内容生成多条带风格标签的 AI 回复，帮你快速判断不同表达差异，并通过继续聊保留长上下文聊天内容。"
@@ -159,20 +163,23 @@ export default function HighEqReply() {
       />
       <ContactSidebar />
 
-      <header className="sticky top-0 z-40 border-b border-blue-100 bg-white/85 backdrop-blur dark:border-gray-800 dark:bg-gray-950/85">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
-          <a href="/" className="flex items-center gap-2" aria-label="HighEQ 首页">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-purple-600 text-white shadow-lg shadow-blue-500/20">
-              <Brain className="h-5 w-5" />
-            </div>
-            <span className="font-bold text-gray-900 dark:text-white">HighEQ</span>
+      <header className="sticky top-0 z-40 border-b border-border/90 bg-card/88 backdrop-blur-md">
+        <div className="container mx-auto flex h-16 items-center justify-between">
+          <a href="/" className="flex items-center gap-2.5" aria-label="HighEQ 首页">
+            <BrandMark className="size-9" />
+            <span className="text-lg font-bold tracking-tight text-foreground">HighEQ</span>
           </a>
           <nav className="flex items-center gap-2">
-            <Button asChild variant="ghost" className="hidden text-gray-600 sm:inline-flex dark:text-gray-300">
+            <Button
+              asChild
+              variant="ghost"
+              size="sm"
+              className="hidden rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground sm:inline-flex"
+            >
               <a href="/talktype">沟通人格测试</a>
             </Button>
             <Button
-              className="bg-gradient-to-r from-blue-600 to-purple-600 text-white hover:from-blue-700 hover:to-purple-700"
+              className="h-9 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/92"
               onClick={() => navigate("/app")}
             >
               免费生成
@@ -182,70 +189,83 @@ export default function HighEqReply() {
       </header>
 
       <main>
-        <section className="relative overflow-hidden bg-gradient-to-br from-blue-50 via-white to-purple-50 py-16 dark:from-gray-900 dark:via-gray-950 dark:to-purple-950/20 md:py-24">
-          <div className="mx-auto grid max-w-6xl gap-10 px-4 md:grid-cols-[1.1fr_0.9fr] md:items-center">
+        <section className="py-14 md:py-20">
+          <div className="container mx-auto grid gap-10 md:grid-cols-[1.05fr_0.95fr] md:items-center">
             <div>
-              <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white/80 px-4 py-2 text-sm font-medium text-blue-700 shadow-sm dark:border-blue-900/50 dark:bg-gray-900/80 dark:text-blue-300">
-                <Sparkles className="h-4 w-4" />
+              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-muted-foreground shadow-xs">
+                <span className="size-2 rounded-full bg-[#D96B4F]" />
                 智能风格标签 · 继续聊保留长上下文
               </div>
-              <h1 className="max-w-3xl text-4xl font-bold leading-tight tracking-normal text-gray-950 dark:text-white md:text-6xl">
+              <h1 className="max-w-3xl text-4xl font-bold leading-tight tracking-tight text-foreground md:text-5xl">
                 高情商回复生成器
               </h1>
-              <p className="mt-6 max-w-2xl text-lg leading-8 text-gray-600 dark:text-gray-300">
+              <p className="mt-5 max-w-2xl text-base leading-8 text-muted-foreground sm:text-lg">
                 遇到不好回的消息，HighEQ 会先生成多条候选回复，并根据当下语境给每条标注贴合的风格标签；你可以快速判断哪种表达更合适，选中后还能继续聊，保留前后长上下文聊天内容。
               </p>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <div className="mt-7 flex flex-col gap-3 sm:flex-row">
                 <Button
                   size="lg"
-                  className="h-12 bg-gradient-to-r from-blue-600 to-purple-600 px-7 text-white hover:from-blue-700 hover:to-purple-700"
+                  className="h-12 rounded-xl bg-primary px-7 text-base font-medium text-primary-foreground shadow-md shadow-primary/20 hover:bg-primary/92"
                   onClick={() => navigate("/app")}
                 >
-                  <Wand2 className="h-5 w-5" />
+                  <IconCompose className="mr-2 size-5" />
                   立即免费生成
                 </Button>
                 <Button
                   asChild
                   size="lg"
                   variant="outline"
-                  className="h-12 border-purple-200 bg-white/80 px-7 text-purple-700 hover:bg-purple-50 dark:border-purple-900 dark:bg-gray-900/80 dark:text-purple-300"
+                  className="h-12 rounded-xl border-border bg-card px-6 text-base shadow-none hover:bg-secondary"
                 >
                   <a href="/talktype">先测沟通人格</a>
                 </Button>
               </div>
             </div>
 
-            <Card className="overflow-hidden border-blue-100 bg-white/90 p-5 shadow-xl shadow-blue-100/70 dark:border-gray-800 dark:bg-gray-900/90 dark:shadow-none">
-              <div className="rounded-2xl bg-gray-50 p-4 dark:bg-gray-950">
-                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">对方发来</p>
-                <p className="mt-2 rounded-2xl bg-white p-4 leading-7 text-gray-700 shadow-sm dark:bg-gray-900 dark:text-gray-200">
+            <div className="warm-card p-5">
+              <div className="rounded-xl bg-background/70 p-4">
+                <p className="text-xs font-medium text-muted-foreground">对方发来</p>
+                <p className="mt-2 rounded-xl border border-border bg-card p-3.5 text-sm leading-6 text-foreground">
                   “你是不是最近都不太想理我？”
                 </p>
-                <p className="mt-5 text-sm font-medium text-blue-600 dark:text-blue-300">HighEQ 候选回复 · 风格标签可选</p>
-                <div className="mt-3 space-y-3">
-                  {heroCandidates.map((item, index) => (
-                    <div key={item.label} className="rounded-2xl border border-blue-100 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
-                      <div className="mb-2 flex items-center gap-2 text-xs font-medium text-blue-600 dark:text-blue-300">
-                        <CheckCircle2 className="h-4 w-4" />
-                        候选 {index + 1} · #{item.label}
+                <p className="mt-4 text-xs font-semibold text-primary">
+                  HighEQ 候选回复 · 风格标签可选
+                </p>
+                <div className="mt-2.5 space-y-2.5">
+                  {heroCandidates.map((item, index) => {
+                    const tone = getStyleTone(item.label);
+                    const StyleIcon = tone.icon;
+                    return (
+                      <div
+                        key={item.label}
+                        className="rounded-xl border border-border bg-card p-3.5"
+                      >
+                        <div className="mb-1.5 flex items-center gap-2">
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${tone.badgeClass}`}
+                          >
+                            <StyleIcon className="size-3" />
+                            候选 {index + 1} · {item.label}
+                          </span>
+                        </div>
+                        <p className="text-sm leading-6 text-foreground/90">{item.reply}</p>
                       </div>
-                      <p className="text-sm leading-7 text-gray-700 dark:text-gray-200">
-                        {item.reply}
-                      </p>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
-            </Card>
+            </div>
           </div>
         </section>
 
-        <section className="py-16 dark:bg-gray-950 md:py-20">
-          <div className="mx-auto max-w-6xl px-4">
-            <div className="max-w-5xl">
-              <p className="text-sm font-semibold text-blue-600 dark:text-blue-300">核心链路</p>
-              <h2 className="mt-3 text-3xl font-bold text-gray-950 dark:text-white">先看懂差异，再带着上下文继续聊</h2>
-              <p className="mt-4 max-w-none leading-7 text-gray-600 dark:text-gray-300 xl:whitespace-nowrap">
+        <section className="border-y border-border/80 bg-card/65 py-16 md:py-20">
+          <div className="container mx-auto">
+            <div className="max-w-3xl">
+              <p className="text-xs font-semibold tracking-wider text-primary">核心链路</p>
+              <h2 className="mt-2 text-2xl font-bold text-foreground sm:text-3xl">
+                先看懂差异，再带着上下文继续聊
+              </h2>
+              <p className="mt-3 text-sm leading-7 text-muted-foreground sm:text-base">
                 HighEQ 的重点不是只给一句“万能回复”，而是帮你看懂每条回复的表达差异，并把这次选择接入后续对话。
               </p>
             </div>
@@ -253,92 +273,109 @@ export default function HighEqReply() {
               {advancedFeatures.map((feature) => {
                 const Icon = feature.icon;
                 return (
-                  <Card key={feature.title} className="border-blue-100 p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-gray-800 dark:bg-gray-900">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-purple-600 text-white">
-                      <Icon className="h-5 w-5" />
+                  <div key={feature.title} className="warm-card p-6">
+                    <div
+                      className={`flex size-11 items-center justify-center rounded-xl border ${feature.iconBox}`}
+                    >
+                      <Icon className="size-5" />
                     </div>
-                    <h3 className="mt-5 text-xl font-semibold text-gray-950 dark:text-white">{feature.title}</h3>
-                    <p className="mt-3 text-sm leading-7 text-gray-600 dark:text-gray-300">{feature.description}</p>
-                  </Card>
+                    <h3 className="mt-4 text-lg font-semibold text-foreground">
+                      {feature.title}
+                    </h3>
+                    <p className="mt-2.5 text-sm leading-7 text-muted-foreground">
+                      {feature.description}
+                    </p>
+                  </div>
                 );
               })}
             </div>
           </div>
         </section>
 
-        <section className="py-16 dark:bg-gray-950 md:py-20">
-          <div className="mx-auto max-w-6xl px-4">
+        <section className="py-16 md:py-20">
+          <div className="container mx-auto">
             <div className="max-w-3xl">
-              <p className="text-sm font-semibold text-blue-600 dark:text-blue-300">适用场景</p>
-              <h2 className="mt-3 text-3xl font-bold text-gray-950 dark:text-white">把难回的话，变成有分寸的表达</h2>
-              <p className="mt-4 leading-7 text-gray-600 dark:text-gray-300">
+              <p className="text-xs font-semibold tracking-wider text-primary">适用场景</p>
+              <h2 className="mt-2 text-2xl font-bold text-foreground sm:text-3xl">
+                把难回的话，变成有分寸的表达
+              </h2>
+              <p className="mt-3 text-sm leading-7 text-muted-foreground sm:text-base">
                 高情商不是讨好，也不是把话说得很圆滑，而是在不同关系里把情绪、事实和边界都表达清楚。
               </p>
             </div>
             <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
               {scenarios.map((scenario) => (
-                <Card key={scenario.title} className="border-gray-200 p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-gray-800 dark:bg-gray-900">
-                  <h3 className="text-lg font-semibold text-gray-950 dark:text-white">{scenario.title}</h3>
-                  <p className="mt-3 text-sm leading-7 text-gray-600 dark:text-gray-300">{scenario.description}</p>
-                </Card>
+                <div key={scenario.title} className="warm-card p-5">
+                  <h3 className="text-base font-semibold text-foreground">{scenario.title}</h3>
+                  <p className="mt-2.5 text-sm leading-6 text-muted-foreground">
+                    {scenario.description}
+                  </p>
+                </div>
               ))}
             </div>
           </div>
         </section>
 
-        <section className="bg-gray-50 py-16 dark:bg-gray-900/40 md:py-20">
-          <div className="mx-auto max-w-6xl px-4">
-            <div className="grid gap-10 md:grid-cols-[0.9fr_1.1fr] md:items-start">
-              <div>
-                <p className="text-sm font-semibold text-purple-600 dark:text-purple-300">回复示例</p>
-                <h2 className="mt-3 text-3xl font-bold text-gray-950 dark:text-white">同一句话，可以有更好的说法</h2>
-                <p className="mt-4 leading-7 text-gray-600 dark:text-gray-300">
-                  HighEQ 会给出多条带风格标签的候选，而不是只给一个模板答案。你可以按关系亲疏、语气轻重和当下目的选择最适合的一条，再进入继续聊保留长上下文。
-                </p>
-              </div>
-              <div className="space-y-4">
-                {replyExamples.map((example) => (
-                  <Card key={example.scene} className="border-gray-200 p-5 dark:border-gray-800 dark:bg-gray-950">
-                    <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-blue-600 dark:text-blue-300">
-                      <MessageCircle className="h-4 w-4" />
-                      {example.scene}
-                    </div>
-                    <p className="text-sm leading-7 text-gray-500 dark:text-gray-400">原消息：{example.input}</p>
-                    <p className="mt-3 rounded-2xl bg-blue-50 p-4 text-sm leading-7 text-gray-700 dark:bg-blue-950/30 dark:text-gray-200">
-                      {example.reply}
-                    </p>
-                  </Card>
-                ))}
-              </div>
+        <section className="border-y border-border/80 bg-card/65 py-16 md:py-20">
+          <div className="container mx-auto grid gap-10 md:grid-cols-[0.9fr_1.1fr] md:items-start">
+            <div>
+              <p className="text-xs font-semibold tracking-wider text-[#C4553A]">回复示例</p>
+              <h2 className="mt-2 text-2xl font-bold text-foreground sm:text-3xl">
+                同一句话，可以有更好的说法
+              </h2>
+              <p className="mt-3 text-sm leading-7 text-muted-foreground sm:text-base">
+                HighEQ 会给出多条带风格标签的候选，而不是只给一个模板答案。你可以按关系亲疏、语气轻重和当下目的选择最适合的一条，再进入继续聊保留长上下文。
+              </p>
+            </div>
+            <div className="space-y-4">
+              {replyExamples.map((example) => (
+                <div key={example.scene} className="warm-card p-5">
+                  <div className="mb-2.5 inline-flex items-center gap-1.5 rounded-full border border-[#D5DDF7] bg-[#EEF1FB] px-2.5 py-0.5 text-xs font-medium text-[#3444B5]">
+                    {example.scene}
+                  </div>
+                  <p className="text-xs leading-6 text-muted-foreground sm:text-sm">
+                    原消息：{example.input}
+                  </p>
+                  <p className="mt-3 rounded-xl bg-secondary/60 p-3.5 text-sm leading-7 text-foreground">
+                    {example.reply}
+                  </p>
+                </div>
+              ))}
             </div>
           </div>
         </section>
 
-        <section className="py-16 dark:bg-gray-950 md:py-20">
-          <div className="mx-auto max-w-6xl px-4">
+        <section className="py-16 md:py-20">
+          <div className="container mx-auto">
             <div className="max-w-3xl">
-              <p className="text-sm font-semibold text-blue-600 dark:text-blue-300">常见问题</p>
-              <h2 className="mt-3 text-3xl font-bold text-gray-950 dark:text-white">关于 AI 高情商回复生成</h2>
+              <p className="text-xs font-semibold tracking-wider text-primary">常见问题</p>
+              <h2 className="mt-2 text-2xl font-bold text-foreground sm:text-3xl">
+                关于 AI 高情商回复生成
+              </h2>
             </div>
             <div className="mt-8 grid gap-4 md:grid-cols-2">
               {faq.map((item) => (
-                <article key={item.question} className="rounded-2xl border border-gray-200 p-5 dark:border-gray-800 dark:bg-gray-900">
-                  <h3 className="font-semibold text-gray-950 dark:text-white">{item.question}</h3>
-                  <p className="mt-3 text-sm leading-7 text-gray-600 dark:text-gray-300">{item.answer}</p>
+                <article key={item.question} className="warm-card p-5">
+                  <h3 className="text-base font-semibold text-foreground">{item.question}</h3>
+                  <p className="mt-2.5 text-sm leading-7 text-muted-foreground">
+                    {item.answer}
+                  </p>
                 </article>
               ))}
             </div>
-            <div className="mt-10 rounded-3xl bg-gradient-to-r from-blue-600 to-purple-600 p-8 text-center text-white">
-              <h2 className="text-2xl font-bold md:text-3xl">把你正在纠结的那句话，交给 HighEQ 试试</h2>
+            <div className="mt-10 rounded-3xl bg-[#27317A] p-8 text-center text-white sm:p-10">
+              <h2 className="text-2xl font-bold md:text-3xl">
+                把你正在纠结的那句话，交给 HighEQ 试试
+              </h2>
               <p className="mx-auto mt-3 max-w-2xl text-sm leading-7 text-white/80">
                 支持文字输入和聊天截图识别；风格标签会跟着语境变化，继续聊会保留长上下文，适合临场回复、关系修复、职场沟通和聊天复盘。
               </p>
               <Button
                 size="lg"
-                className="mt-6 bg-white text-purple-700 hover:bg-gray-100"
+                className="mt-6 h-11 rounded-xl bg-white px-7 text-[#27317A] hover:bg-[#FAF8F5]"
                 onClick={() => navigate("/app")}
               >
-                免费开始使用 <ArrowRight className="h-4 w-4" />
+                免费开始使用 <ArrowRight className="ml-1.5 size-4" />
               </Button>
             </div>
           </div>

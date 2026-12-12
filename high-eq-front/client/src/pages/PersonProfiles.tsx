@@ -1,14 +1,20 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Link, useLocation } from "wouter";
 import { profileAPI } from "@/lib/api";
 import { PersonProfile } from "@/types";
-import { AppNav } from "@/components/AppNav";
+import { PageShell } from "@/components/PageShell";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "sonner";
-import { Plus, User, Heart, Trash2, MessageCircle, Pencil, Eye } from "lucide-react";
+import { Plus, Heart, Trash2, Pencil, Eye, MoreHorizontal, Search } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,11 +25,18 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  IconCompose,
+  IllustrationEmptyProfiles,
+  getRelationshipPalette,
+} from "@/components/icons/BrandIcons";
 
 export default function PersonProfiles() {
   const [profiles, setProfiles] = useState<PersonProfile[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [keyword, setKeyword] = useState("");
+  const [relFilter, setRelFilter] = useState<string>("全部");
   const [, setLocation] = useLocation();
 
   useEffect(() => {
@@ -34,7 +47,7 @@ export default function PersonProfiles() {
     try {
       const response = await profileAPI.getProfiles();
       setProfiles(response.data || []);
-    } catch (error) {
+    } catch {
       toast.error("加载人物档案失败");
     } finally {
       setIsLoading(false);
@@ -47,153 +60,264 @@ export default function PersonProfiles() {
       await profileAPI.deleteProfile(deleteId);
       setProfiles((prev) => prev.filter((p) => p.id !== deleteId));
       toast.success("删除成功");
-    } catch (error) {
+    } catch {
       toast.error("删除失败");
     } finally {
       setDeleteId(null);
     }
   };
 
+  const relationships = useMemo(() => {
+    const set = new Set<string>();
+    profiles.forEach((p) => {
+      if (p.relationship) set.add(p.relationship);
+    });
+    return ["全部", ...Array.from(set)];
+  }, [profiles]);
+
+  const filteredProfiles = useMemo(() => {
+    const kw = keyword.trim().toLowerCase();
+    return profiles.filter((p) => {
+      if (relFilter !== "全部" && p.relationship !== relFilter) return false;
+      if (!kw) return true;
+      return (
+        p.name.toLowerCase().includes(kw) ||
+        (p.relationship || "").toLowerCase().includes(kw) ||
+        (p.occupation || "").toLowerCase().includes(kw) ||
+        (p.personality || "").toLowerCase().includes(kw)
+      );
+    });
+  }, [profiles, keyword, relFilter]);
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 relative overflow-hidden">
-      {/* 背景装饰 */}
-      <div className="absolute top-20 left-10 w-72 h-72 bg-blue-400/20 rounded-full blur-3xl animate-pulse" />
-      <div className="absolute bottom-20 right-10 w-96 h-96 bg-purple-400/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }} />
+    <PageShell activePage="profiles">
+      <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">人物档案</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            为常联系的人保存性格与关系背景，生成更贴近你们真实分寸的回复
+          </p>
+        </div>
+        <Link href="/profiles/new">
+          <Button className="h-10 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/92">
+            <Plus className="mr-1.5 size-4" />
+            新建人物档案
+          </Button>
+        </Link>
+      </div>
 
-      <AppNav activePage="profiles" showLogout />
-
-      <div className="container mx-auto px-4 py-4 sm:py-8 max-w-6xl relative z-10">
-        <div className="flex justify-between items-center mb-4 sm:mb-6">
-          <div>
-            <h1 className="text-3xl font-bold">人物档案</h1>
-            <p className="text-muted-foreground mt-1">
-              管理您常联系的人，获得更精准的回复建议
-            </p>
+      {/* 搜索与关系筛选 */}
+      {profiles.length > 0 && (
+        <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative max-w-xs flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              placeholder="搜索姓名、职业或性格特点…"
+              className="h-9 rounded-xl border-border bg-card pl-9 text-sm shadow-none"
+            />
           </div>
+          {relationships.length > 2 && (
+            <div className="flex flex-wrap gap-1.5">
+              {relationships.map((rel) => (
+                <button
+                  key={rel}
+                  type="button"
+                  onClick={() => setRelFilter(rel)}
+                  className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                    relFilter === rel
+                      ? "border-[#D5DDF7] bg-[#EEF1FB] text-[#3444B5]"
+                      : "border-border bg-card text-muted-foreground hover:bg-secondary"
+                  }`}
+                >
+                  {rel}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {isLoading ? (
+        <div className="flex justify-center py-16">
+          <Spinner />
+        </div>
+      ) : profiles.length === 0 ? (
+        <div className="warm-card flex flex-col items-center px-6 py-14 text-center">
+          <IllustrationEmptyProfiles className="mb-4 size-20" />
+          <p className="text-base font-medium text-foreground">还没有人物档案</p>
+          <p className="mt-1.5 max-w-sm text-sm text-muted-foreground">
+            为伴侣、领导、重要客户或好朋友建一张关系名片，每次回消息 AI 都能拿捏得更准。
+          </p>
           <Link href="/profiles/new">
-            <Button>
-              <Plus className="size-4 mr-2" />
-              新建档案
+            <Button className="mt-5 rounded-xl bg-primary px-5 text-primary-foreground">
+              <Plus className="mr-1.5 size-4" />
+              创建第一个档案
             </Button>
           </Link>
         </div>
-
-        {isLoading ? (
-          <div className="flex justify-center py-12">
-            <Spinner />
-          </div>
-        ) : profiles.length === 0 ? (
-          <Card>
-            <CardContent className="py-12 text-center">
-              <User className="size-12 mx-auto mb-4 opacity-50" />
-              <p className="text-muted-foreground">暂无人物档案</p>
-              <p className="text-sm text-muted-foreground mt-1">
-                创建人物档案，预设对方的属性，让 AI 生成更贴合实际的回复
-              </p>
-              <Link href="/profiles/new">
-                <Button className="mt-4">创建第一个档案</Button>
-              </Link>
-            </CardContent>
-          </Card>
-        ) : (
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {profiles.map((profile) => (
-              <Card
+      ) : filteredProfiles.length === 0 ? (
+        <div className="warm-card py-12 text-center text-sm text-muted-foreground">
+          没有匹配的人物档案，试试切换筛选条件。
+        </div>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {filteredProfiles.map((profile) => {
+            const palette = getRelationshipPalette(profile.relationship);
+            return (
+              <article
                 key={profile.id}
-                className="hover:shadow-md transition-shadow cursor-pointer"
                 onClick={() => setLocation(`/profiles/${profile.id}`)}
+                className="warm-card warm-card-hover flex cursor-pointer flex-col justify-between p-5"
               >
-                <CardContent>
-                  <div className="flex items-start gap-3">
-                    <div className="size-12 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                      {profile.avatarUrl ? (
-                        <img
-                          src={profile.avatarUrl}
-                          alt={profile.name}
-                          className="size-12 rounded-full object-cover"
-                        />
-                      ) : (
-                        <User className="size-6 text-primary" />
-                      )}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-medium truncate">{profile.name}</h3>
-                        {profile.isFavorite && (
-                          <Heart className="size-4 text-red-500 fill-red-500 shrink-0" />
+                <div>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div
+                        className={`flex size-12 shrink-0 items-center justify-center rounded-full border text-base font-semibold ${palette.avatarBg} ${palette.avatarText}`}
+                      >
+                        {profile.avatarUrl ? (
+                          <img
+                            src={profile.avatarUrl}
+                            alt={profile.name}
+                            className="size-12 rounded-full object-cover"
+                          />
+                        ) : (
+                          profile.name.slice(0, 1)
                         )}
                       </div>
-                      <div className="flex flex-wrap gap-1 mt-1">
-                        {profile.relationship && (
-                          <Badge variant="outline" className="text-xs">
-                            {profile.relationship}
-                          </Badge>
-                        )}
-                        {profile.occupation && (
-                          <Badge variant="secondary" className="text-xs">
-                            {profile.occupation}
-                          </Badge>
-                        )}
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <h2 className="truncate text-base font-semibold text-foreground">
+                            {profile.name}
+                          </h2>
+                          {profile.isFavorite && (
+                            <Heart className="size-3.5 shrink-0 fill-[#D96B4F] text-[#D96B4F]" />
+                          )}
+                        </div>
+                        <div className="mt-1 flex flex-wrap gap-1.5">
+                          {profile.relationship && (
+                            <span
+                              className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${palette.badgeClass}`}
+                            >
+                              {profile.relationship}
+                            </span>
+                          )}
+                          {profile.occupation && (
+                            <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] text-muted-foreground">
+                              {profile.occupation}
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
+
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          onClick={(e) => e.stopPropagation()}
+                          className="size-8 rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground"
+                          aria-label="更多操作"
+                        >
+                          <MoreHorizontal className="size-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent
+                        align="end"
+                        className="w-36 rounded-xl border-border p-1"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <DropdownMenuItem
+                          onClick={() => setLocation(`/profiles/${profile.id}`)}
+                          className="rounded-lg text-xs"
+                        >
+                          <Eye className="size-3.5" />
+                          <span>查看详情</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => setLocation(`/profiles/${profile.id}/edit`)}
+                          className="rounded-lg text-xs"
+                        >
+                          <Pencil className="size-3.5" />
+                          <span>编辑档案</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          onClick={() => setDeleteId(profile.id)}
+                          className="rounded-lg text-xs text-destructive focus:text-destructive"
+                        >
+                          <Trash2 className="size-3.5" />
+                          <span>删除档案</span>
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
 
-                  {profile.personality && (
-                    <p className="text-sm text-muted-foreground mt-3 line-clamp-2">
+                  {profile.personality ? (
+                    <p className="mt-3.5 line-clamp-2 text-xs leading-5 text-muted-foreground">
                       {profile.personality}
                     </p>
+                  ) : (
+                    <p className="mt-3.5 text-xs text-muted-foreground/70">
+                      暂未填写性格描述，可点击编辑补充细节
+                    </p>
                   )}
+                </div>
 
-                  <div className="flex gap-2 mt-4">
-                    <Link href={`/profiles/${profile.id}/chat`} className="flex-1" onClick={(e) => e.stopPropagation()}>
-                      <Button variant="default" size="sm" className="w-full">
-                        <MessageCircle className="size-4 mr-1" />
-                        开始聊天
-                      </Button>
-                    </Link>
-                    <Link href={`/profiles/${profile.id}`} onClick={(e) => e.stopPropagation()}>
-                      <Button variant="outline" size="sm">
-                        <Eye className="size-4" />
-                      </Button>
-                    </Link>
-                    <Link href={`/profiles/${profile.id}/edit`} onClick={(e) => e.stopPropagation()}>
-                      <Button variant="outline" size="sm">
-                        <Pencil className="size-4" />
-                      </Button>
-                    </Link>
+                <div className="mt-4 flex items-center gap-2 border-t border-border/80 pt-3.5">
+                  <Link
+                    href={`/profiles/${profile.id}/chat`}
+                    className="flex-1"
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     <Button
-                      variant="ghost"
                       size="sm"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setDeleteId(profile.id);
-                      }}
+                      className="h-9 w-full rounded-lg bg-[#EEF1FB] text-xs font-semibold text-[#3444B5] shadow-none hover:bg-[#E1E7FA]"
                     >
-                      <Trash2 className="size-4 text-destructive" />
+                      <IconCompose className="mr-1.5 size-3.5" />
+                      给 TA 回消息
                     </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        )}
-      </div>
+                  </Link>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setLocation(`/profiles/${profile.id}`);
+                    }}
+                    className="h-9 rounded-lg border-border bg-card px-3 text-xs shadow-none hover:bg-secondary"
+                  >
+                    详情
+                  </Button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
 
-      {/* 删除确认对话框 */}
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent className="rounded-2xl border-border">
           <AlertDialogHeader>
-            <AlertDialogTitle>确认删除</AlertDialogTitle>
+            <AlertDialogTitle>确认删除人物档案</AlertDialogTitle>
             <AlertDialogDescription>
-              确定要删除这个人物档案吗？此操作无法撤销。
+              确定要删除这个人物档案吗？删除后无法恢复。
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>取消</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete}>删除</AlertDialogAction>
+            <AlertDialogCancel className="rounded-xl">取消</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDelete}
+              className="rounded-xl bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              确认删除
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </PageShell>
   );
 }

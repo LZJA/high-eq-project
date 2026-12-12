@@ -3,9 +3,10 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
 import { Link } from "wouter";
+import { BrandMark } from "@/components/icons/BrandIcons";
+import { Spinner } from "@/components/ui/spinner";
 
 export default function Register() {
   const { register } = useAuth();
@@ -21,19 +22,18 @@ export default function Register() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // 基本验证
     if (!formData.username || !formData.password) {
       toast.error("请填写所有必填字段");
       return;
     }
 
     if (formData.username.length < 3) {
-      toast.error("用户名至少需要3个字符");
+      toast.error("用户名至少需要 3 个字符");
       return;
     }
 
     if (formData.password.length < 6) {
-      toast.error("密码至少需要6个字符");
+      toast.error("密码至少需要 6 个字符");
       return;
     }
 
@@ -60,33 +60,37 @@ export default function Register() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 dark:from-gray-900 dark:via-purple-900/10 dark:to-pink-900/10 p-4 relative overflow-hidden">
-      {/* 背景装饰 */}
-      <div className="absolute top-20 left-10 w-96 h-96 bg-blue-300/20 rounded-full blur-3xl animate-pulse"></div>
-      <div className="absolute bottom-20 right-10 w-96 h-96 bg-purple-300/20 rounded-full blur-3xl animate-pulse" style={{animationDelay: '1s'}}></div>
-
-      <Card className="w-full max-w-md shadow-2xl border-0 relative z-10 opacity-0 animate-fade-in-up">
-        <CardHeader className="space-y-1 text-center">
-          <CardTitle className="text-[28px] font-bold bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">
-            HighEQ
-          </CardTitle>
-          <CardDescription className="text-base">
-            高情商回复生成助手
-          </CardDescription>
-          <p className="text-sm text-muted-foreground mt-2">
-            创建您的账户
+    <div className="min-h-screen warm-canvas flex flex-col items-center justify-center p-4 py-8">
+      <div className="w-full max-w-md animate-fade-in-up">
+        <div className="mb-6 flex flex-col items-center text-center">
+          <Link href="/" className="mb-3 inline-flex items-center gap-2.5">
+            <BrandMark className="size-10" />
+            <span className="text-2xl font-bold tracking-tight text-foreground">
+              HighEQ
+            </span>
+          </Link>
+          <p className="text-sm text-muted-foreground">
+            注册后可保存继续聊会话、人物档案与收藏记录
           </p>
-        </CardHeader>
-        <CardContent>
+        </div>
+
+        <section className="warm-card p-6 sm:p-8">
+          <div className="mb-5">
+            <h1 className="text-xl font-semibold text-foreground">创建账户</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              只需几步，开启专属高情商沟通工作台
+            </p>
+          </div>
+
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <Label htmlFor="username">
-                用户名 <span className="text-destructive">*</span>
+                用户名 <span className="text-[#D96B4F]">*</span>
               </Label>
               <Input
                 id="username"
                 type="text"
-                placeholder="请输入用户名（至少3个字符）"
+                placeholder="至少 3 个字符"
                 value={formData.username}
                 onChange={(e) =>
                   setFormData({ ...formData, username: e.target.value })
@@ -95,92 +99,113 @@ export default function Register() {
                 autoComplete="username"
                 required
                 minLength={3}
-                className="transition-all duration-300 focus:scale-[1.02]"
+                className="h-10 rounded-xl border-input bg-card shadow-none"
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">
-                密码 <span className="text-destructive">*</span>
-              </Label>
-              <Input
-                id="password"
-                type="password"
-                placeholder="请输入密码（至少6个字符）"
-                value={formData.password}
-                onChange={(e) =>
-                  setFormData({ ...formData, password: e.target.value })
-                }
-                disabled={isLoading}
-                autoComplete="new-password"
-                required
-                minLength={6}
-                className="transition-all duration-300 focus:scale-[1.02]"
-              />
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="password">
+                  密码 <span className="text-[#D96B4F]">*</span>
+                </Label>
+                <Input
+                  id="password"
+                  type="password"
+                  placeholder="至少 6 个字符"
+                  value={formData.password}
+                  onChange={(e) =>
+                    setFormData({ ...formData, password: e.target.value })
+                  }
+                  disabled={isLoading}
+                  autoComplete="new-password"
+                  required
+                  minLength={6}
+                  className="h-10 rounded-xl border-input bg-card shadow-none"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="confirmPassword">
+                  确认密码 <span className="text-[#D96B4F]">*</span>
+                </Label>
+                <Input
+                  id="confirmPassword"
+                  type="password"
+                  placeholder="再次输入密码"
+                  value={formData.confirmPassword}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      confirmPassword: e.target.value,
+                    })
+                  }
+                  disabled={isLoading}
+                  autoComplete="new-password"
+                  required
+                  className="h-10 rounded-xl border-input bg-card shadow-none"
+                />
+              </div>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="confirmPassword">
-                确认密码 <span className="text-destructive">*</span>
-              </Label>
-              <Input
-                id="confirmPassword"
-                type="password"
-                placeholder="请再次输入密码"
-                value={formData.confirmPassword}
-                onChange={(e) =>
-                  setFormData({ ...formData, confirmPassword: e.target.value })
-                }
-                disabled={isLoading}
-                autoComplete="new-password"
-                required
-                className="transition-all duration-300 focus:scale-[1.02]"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="email">邮箱</Label>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="email">邮箱（可选，用于接收兑换码）</Label>
               <Input
                 id="email"
                 type="email"
-                placeholder="请输入邮箱（可选）"
+                placeholder="name@example.com"
                 value={formData.email}
                 onChange={(e) =>
                   setFormData({ ...formData, email: e.target.value })
                 }
                 disabled={isLoading}
                 autoComplete="email"
-                className="transition-all duration-300 focus:scale-[1.02]"
+                className="h-10 rounded-xl border-input bg-card shadow-none"
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="phone">手机号</Label>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="phone">手机号（可选）</Label>
               <Input
                 id="phone"
                 type="tel"
-                placeholder="请输入手机号（可选）"
+                placeholder="请输入手机号"
                 value={formData.phone}
                 onChange={(e) =>
                   setFormData({ ...formData, phone: e.target.value })
                 }
                 disabled={isLoading}
                 autoComplete="tel"
-                className="transition-all duration-300 focus:scale-[1.02]"
+                className="h-10 rounded-xl border-input bg-card shadow-none"
               />
             </div>
+
             <Button
               type="submit"
-              className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 transition-all duration-300 hover:scale-105"
+              className="mt-2 h-11 w-full rounded-xl bg-primary text-sm font-medium text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/92"
               disabled={isLoading}
             >
-              {isLoading ? "注册中..." : "注册"}
+              {isLoading ? (
+                <>
+                  <Spinner className="mr-2" />
+                  注册中...
+                </>
+              ) : (
+                "立即注册"
+              )}
             </Button>
           </form>
-          <div className="mt-4 text-center text-sm text-muted-foreground">
+
+          <div className="mt-5 border-t border-border/80 pt-4 text-center text-xs text-muted-foreground">
             已有账户？{" "}
-            <Link href="/login" className="text-blue-600 hover:text-purple-600 hover:underline font-medium transition-colors duration-300">
-              立即登录
+            <Link
+              href="/login"
+              className="font-semibold text-primary hover:underline underline-offset-4"
+            >
+              直接登录
             </Link>
           </div>
-        </CardContent>
-      </Card>
+        </section>
+      </div>
     </div>
   );
 }

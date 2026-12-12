@@ -1,6 +1,5 @@
 import { useQuota } from '@/hooks/useQuota';
 import { Progress } from '@/components/ui/progress';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Zap, Crown } from 'lucide-react';
 import { analytics } from '@/lib/analytics';
@@ -12,7 +11,7 @@ import { useState } from 'react';
 type UpgradeTier = 'lite' | 'pro';
 
 /**
- * 配额指示器组件
+ * 配额指示器组件（温润克制风格）
  */
 export function QuotaIndicator({
   overrideRemainingQuota,
@@ -42,9 +41,9 @@ export function QuotaIndicator({
 
   if (isLoading) {
     return (
-      <div className="flex items-center gap-2 text-muted-foreground">
-        <Zap className="size-4 animate-pulse" />
-        <span className="text-sm">加载中...</span>
+      <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs text-muted-foreground">
+        <Zap className="size-3.5 animate-pulse" />
+        <span>点数加载中...</span>
       </div>
     );
   }
@@ -55,16 +54,13 @@ export function QuotaIndicator({
 
   if (isUnlimited) {
     return (
-      <div className="flex items-center gap-2">
-        <Badge
-          variant="default"
-          className="bg-gradient-to-r from-amber-500 to-orange-500 text-white border-0"
-        >
-          <Crown className="size-3 mr-1" />
+      <div className="inline-flex flex-wrap items-center gap-2">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F4DFB4] bg-[#FEF6E7] px-2.5 py-1 text-xs font-semibold text-[#A56312]">
+          <Crown className="size-3.5" />
           PRO 会员
-        </Badge>
+        </span>
         {subscriptionRemainingText && (
-          <span className="text-xs text-muted-foreground">到期剩余: {subscriptionRemainingText}</span>
+          <span className="text-xs text-muted-foreground">剩余 {subscriptionRemainingText}</span>
         )}
       </div>
     );
@@ -72,31 +68,50 @@ export function QuotaIndicator({
 
   const dailyQuotaUsed = quota.dailyQuota - remainingQuota;
   const percentage = quota.dailyQuota > 0
-    ? (dailyQuotaUsed / quota.dailyQuota) * 100
+    ? Math.min(100, Math.max(0, (dailyQuotaUsed / quota.dailyQuota) * 100))
     : 100;
   const isLow = remainingQuota <= 8;
   const isExhausted = remainingQuota <= 0;
 
   return (
     <>
-      <div className="flex items-center gap-3 flex-wrap">
-        <div className="flex items-center gap-2">
-          <Zap className={`size-4 ${isExhausted ? 'text-destructive' : isLow ? 'text-amber-500' : 'text-muted-foreground'}`} />
-          <span className={`text-sm ${isExhausted ? 'text-destructive font-medium' : ''}`}>
-            今日剩余: <strong>{remainingQuota}</strong>/{quota.dailyQuota} 点
+      <div className="inline-flex flex-wrap items-center gap-2.5">
+        <div
+          className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs ${
+            isExhausted
+              ? 'border-[#F5D5C9] bg-[#FDF2EE] text-[#C4553A]'
+              : isLow
+                ? 'border-[#F4DFB4] bg-[#FEF6E7] text-[#A56312]'
+                : 'border-border bg-card text-foreground'
+          }`}
+        >
+          <Zap className="size-3.5 shrink-0" />
+          <span>
+            今日剩余 <strong className="font-semibold">{remainingQuota}</strong>/{quota.dailyQuota} 点
           </span>
+          <Progress
+            value={percentage}
+            className={`h-1.5 w-14 bg-secondary ${
+              isExhausted
+                ? '[&_[data-slot=progress-indicator]]:bg-[#C84B31]'
+                : isLow
+                  ? '[&_[data-slot=progress-indicator]]:bg-[#C98A2B]'
+                  : '[&_[data-slot=progress-indicator]]:bg-primary'
+            }`}
+          />
         </div>
-        <Progress
-          value={percentage}
-          className={`w-20 h-2 ${isExhausted ? '[&>div]:bg-destructive' : isLow ? '[&>div]:bg-amber-500' : ''}`}
-        />
         {isLow && (
-          <Button size="sm" variant="outline" className="text-amber-600 border-amber-600 hover:bg-amber-50" onClick={handleUpgradeClick}>
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-7 rounded-full border-[#F4DFB4] bg-[#FEF6E7] px-2.5 text-xs font-medium text-[#A56312] shadow-none hover:bg-[#FDECC8]"
+            onClick={handleUpgradeClick}
+          >
             升级 {tier === 'free' ? 'Lite' : 'PRO'}
           </Button>
         )}
         {subscriptionRemainingText && (
-          <span className="text-xs text-muted-foreground">到期剩余: {subscriptionRemainingText}</span>
+          <span className="text-xs text-muted-foreground">剩余 {subscriptionRemainingText}</span>
         )}
       </div>
       {paymentTier && (
@@ -111,11 +126,10 @@ export function QuotaIndicator({
 }
 
 /**
- * 紧凑版配额指示器（用于导航栏）
+ * 紧凑版配额指示器（常驻导航栏）
  */
 export function QuotaIndicatorCompact() {
   const { quota, isLoading, isUnlimited, remainingQuota } = useQuota();
-  const subscriptionRemainingText = formatSubscriptionRemaining(quota?.subscriptionRemainingSeconds);
 
   if (isLoading || !quota) {
     return null;
@@ -123,41 +137,36 @@ export function QuotaIndicatorCompact() {
 
   if (isUnlimited) {
     return (
-      <div className="flex items-center gap-2">
-        <Badge
-          variant="default"
-          className="bg-gradient-to-r from-amber-500 to-orange-500 text-white border-0 text-xs"
-        >
-          <Crown className="size-3 mr-1" />
-          PRO
-        </Badge>
-        {subscriptionRemainingText && (
-          <span className="text-[11px] text-muted-foreground">{subscriptionRemainingText}</span>
-        )}
-      </div>
+      <span className="inline-flex items-center gap-1 rounded-full border border-[#F4DFB4] bg-[#FEF6E7] px-2.5 py-1 text-xs font-semibold text-[#A56312]">
+        <Crown className="size-3.5" />
+        PRO
+      </span>
     );
   }
 
   const isLow = remainingQuota <= 8;
+  const isExhausted = remainingQuota <= 0;
 
   return (
-    <div className="flex items-center gap-2">
-      <Badge
-        variant={isLow ? 'destructive' : 'secondary'}
-        className="text-xs"
-      >
-        <Zap className="size-3 mr-1" />
+    <span
+      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
+        isExhausted
+          ? 'border-[#F5D5C9] bg-[#FDF2EE] text-[#C4553A]'
+          : isLow
+            ? 'border-[#F4DFB4] bg-[#FEF6E7] text-[#A56312]'
+            : 'border-[#F4DFB4] bg-[#FEF6E7]/85 text-[#9A5E14]'
+      }`}
+    >
+      <Zap className="size-3 shrink-0" />
+      <span>
         {remainingQuota}/{quota.dailyQuota} 点
-      </Badge>
-      {subscriptionRemainingText && (
-        <span className="text-[11px] text-muted-foreground">{subscriptionRemainingText}</span>
-      )}
-    </div>
+      </span>
+    </span>
   );
 }
 
 function formatSubscriptionRemaining(seconds?: number | null): string | null {
-  if (seconds == null || seconds <= 0) {
+  if (!seconds || seconds <= 0) {
     return null;
   }
 

@@ -1,14 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { profileAPI, replyAPI, replyChatAPI } from "@/lib/api";
 import { AI_MODELS, PersonProfile } from "@/types";
-import { AppNav } from "@/components/AppNav";
+import { PageShell } from "@/components/PageShell";
 import { QuotaIndicator } from "@/components/QuotaIndicator";
 import { ModelSelector } from "@/components/ModelSelector";
 import { useQuota } from "@/hooks/useQuota";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -17,27 +16,39 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "sonner";
-import { ArrowLeft, Copy, Heart, MessageCircle, RefreshCw, User, Wand2, Upload, X } from "lucide-react";
+import { ArrowLeft, Heart, RefreshCw, X } from "lucide-react";
 import { ImagePreview } from "@/components/ImagePreview";
 import { uploadChatImageToOss } from "@/lib/oss";
+import {
+  IconCompose,
+  IconScreenshot,
+  IllustrationEmptyReplies,
+  getRelationshipPalette,
+} from "@/components/icons/BrandIcons";
+import {
+  ReplySuggestionCard,
+  ReplySkeletonList,
+  type SuggestionCardData,
+} from "@/components/ReplySuggestionCard";
 
 interface PersonProfileChatProps {
   profileId: string;
 }
 
-interface ReplySuggestion {
-  id: string;
-  content: string;
-  reason: string;
-  styleLabel?: string;
-}
+const QUICK_INTENTS = [
+  "委婉拒绝，不伤关系",
+  "先安抚情绪再沟通",
+  "礼貌推进，明确节点",
+  "轻松幽默化解尴尬",
+  "拉近距离，自然升温",
+];
 
 export default function PersonProfileChat({ profileId }: PersonProfileChatProps) {
   const [, setLocation] = useLocation();
   const { remainingQuota, isUnlimited, tier, refresh: refreshQuota } = useQuota();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [profile, setProfile] = useState<PersonProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -47,9 +58,9 @@ export default function PersonProfileChat({ profileId }: PersonProfileChatProps)
   const [chatContent, setChatContent] = useState("");
   const [userIntent, setUserIntent] = useState("");
   const [modelPreference, setModelPreference] = useState("deepseek-v4-flash");
-  const [suggestions, setSuggestions] = useState<ReplySuggestion[]>([]);
+  const [suggestions, setSuggestions] = useState<SuggestionCardData[]>([]);
   const [generatedHistoryId, setGeneratedHistoryId] = useState<string | null>(null);
-  const [continueSuggestion, setContinueSuggestion] = useState<ReplySuggestion | null>(null);
+  const [continueSuggestion, setContinueSuggestion] = useState<SuggestionCardData | null>(null);
   const [sentReplyDraft, setSentReplyDraft] = useState("");
   const [isGeneratedFavorite, setIsGeneratedFavorite] = useState(false);
   const [chatImage, setChatImage] = useState<string | null>(null);
@@ -59,6 +70,7 @@ export default function PersonProfileChat({ profileId }: PersonProfileChatProps)
   const selectedModel = AI_MODELS.find((m) => m.value === modelPreference);
   const supportsImage = selectedModel?.supportsImage || false;
   const selectedModelCost = selectedModel?.costPoints ?? 1;
+  const canUseImageModels = tier === "lite" || tier === "pro";
 
   useEffect(() => {
     loadProfile();
@@ -84,7 +96,6 @@ export default function PersonProfileChat({ profileId }: PersonProfileChatProps)
 
   const buildRoleBackground = () => {
     if (!profile) return "";
-
     const parts: string[] = [profile.name || "对方"];
     if (profile.relationship) parts.push(profile.relationship);
     if (profile.gender) parts.push(profile.gender);
@@ -93,20 +104,17 @@ export default function PersonProfileChat({ profileId }: PersonProfileChatProps)
     if (profile.personality) parts.push(`性格：${profile.personality}`);
     if (profile.hobbies) parts.push(`兴趣爱好：${profile.hobbies}`);
     if (profile.zodiacSign) parts.push(profile.zodiacSign);
-    if (profile.chineseZodiac) parts.push(`${profile.chineseZodiac}`);
-
+    if (profile.chineseZodiac) parts.push(profile.chineseZodiac);
     return parts.join("，");
   };
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
+  const uploadImageFile = (file: File) => {
+    if (!file.type.startsWith("image/")) {
       toast.error("请上传图片文件");
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
-      toast.error("图片大小不能超过10MB");
+      toast.error("图片大小不能超过 10MB");
       return;
     }
     setIsUploadingImage(true);
@@ -120,12 +128,42 @@ export default function PersonProfileChat({ profileId }: PersonProfileChatProps)
       })
       .finally(() => {
         setIsUploadingImage(false);
-        e.target.value = "";
       });
   };
 
-  const handleRemoveImage = () => {
-    setChatImage(null);
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    uploadImageFile(file);
+  };
+
+  const handleScreenshotClick = () => {
+    if (supportsImage) {
+      fileInputRef.current?.click();
+      return;
+    }
+    if (canUseImageModels) {
+      setModelPreference("qwen3-vl-plus");
+      toast.message("已自动切换到「高级截图模型」，请选择聊天截图");
+      window.setTimeout(() => fileInputRef.current?.click(), 80);
+      return;
+    }
+    toast.message("聊天截图识别为 Lite / PRO 会员专属能力", {
+      action: {
+        label: "去开通",
+        onClick: () => setLocation("/orders"),
+      },
+    });
+  };
+
+  const handleQuickIntent = (intent: string) => {
+    setUserIntent((prev) => {
+      const trimmed = prev.trim();
+      if (!trimmed) return intent;
+      if (trimmed.includes(intent)) return prev;
+      return `${trimmed}，${intent}`;
+    });
   };
 
   const handleGenerate = async () => {
@@ -142,9 +180,10 @@ export default function PersonProfileChat({ profileId }: PersonProfileChatProps)
       return;
     }
     if (!isUnlimited && remainingQuota < selectedModelCost) {
-      const upgradeMessage = tier === 'free'
-        ? "今日点数不足，请升级到 Lite 获取更多点数"
-        : `当前模型需要 ${selectedModelCost} 点，今日剩余 ${remainingQuota} 点，请切换模型或升级会员`;
+      const upgradeMessage =
+        tier === "free"
+          ? "今日点数不足，请升级到 Lite 获取更多点数"
+          : `当前模型需要 ${selectedModelCost} 点，今日剩余 ${remainingQuota} 点，请切换模型或升级会员`;
       toast.error(upgradeMessage);
       return;
     }
@@ -192,8 +231,8 @@ export default function PersonProfileChat({ profileId }: PersonProfileChatProps)
     try {
       const response = await replyAPI.regenerateReplies(generatedHistoryId, {
         modelPreference,
-        excludeSuggestionIds: suggestions.map((suggestion) => suggestion.id),
-        excludeContents: suggestions.map((suggestion) => suggestion.content),
+        excludeSuggestionIds: suggestions.map((s) => s.id),
+        excludeContents: suggestions.map((s) => s.content),
       });
       setSuggestions(response.data.suggestions || []);
       refreshQuota();
@@ -205,7 +244,7 @@ export default function PersonProfileChat({ profileId }: PersonProfileChatProps)
     }
   };
 
-  const handleOpenContinue = (suggestion: ReplySuggestion) => {
+  const handleOpenContinue = (suggestion: SuggestionCardData) => {
     if (!generatedHistoryId) {
       toast.error("请先生成回复");
       return;
@@ -242,7 +281,6 @@ export default function PersonProfileChat({ profileId }: PersonProfileChatProps)
       toast.error("请先生成回复");
       return;
     }
-
     try {
       await profileAPI.toggleProfileHistoryFavorite(profileId, generatedHistoryId);
       const nextFavorite = !isGeneratedFavorite;
@@ -272,289 +310,310 @@ export default function PersonProfileChat({ profileId }: PersonProfileChatProps)
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
-        <AppNav showLogout />
-        <div className="flex justify-center py-12">
+      <PageShell activePage="profiles">
+        <div className="flex justify-center py-16">
           <Spinner />
         </div>
-      </div>
+      </PageShell>
     );
   }
 
-  if (!profile) {
-    return null;
-  }
+  if (!profile) return null;
+
+  const palette = getRelationshipPalette(profile.relationship);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 relative overflow-hidden">
-      {/* 背景装饰 */}
-      <div className="absolute top-20 left-10 w-72 h-72 bg-blue-400/20 rounded-full blur-3xl animate-pulse" />
-      <div className="absolute bottom-20 right-10 w-96 h-96 bg-purple-400/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }} />
+    <PageShell activePage="profiles">
+      {/* 顶部档案上下文条 */}
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleGoBack}
+            className="h-9 rounded-lg px-2.5 text-muted-foreground hover:bg-secondary hover:text-foreground"
+          >
+            <ArrowLeft className="mr-1.5 size-4" />
+            返回
+          </Button>
 
-      <AppNav activePage="profiles" showLogout />
-
-      <div className="container mx-auto px-4 py-4 sm:py-8 max-w-6xl relative z-10">
-        <div className="mb-4 sm:mb-6">
-          <div className="flex items-center gap-4 mb-3">
-            <Button variant="ghost" size="sm" onClick={handleGoBack}>
-              <ArrowLeft className="size-4 mr-2" />
-              返回
-            </Button>
-
-            <div className="hidden sm:fflex items-center gap-3">
-              <div className="size-10 rounded-full bg-primary/10 flex items-center justify-center">
-                {profile.avatarUrl ? (
-                  <img
-                    src={profile.avatarUrl}
-                    alt={profile.name}
-                    className="size-10 rounded-full object-cover"
-                  />
-                ) : (
-                  <User className="size-5 text-primary" />
+          <div className="flex items-center gap-2.5">
+            <div
+              className={`flex size-10 shrink-0 items-center justify-center rounded-full border text-sm font-semibold ${palette.avatarBg} ${palette.avatarText}`}
+            >
+              {profile.avatarUrl ? (
+                <img
+                  src={profile.avatarUrl}
+                  alt={profile.name}
+                  className="size-10 rounded-full object-cover"
+                />
+              ) : (
+                profile.name.slice(0, 1)
+              )}
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-base font-semibold text-foreground sm:text-lg">
+                  {profile.name}
+                </h1>
+                {profile.relationship && (
+                  <span
+                    className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${palette.badgeClass}`}
+                  >
+                    {profile.relationship}
+                  </span>
                 )}
               </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h1 className="text-xl font-bold">{profile.name}</h1>
-                  {profile.relationship && (
-                    <Badge variant="outline" className="text-xs">
-                      {profile.relationship}
-                    </Badge>
-                  )}
-                </div>
-              </div>
+              {profile.personality && (
+                <p className="line-clamp-1 max-w-md text-xs text-muted-foreground">
+                  {profile.personality}
+                </p>
+              )}
             </div>
-
-            <div className="ml-auto hidden sm:block">
-            <QuotaIndicator overrideRemainingQuota={remainingQuota} />
-            </div>
-          </div>
-
-          <div className="sm:hidden">
-          <QuotaIndicator overrideRemainingQuota={remainingQuota} />
           </div>
         </div>
 
-        <div className="grid md:grid-cols-2 gap-6">
-          <Card className="shadow-lg">
-            <CardContent className="space-y-4">
-              <div className="flex items-center gap-2 text-muted-foreground mb-4">
-                <MessageCircle className="size-4" />
-                <span className="text-sm">{profile.name} 的对话</span>
-              </div>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setLocation(`/profiles/${profileId}`)}
+            className="h-8 rounded-lg border-border bg-card text-xs shadow-none"
+          >
+            查看完整档案
+          </Button>
+          <QuotaIndicator overrideRemainingQuota={remainingQuota} />
+        </div>
+      </div>
 
-              <div className="space-y-2">
-                <label className="text-sm font-medium">
-                  {profile.name} 说的话<span className="text-destructive">*</span>
-                </label>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,1fr)]">
+        {/* 左侧输入卡片 */}
+        <section className="warm-card p-5 sm:p-6">
+          <div className="space-y-5">
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-foreground">
+                {profile.name} 说了什么 <span className="text-[#D96B4F]">*</span>
+              </label>
+              <div className="overflow-hidden rounded-xl border border-input bg-card focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15">
                 <Textarea
                   placeholder={`输入 ${profile.name} 对你说的话...`}
                   value={chatContent}
                   onChange={(e) => setChatContent(e.target.value)}
                   rows={4}
                   disabled={isGenerating || isUploadingImage}
+                  className="resize-none border-0 bg-transparent px-3.5 py-3 text-sm leading-6 shadow-none focus-visible:ring-0"
                 />
-                {(supportsImage || !!chatImage) && (
-                  <div className="flex items-center gap-2">
-                    {!chatImage && (
-                      <>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={handleImageUpload}
-                          className="hidden"
-                          id="profile-image-upload"
-                          disabled={isGenerating || isUploadingImage}
-                        />
-                        <label htmlFor="profile-image-upload" className="flex-1">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            disabled={isGenerating || isUploadingImage}
-                            className="w-full"
-                            asChild
-                          >
-                            <span className="cursor-pointer">
-                              <Upload className="h-4 w-4 mr-2" />
-                              {isUploadingImage ? "图片上传中..." : "上传聊天截图"}
-                            </span>
-                          </Button>
-                        </label>
-                      </>
-                    )}
-                    {chatImage && (
-                      <div className="relative inline-block">
-                        <img
-                          src={chatImage}
-                          alt="聊天截图"
-                          className="h-20 w-20 object-cover rounded border cursor-pointer hover:opacity-80"
-                          onClick={() => setPreviewImage(chatImage)}
-                        />
-                        <Button
-                          type="button"
-                          variant="destructive"
-                          size="icon-sm"
-                          className="absolute -top-2 -right-2 h-6 w-6 rounded-full"
-                          onClick={handleRemoveImage}
-                          disabled={isGenerating || isUploadingImage}
-                        >
-                          <X className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    )}
+                {chatImage && (
+                  <div className="px-3.5 pb-3">
+                    <div className="relative inline-block">
+                      <img
+                        src={chatImage}
+                        alt="聊天截图"
+                        className="h-20 w-20 cursor-pointer rounded-lg border border-border object-cover"
+                        onClick={() => setPreviewImage(chatImage)}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setChatImage(null)}
+                        disabled={isGenerating || isUploadingImage}
+                        className="absolute -right-2 -top-2 flex size-6 items-center justify-center rounded-full bg-foreground text-background shadow-sm"
+                      >
+                        <X className="size-3.5" />
+                      </button>
+                    </div>
                   </div>
                 )}
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-sm font-medium">
-                  您的真实意图 <span className="text-destructive">*</span>
-                </label>
-                <Textarea
-                  placeholder="描述您想要达到的目的，比如：委婉拒绝、表达感谢、缓和气氛..."
-                  value={userIntent}
-                  onChange={(e) => setUserIntent(e.target.value)}
-                  rows={2}
-                  disabled={isGenerating}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-sm font-medium">AI 模型</label>
-                <ModelSelector
-                  value={modelPreference}
-                  onChange={setModelPreference}
-                  disabled={isGenerating || isUploadingImage}
-                />
-                <p className="text-xs text-muted-foreground">
-                  本次将消耗 {selectedModelCost} 点，今日剩余 {remainingQuota} 点
-                </p>
-              </div>
-
-              <div className="flex gap-2">
-                <Button
-                  onClick={handleGenerate}
-                  disabled={isGenerating || isUploadingImage || (!isUnlimited && remainingQuota < selectedModelCost)}
-                  className="flex-1"
-                >
-                  {isGenerating ? (
-                    <>
-                      <Spinner className="mr-2" />
-                      生成中...
-                    </>
-                  ) : isUploadingImage ? (
-                    <>
-                      <Spinner className="mr-2" />
-                      图片上传中...
-                    </>
-                  ) : (
-                    "生成回复建议"
-                  )}
-                </Button>
-                <Button variant="outline" onClick={handleReset} disabled={isGenerating || isUploadingImage}>
-                  重置
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold">
-                回复建议 {suggestions.length > 0 && `(${suggestions.length})`}
-              </h2>
-              {suggestions.length > 0 && (
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={handleRegenerate}
-                    disabled={isGenerating || isRegenerating || isUploadingImage}
+                <div className="flex items-center justify-between border-t border-border/80 bg-secondary/45 px-3 py-2">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageUpload}
+                    className="hidden"
+                    disabled={isGenerating || isUploadingImage}
+                  />
+                  <button
+                    type="button"
+                    onClick={handleScreenshotClick}
+                    disabled={isGenerating || isUploadingImage}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground/85 transition-colors hover:bg-secondary"
                   >
-                    {isRegenerating ? <Spinner className="mr-2" /> : <RefreshCw className="mr-2 size-4" />}
-                    换一批
-                  </Button>
-                  <Button variant="outline" size="sm" onClick={handleToggleFavorite}>
-                    <Heart
-                      className={`size-4 mr-2 ${
-                        isGeneratedFavorite ? "fill-red-500 text-red-500" : ""
-                      }`}
-                    />
-                    {isGeneratedFavorite ? "已收藏" : "收藏本次记录"}
-                  </Button>
+                    {isUploadingImage ? (
+                      <Spinner className="size-3.5" />
+                    ) : (
+                      <IconScreenshot className="size-3.5 text-primary" />
+                    )}
+                    <span>{isUploadingImage ? "图片上传中..." : "上传聊天截图"}</span>
+                  </button>
+                  <span className="text-xs text-muted-foreground">{chatContent.length} 字</span>
                 </div>
-              )}
+              </div>
             </div>
 
-            {isGenerating ? (
-              <Card className="shadow-sm">
-                <CardContent className="py-12 text-center">
-                  <Spinner className="size-12 mx-auto mb-4" />
-                  <p className="text-muted-foreground">AI 正在生成回复建议...</p>
-                  <p className="text-sm text-muted-foreground mt-2">
-                    根据 {profile.name} 的档案信息分析中
-                  </p>
-                </CardContent>
-              </Card>
-            ) : suggestions.length === 0 ? (
-              <Card className="shadow-sm">
-                <CardContent className="py-12 text-center text-muted-foreground">
-                  <Wand2 className="size-12 mx-auto mb-4 opacity-50" />
-                  <p>输入对话内容后点击生成</p>
-                  <p className="text-sm mt-2">
-                    AI 会根据 {profile.name} 的档案信息生成推荐回复
-                  </p>
-                </CardContent>
-              </Card>
-            ) : (
-              <div className="space-y-4">
-                {suggestions.map((suggestion) => (
-                  <Card key={suggestion.id} className="py-0 shadow-sm hover:shadow-md transition-shadow">
-                    <CardContent className="p-4 sm:px-6">
-                      <div className="mb-2 flex items-start justify-between gap-2">
-                        <Badge variant="outline">{suggestion.styleLabel || "自然得体"}</Badge>
-                        <div className="ml-auto flex shrink-0 items-center gap-2">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleCopy(suggestion.content)}
-                            title="复制"
-                          >
-                            <Copy className="mr-1.5 size-4" />
-                            复制
-                          </Button>
-                          <Button
-                            size="sm"
-                            onClick={() => handleOpenContinue(suggestion)}
-                            title="继续聊"
-                          >
-                            <MessageCircle className="mr-1.5 size-4" />
-                            继续聊
-                          </Button>
-                        </div>
-                      </div>
-                      <p className="text-base mb-3 whitespace-pre-wrap">{suggestion.content}</p>
-                      {suggestion.reason && (
-                        <div className="text-sm text-muted-foreground bg-muted/50 rounded-md p-2">
-                          <span className="font-medium">推荐理由</span>
-                          {suggestion.reason}
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-foreground">
+                您的真实意图 <span className="text-[#D96B4F]">*</span>
+              </label>
+              <Textarea
+                placeholder="描述您想要达到的目的，比如：委婉拒绝、表达感谢、缓和气氛..."
+                value={userIntent}
+                onChange={(e) => setUserIntent(e.target.value)}
+                rows={2}
+                disabled={isGenerating}
+                className="resize-none rounded-xl border-input bg-card px-3.5 py-2.5 text-sm shadow-none"
+              />
+              <div className="flex flex-wrap gap-1.5 pt-0.5">
+                {QUICK_INTENTS.map((intent) => (
+                  <button
+                    key={intent}
+                    type="button"
+                    disabled={isGenerating}
+                    onClick={() => handleQuickIntent(intent)}
+                    className="rounded-lg bg-secondary/80 px-2.5 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+                  >
+                    + {intent}
+                  </button>
                 ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <label className="text-sm font-medium text-foreground">AI 模型</label>
+                <span className="text-xs text-muted-foreground">
+                  本次消耗 {selectedModelCost} 点 · 今日剩 {remainingQuota} 点
+                </span>
+              </div>
+              <ModelSelector
+                value={modelPreference}
+                onChange={setModelPreference}
+                disabled={isGenerating || isUploadingImage}
+              />
+            </div>
+
+            <div className="flex items-center gap-2.5 pt-1">
+              <Button
+                onClick={handleGenerate}
+                disabled={
+                  isGenerating ||
+                  isUploadingImage ||
+                  (!isUnlimited && remainingQuota < selectedModelCost)
+                }
+                className="h-11 flex-1 rounded-xl bg-primary text-sm font-medium text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/92"
+              >
+                {isGenerating ? (
+                  <>
+                    <Spinner className="mr-2" />
+                    正在结合档案生成...
+                  </>
+                ) : isUploadingImage ? (
+                  <>
+                    <Spinner className="mr-2" />
+                    图片上传中...
+                  </>
+                ) : (
+                  <>
+                    <IconCompose className="mr-1.5 size-4" />
+                    生成回复建议
+                  </>
+                )}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={handleReset}
+                disabled={isGenerating || isUploadingImage}
+                className="h-11 rounded-xl border-border bg-card px-4 text-sm text-muted-foreground shadow-none"
+              >
+                清空
+              </Button>
+            </div>
+          </div>
+        </section>
+
+        {/* 右侧建议列表 */}
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <h2 className="text-base font-semibold text-foreground">回复建议</h2>
+              {suggestions.length > 0 && (
+                <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                  {suggestions.length} 条
+                </span>
+              )}
+            </div>
+            {suggestions.length > 0 && (
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleRegenerate}
+                  disabled={isGenerating || isRegenerating || isUploadingImage}
+                  className="h-8 rounded-lg border-border bg-card text-xs shadow-none"
+                >
+                  {isRegenerating ? (
+                    <Spinner className="mr-1.5 size-3.5" />
+                  ) : (
+                    <RefreshCw className="mr-1.5 size-3.5" />
+                  )}
+                  换一批
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleToggleFavorite}
+                  className={`h-8 rounded-lg border-border text-xs shadow-none ${
+                    isGeneratedFavorite
+                      ? "border-[#F5D5C9] bg-[#FDF2EE] text-[#C4553A]"
+                      : "bg-card"
+                  }`}
+                >
+                  <Heart
+                    className={`mr-1.5 size-3.5 ${
+                      isGeneratedFavorite ? "fill-[#D96B4F] text-[#D96B4F]" : ""
+                    }`}
+                  />
+                  {isGeneratedFavorite ? "已收藏" : "收藏本次"}
+                </Button>
               </div>
             )}
           </div>
-        </div>
+
+          {isGenerating ? (
+            <ReplySkeletonList subtitle={`正在结合「${profile.name}」的性格与关系，整理 5 条回复…`} />
+          ) : suggestions.length === 0 ? (
+            <div className="warm-card flex flex-col items-center px-6 py-12 text-center">
+              <IllustrationEmptyReplies className="mb-4 size-18" />
+              <p className="text-sm font-medium text-foreground">
+                输入 {profile.name} 说的话后点击生成
+              </p>
+              <p className="mt-1.5 max-w-xs text-xs leading-5 text-muted-foreground">
+                AI 会参考你保存的关系、性格和相处细节，给出更贴近你们日常分寸的回复。
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {suggestions.map((suggestion) => (
+                <ReplySuggestionCard
+                  key={suggestion.id}
+                  suggestion={suggestion}
+                  onCopy={handleCopy}
+                  onContinue={handleOpenContinue}
+                />
+              ))}
+            </div>
+          )}
+        </section>
       </div>
-      <Dialog open={!!continueSuggestion} onOpenChange={(open) => !open && setContinueSuggestion(null)}>
-        <DialogContent>
+
+      <Dialog
+        open={!!continueSuggestion}
+        onOpenChange={(open) => !open && setContinueSuggestion(null)}
+      >
+        <DialogContent className="rounded-2xl border-border">
           <DialogHeader>
             <DialogTitle>开启继续聊</DialogTitle>
             <DialogDescription>
-              先确认你实际发给对方的话。你可以按自己的习惯改一下，后续 AI 会按这句话继续理解上下文。
+              先确认你实际发给 {profile.name} 的话。按自己的习惯改一下，后续上下文会更准确。
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
@@ -565,22 +624,38 @@ export default function PersonProfileChat({ profileId }: PersonProfileChatProps)
               rows={5}
               maxLength={500}
               disabled={isCreatingChat}
-              className="resize-none"
+              className="resize-none rounded-xl border-input"
             />
-            <p className="text-xs text-muted-foreground text-right">{sentReplyDraft.length}/500</p>
+            <p className="text-right text-xs text-muted-foreground">
+              {sentReplyDraft.length}/500
+            </p>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setContinueSuggestion(null)} disabled={isCreatingChat}>
+            <Button
+              variant="outline"
+              onClick={() => setContinueSuggestion(null)}
+              disabled={isCreatingChat}
+              className="rounded-xl"
+            >
               取消
             </Button>
-            <Button onClick={handleCreateContinueChat} disabled={isCreatingChat || !sentReplyDraft.trim()}>
+            <Button
+              onClick={handleCreateContinueChat}
+              disabled={isCreatingChat || !sentReplyDraft.trim()}
+              className="rounded-xl bg-primary text-primary-foreground"
+            >
               {isCreatingChat && <Spinner className="mr-2" />}
               进入继续聊
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <ImagePreview src={previewImage} open={!!previewImage} onOpenChange={(open) => !open && setPreviewImage(null)} />
-    </div>
+
+      <ImagePreview
+        src={previewImage}
+        open={!!previewImage}
+        onOpenChange={(open) => !open && setPreviewImage(null)}
+      />
+    </PageShell>
   );
 }

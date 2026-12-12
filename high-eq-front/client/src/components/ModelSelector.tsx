@@ -7,8 +7,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Badge } from '@/components/ui/badge';
 import { Lock } from 'lucide-react';
+import { IconScreenshot } from '@/components/icons/BrandIcons';
 
 interface ModelSelectorProps {
   value: string;
@@ -17,7 +17,7 @@ interface ModelSelectorProps {
 }
 
 /**
- * 模型选择器组件（带权限控制）
+ * 模型选择器组件（温润克制风格，带权限与识图能力提示）
  */
 export function ModelSelector({ value, onChange, disabled }: ModelSelectorProps) {
   const { tier } = useQuota();
@@ -25,20 +25,29 @@ export function ModelSelector({ value, onChange, disabled }: ModelSelectorProps)
 
   return (
     <Select value={value} onValueChange={onChange} disabled={disabled}>
-      <SelectTrigger className="w-full h-auto min-h-10 py-2">
+      <SelectTrigger className="h-auto min-h-10 w-full rounded-xl border-border bg-secondary/45 px-3 py-2 shadow-none transition-colors hover:bg-secondary/75">
         {selectedModel ? (
           <div className="flex min-w-0 flex-1 items-center justify-between gap-3 text-left">
-            <span className="truncate font-medium">{selectedModel.label}</span>
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="truncate text-sm font-medium text-foreground">
+                {selectedModel.label}
+              </span>
+              {selectedModel.supportsImage && (
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#D5DDF7] bg-[#EEF1FB] px-2 py-0.5 text-[10px] font-medium text-[#3444B5]">
+                  <IconScreenshot className="size-3" />
+                  支持截图
+                </span>
+              )}
+            </div>
             <span className="shrink-0 text-xs text-muted-foreground">
               {selectedModel.costPoints} 点/次
-              {selectedModel.supportsImage ? ' · 支持截图' : ''}
             </span>
           </div>
         ) : (
           <SelectValue placeholder="选择 AI 模型" />
         )}
       </SelectTrigger>
-      <SelectContent>
+      <SelectContent className="rounded-xl border-border">
         {AI_MODELS.map((model) => {
           const isAllowed = model.tier.includes(tier as 'free' | 'lite' | 'pro');
 
@@ -47,19 +56,22 @@ export function ModelSelector({ value, onChange, disabled }: ModelSelectorProps)
               key={model.value}
               value={model.value}
               disabled={!isAllowed}
+              className="rounded-lg py-2"
             >
-              <div className="flex items-center justify-between w-full gap-3">
+              <div className="flex w-full items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <div>{model.label}</div>
+                  <div className="flex items-center gap-1.5 font-medium">
+                    <span>{model.label}</span>
+                  </div>
                   <div className="text-xs text-muted-foreground">
-                    {model.costPoints} 点/次{model.supportsImage ? ' · 支持截图' : ''}
+                    {model.costPoints} 点/次{model.supportsImage ? ' · 支持聊天截图识别' : ' · 纯文字对话'}
                   </div>
                 </div>
                 {!isAllowed && (
-                  <Badge variant="outline" className="ml-auto text-amber-600 border-amber-600 text-xs">
-                    <Lock className="size-3 mr-1" />
+                  <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full border border-[#F4DFB4] bg-[#FEF6E7] px-2 py-0.5 text-[11px] font-medium text-[#A56312]">
+                    <Lock className="size-3" />
                     {model.description}
-                  </Badge>
+                  </span>
                 )}
               </div>
             </SelectItem>
