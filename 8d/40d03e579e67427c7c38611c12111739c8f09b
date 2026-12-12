@@ -1,0 +1,100 @@
+high-eq-backend/src/main/java/com/highiq/controller/ReplyChatSessionController.java
+  h_a60795b5a4b055 5,12,20,45,49,59,83-110
+high-eq-backend/src/main/java/com/highiq/controller/ReplyController.java
+  h_a60795b5a4b055 8-9,53-70
+high-eq-backend/src/main/java/com/highiq/controller/SavedPhraseController.java
+  h_a60795b5a4b055 1-98
+high-eq-backend/src/main/java/com/highiq/dto/AppendChatMessageRequest.java
+  h_a60795b5a4b055 1-14
+high-eq-backend/src/main/java/com/highiq/dto/CreateReplyChatSessionRequest.java
+  h_a60795b5a4b055 7,11-17
+high-eq-backend/src/main/java/com/highiq/dto/CreateSavedPhraseRequest.java
+  h_a60795b5a4b055 1-17
+high-eq-backend/src/main/java/com/highiq/dto/GenerateChatSuggestionsRequest.java
+  h_a60795b5a4b055 12-17,19
+high-eq-backend/src/main/java/com/highiq/dto/GenerateChatSuggestionsResponse.java
+  h_a60795b5a4b055 20
+high-eq-backend/src/main/java/com/highiq/dto/GenerateReplyRequest.java
+  h_a60795b5a4b055 6-7,9,21,24-35
+high-eq-backend/src/main/java/com/highiq/dto/GenerateReplyResponse.java
+  h_a60795b5a4b055 20-21
+high-eq-backend/src/main/java/com/highiq/dto/RefineSuggestionRequest.java
+  h_a60795b5a4b055 1-17
+high-eq-backend/src/main/java/com/highiq/dto/RefineSuggestionResponse.java
+  h_a60795b5a4b055 1-17
+high-eq-backend/src/main/java/com/highiq/dto/ReplyChatSessionDTO.java
+  h_a60795b5a4b055 16-18,29
+high-eq-backend/src/main/java/com/highiq/dto/ReplyChatSessionListItemDTO.java
+  h_a60795b5a4b055 16-18
+high-eq-backend/src/main/java/com/highiq/dto/SavedPhraseDTO.java
+  h_a60795b5a4b055 1-25
+high-eq-backend/src/main/java/com/highiq/dto/SubtextInsightDTO.java
+  h_a60795b5a4b055 1-22
+high-eq-backend/src/main/java/com/highiq/dto/UpdateReplyChatSessionRequest.java
+  h_a60795b5a4b055 1-11
+high-eq-backend/src/main/java/com/highiq/dto/UpdateSavedPhraseRequest.java
+  h_a60795b5a4b055 1-11
+high-eq-backend/src/main/java/com/highiq/entity/ReplyChatSession.java
+  h_a60795b5a4b055 24-26,34
+high-eq-backend/src/main/java/com/highiq/entity/SavedPhrase.java
+  h_a60795b5a4b055 1-33
+high-eq-backend/src/main/java/com/highiq/mapper/SavedPhraseMapper.java
+  h_a60795b5a4b055 1-9
+high-eq-backend/src/main/java/com/highiq/service/AiGenerationResult.java
+  h_a60795b5a4b055 1-11
+high-eq-backend/src/main/java/com/highiq/service/AiService.java
+  h_a60795b5a4b055 4,16,22-24,27,30,33,36,39,42,47,67-68,70-78,80,84-98,103,107,115-129,132-155,157,159-307,312-316,319-320,323-325,330-333,335-345,349,353,358-506,566-568,577-582,584-588,597-604
+high-eq-backend/src/main/java/com/highiq/service/ReplyChatSessionService.java
+  h_a60795b5a4b055 5,7,16-17,51,64,76-77,88,93-129,132,134-139,143-149,151,154,168,195-235,240,243-245,248-251,253-260,266,273-276,283-285,287-306,308-318,320,329-330,340,344-345,352-363,365-367,376,389,426-435,442,450-453,511,522-523,556,640-642,653,684-686,727-757,782
+high-eq-backend/src/main/java/com/highiq/service/ReplyService.java
+  h_a60795b5a4b055 9-10,12,90-100,102,105,107,110,113,115,118-120,123-132,134,137-138,152,154,166,168,231,241-265,536,542-572,574,592
+high-eq-backend/src/main/java/com/highiq/service/SavedPhraseService.java
+  h_a60795b5a4b055 1-136
+high-eq-backend/src/main/resources/db/migration/V22__copilot_v2_sessions_and_saved_phrases.sql
+  h_a60795b5a4b055 1-25
+high-eq-backend/src/test/java/com/highiq/payment/PaymentAdminNotificationServiceTest.java
+  h_a60795b5a4b055 7,15,19-25,30,48
+high-eq-backend/src/test/java/com/highiq/payment/RedemptionMailServiceTest.java
+  h_a60795b5a4b055 5,16,20-26,32,43,53
+high-eq-backend/src/test/java/com/highiq/service/CopilotV2Test.java
+  h_a60795b5a4b055 1-87
+high-eq-front/client/src/App.tsx
+  h_a60795b5a4b055 17,74,91,145
+high-eq-front/client/src/components/AppNav.tsx
+  h_a60795b5a4b055 51-53,57-61,71-77,174-180
+high-eq-front/client/src/components/RecordsTabs.tsx
+  h_a60795b5a4b055 3,10-12
+high-eq-front/client/src/components/ReplySuggestionCard.tsx
+  h_a60795b5a4b055 3-20,28,31-38,47-57,62,72-76,80-93,96-102,104,109-138,143,146-156,158-191,193-228,236,239,242,262-297,304,311-322,331-335
+high-eq-front/client/src/components/SubtextInsightCard.tsx
+  h_a60795b5a4b055 1-90
+high-eq-front/client/src/lib/api.ts
+  h_a60795b5a4b055 150-227,233,236,239,242-245,251-263,325,332-334,336-340,342,351-374,381-385,395-399,419-460,654,657-660
+high-eq-front/client/src/lib/homeDraft.ts
+  h_a60795b5a4b055 4,7-9,26-28
+high-eq-front/client/src/lib/talktypeCopilot.ts
+  h_a60795b5a4b055 1-74
+high-eq-front/client/src/pages/CopilotWorkspace.tsx
+  h_a60795b5a4b055 1-2016
+high-eq-front/client/src/pages/Favorites.tsx
+  h_a60795b5a4b055 2-10,13-21,35-48,55,57-63,90-111,114-116,120-121,124-137,156-217,219,221,225-294,301,304,308,318,322-335,337,352-354,356,360-361,366,370-378,383-584,588,590,594,598-600,612-616,659,686,700-716,726-821
+high-eq-front/client/src/pages/GuestReplyApp.tsx
+  h_a60795b5a4b055 3,5,17,19,25,51-66,69,75-79,82-86,92,95-96,98-99,101,104-105,113,115,132-144,146,149-150,163-175,177-186,189-190,193,196-201,205-206,208,214,217,221,246-247,258,260,289,296,300,309,313,323,329-331,333,350-374,376,379,401-439,442-443,445-446,448,452-559,569,574,593,598,608-610,625,645
+high-eq-front/client/src/pages/History.tsx
+  h_a60795b5a4b055 2-5,30,59,61,144-197,447-454
+high-eq-front/client/src/pages/Register.tsx
+  h_a60795b5a4b055 53-54
+high-eq-front/client/src/pages/ReplyChatSession.tsx
+  h_a60795b5a4b055 48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.40",
+  "base_commit_sha": "8d40d03e579e67427c7c38611c12111739c8f09b",
+  "prompts": {},
+  "humans": {
+    "h_a60795b5a4b055": {
+      "author": "lizijian <lizijian@sdpjw.com>"
+    }
+  }
+}
