@@ -1,0 +1,16 @@
+high-eq-front/client/src/components/AppNav.tsx
+  h_a60795b5a4b055 30,75
+high-eq-front/client/src/pages/TalkType.tsx
+  h_a60795b5a4b055 2-3,60,427,436-454,456-457
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.40",
+  "base_commit_sha": "3722565c5688b8429baac142c3e08ca3354d2f86",
+  "prompts": {},
+  "humans": {
+    "h_a60795b5a4b055": {
+      "author": "lizijian <lizijian@sdpjw.com>"
+    }
+  }
+}
