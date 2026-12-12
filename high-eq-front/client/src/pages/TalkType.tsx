@@ -1,4 +1,6 @@
 import SEO from "@/components/SEO";
+import { AppNav } from "@/components/AppNav";
+import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
@@ -55,6 +57,7 @@ function TalkTypeLogo() {
 }
 
 export default function TalkType() {
+  const { isAuthenticated } = useAuth();
   const [location, navigate] = useLocation();
   const seo = getTalkTypePageSeo();
   const [stage, setStage] = useState<TalkTypeStage>(location === "/talktype/result" ? "result" : "intro");
@@ -421,7 +424,7 @@ export default function TalkType() {
   };
 
   return (
-    <div className="min-h-screen warm-canvas text-foreground">
+    <div className={`min-h-screen warm-canvas text-foreground ${isAuthenticated ? "pb-20 md:pb-0" : ""}`}>
       <SEO
         title={seo.title}
         description={seo.description}
@@ -430,24 +433,28 @@ export default function TalkType() {
         structuredData={structuredData}
       />
 
-      <header className="sticky top-0 z-30 border-b border-border/90 bg-card/88 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
-          <button type="button" onClick={() => navigate("/")} className="text-left">
-            <TalkTypeLogo />
-          </button>
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" className="hidden rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground sm:inline-flex" onClick={() => navigate("/app")}>
-              高情商回复
-            </Button>
-            <Button className="h-9 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/92" onClick={() => {
-              setStage("test");
-              navigate("/talktype");
-            }}>
-              开始测试
-            </Button>
+      {isAuthenticated ? (
+        <AppNav activePage="talktype" />
+      ) : (
+        <header className="sticky top-0 z-30 border-b border-border/90 bg-card/88 backdrop-blur-md">
+          <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
+            <button type="button" onClick={() => navigate("/")} className="text-left">
+              <TalkTypeLogo />
+            </button>
+            <div className="flex items-center gap-2">
+              <Button variant="ghost" className="hidden rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground sm:inline-flex" onClick={() => navigate("/app")}>
+                高情商回复
+              </Button>
+              <Button className="h-9 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/92" onClick={() => {
+                setStage("test");
+                navigate("/talktype");
+              }}>
+                开始测试
+              </Button>
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
+      )}
 
       {stage === "intro" && (
         <main>

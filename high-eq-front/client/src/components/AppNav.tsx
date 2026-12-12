@@ -27,6 +27,7 @@ export type ActivePage =
   | "replyChatHistory"
   | "favorites"
   | "profiles"
+  | "talktype"
   | "orders"
   | "admin";
 
@@ -71,7 +72,7 @@ const PRIMARY_NAV_ITEMS: PrimaryNavItem[] = [
     href: "/talktype",
     label: "TalkType",
     mobileLabel: "人格",
-    matchPages: [],
+    matchPages: ["talktype"],
     icon: ({ className = "size-5", ...props }) => (
       <Compass className={className} {...props} />
     ),
