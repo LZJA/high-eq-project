@@ -17,6 +17,12 @@ import {
   AlertCircle,
   AlertTriangle,
   MessageSquareQuote,
+  Bookmark,
+  Trash2,
+  Briefcase,
+  Heart,
+  Users,
+  ChevronRight,
 } from "lucide-react";
 import { assistantAPI, type Memory } from "@/lib/api";
 import { useQuota } from "@/hooks/useQuota";
@@ -95,6 +101,7 @@ export function AssistantTools({
   onUse: (text: string) => void;
 }) {
   const [tool, setTool] = useState("");
+  const [scenarioTab, setScenarioTab] = useState<"全部" | "职场" | "亲密关系" | "社交">("全部");
   const [savedStyle, setSavedStyle] = useState<Style>(() => readLocal(user + ":style", {}));
   const [style, setStyle] = useState<Style>(() => readLocal(user + ":style", {}));
   const [samples, setSamples] = useState("");
@@ -203,7 +210,7 @@ export function AssistantTools({
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="grid grid-cols-3 gap-1.5">
         {toolEntries.map(({ name, icon: Icon, badge }) => {
           const isStyled = name === "我的风格" && !!badge;
           return (
@@ -219,16 +226,16 @@ export function AssistantTools({
                 setSavedStyle(latest);
                 setStyle(latest);
               }}
-              className={`inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
+              className={`inline-flex h-9 min-w-0 items-center justify-center gap-1 rounded-xl border px-1.5 text-[12px] font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
                 isStyled
-                  ? "bg-primary/10 text-primary hover:bg-primary/15"
-                  : "text-primary hover:bg-secondary/80"
+                  ? "border-primary/25 bg-primary/[0.08] text-primary hover:bg-primary/12"
+                  : "border-border/80 bg-secondary/40 text-foreground/80 hover:border-primary/25 hover:bg-secondary/80 hover:text-primary"
               }`}
             >
-              <Icon className="size-3.5 shrink-0" />
+              <Icon className="size-3.5 shrink-0 text-primary" />
               <span>{name}</span>
               {isStyled && (
-                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none tabular-nums text-primary-foreground">
+                <span className="inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none tabular-nums text-primary-foreground">
                   {badge}
                 </span>
               )}
@@ -288,31 +295,89 @@ export function AssistantTools({
 
           {/* 中间滚动区 */}
           {tool === "场景工具箱" ? (
-            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-5">
-              {["职场", "亲密关系", "社交"].map((group) => (
-                <section key={group} className="space-y-2">
-                  <h3 className="text-xs font-semibold tracking-wide text-muted-foreground">
-                    {group}
-                  </h3>
-                  <div className="flex flex-wrap gap-2">
-                    {situations
-                      .filter((row) => row[0] === group)
-                      .map(([, name, role, intent]) => (
-                        <button
-                          type="button"
-                          key={name}
-                          onClick={() => {
-                            onScenario(role, intent);
-                            setTool("");
-                          }}
-                          className="inline-flex h-9 items-center rounded-xl border border-border bg-secondary/35 px-3 text-sm text-foreground/90 transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-primary"
-                        >
-                          {name}
-                        </button>
-                      ))}
-                  </div>
-                </section>
-              ))}
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+              {/* 顶部分类分段条 */}
+              <div className="shrink-0 border-b border-border/60 bg-card px-4 py-2.5 sm:px-5">
+                <div
+                  role="tablist"
+                  aria-label="场景分类"
+                  className="grid grid-cols-4 gap-1 rounded-xl bg-secondary/65 p-1"
+                >
+                  {(["全部", "职场", "亲密关系", "社交"] as const).map((tab) => {
+                    const active = scenarioTab === tab;
+                    return (
+                      <button
+                        key={tab}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setScenarioTab(tab)}
+                        className={`h-8 rounded-lg px-1 text-xs leading-none whitespace-nowrap transition-all ${
+                          active
+                            ? "bg-card font-semibold text-primary shadow-xs"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        {tab}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 场景卡片列表 */}
+              <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-3.5 sm:px-5">
+                {(scenarioTab === "全部"
+                  ? (["职场", "亲密关系", "社交"] as const)
+                  : ([scenarioTab] as const)
+                ).map((group) => {
+                  const GroupIcon =
+                    group === "职场" ? Briefcase : group === "亲密关系" ? Heart : Users;
+                  const rows = situations.filter((row) => row[0] === group);
+                  return (
+                    <section key={group} className="space-y-2">
+                      {scenarioTab === "全部" && (
+                        <h3 className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+                          <GroupIcon className="size-3.5 text-primary/80" />
+                          <span>{group}</span>
+                          <span className="text-[11px] font-normal opacity-75">
+                            ({rows.length})
+                          </span>
+                        </h3>
+                      )}
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {rows.map(([, name, role, intent]) => (
+                          <button
+                            type="button"
+                            key={name}
+                            onClick={() => {
+                              onScenario(role, intent);
+                              setTool("");
+                              toast.success(`已套用「${name}」沟通策略`);
+                            }}
+                            className="group flex items-center gap-2.5 rounded-xl border border-border/80 bg-secondary/30 px-3 py-2.5 text-left transition-all hover:border-primary/35 hover:bg-primary/[0.04] active:scale-[0.99]"
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5">
+                                <span className="truncate text-[13px] font-semibold text-foreground group-hover:text-primary">
+                                  {name}
+                                </span>
+                                <span className="shrink-0 rounded-full bg-card px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground ring-1 ring-border/70">
+                                  {role}
+                                </span>
+                              </div>
+                              <p className="mt-1 line-clamp-1 text-xs leading-snug text-muted-foreground">
+                                {intent}
+                              </p>
+                            </div>
+                            <ChevronRight className="size-4 shrink-0 text-muted-foreground/60 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+                          </button>
+                        ))}
+                      </div>
+                    </section>
+                  );
+                })}
+              </div>
             </div>
           ) : tool === "我的风格" ? (
             <>
@@ -710,6 +775,7 @@ export function MemoryPanel({
   source: string;
   onChange?: (rows: Memory[]) => void;
 }) {
+  const [open, setOpen] = useState(false);
   const [items, setItems] = useState<Memory[]>([]);
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState(false);
@@ -748,36 +814,95 @@ export function MemoryPanel({
     }
   }
   return (
-    <details className="rounded-xl border bg-card p-3 text-sm">
-      <summary className="cursor-pointer font-medium">关系记忆 · {items.length} 条</summary>
-      <p className="text-xs text-muted-foreground my-2">
-        仅确认保存后用于该人物的后续生成，优先使用最新 10 条。删除不会改写已有对话。
-      </p>
-      {items.map((m) => (
-        <div key={m.id} className="flex items-center gap-3 border-b py-2">
-          <p className="flex-1 break-all">{m.content}</p>
-          <Button disabled={pending} variant="ghost" onClick={() => submit("remove", m.id)}>
-            删除
-          </Button>
+    <div className="overflow-hidden rounded-xl border border-border/80 bg-secondary/30 text-sm">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className="flex w-full min-h-10 items-center justify-between gap-2 px-3 py-2 text-left transition-colors hover:bg-secondary/60"
+      >
+        <span className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-foreground/90">
+          <Bookmark className="size-3.5 shrink-0 text-primary" />
+          <span>关系记忆</span>
+          <span
+            className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[11px] leading-none tabular-nums ${
+              items.length > 0
+                ? "bg-primary/10 font-semibold text-primary"
+                : "bg-secondary text-muted-foreground"
+            }`}
+          >
+            {items.length} 条
+          </span>
+        </span>
+        <span className="flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground">
+          <span>{open ? "收起" : items.length > 0 ? "查看" : "添加"}</span>
+          <ChevronDown
+            className={`size-3.5 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+          />
+        </span>
+      </button>
+
+      {open && (
+        <div className="space-y-2.5 border-t border-border/70 bg-card/70 px-3 pt-2.5 pb-3">
+          <p className="text-[11px] leading-relaxed text-muted-foreground">
+            保存后自动用于与该对象的后续生成（优先使用最新 10 条），删除不影响历史对话。
+          </p>
+          {items.length > 0 && (
+            <div className="space-y-1.5">
+              {items.map((m) => (
+                <div
+                  key={m.id}
+                  className="flex items-start gap-2 rounded-lg border border-border/70 bg-card px-2.5 py-2"
+                >
+                  <p className="flex-1 text-xs leading-relaxed break-all text-foreground/90">
+                    {m.content}
+                  </p>
+                  <button
+                    type="button"
+                    disabled={pending}
+                    aria-label="删除记忆"
+                    onClick={() => submit("remove", m.id)}
+                    className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-40"
+                  >
+                    <Trash2 className="size-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+          <Textarea
+            rows={2}
+            className="resize-none rounded-xl border-border bg-card text-xs leading-relaxed shadow-none"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            maxLength={500}
+            placeholder="记下对方的偏好、未解决的问题或约定…"
+          />
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {source && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={pending}
+                onClick={() => submit("extract")}
+                className="h-8 rounded-lg px-2.5 text-xs"
+              >
+                {pending ? "处理中…" : "从对话提取 · 1 点"}
+              </Button>
+            )}
+            <Button
+              type="button"
+              size="sm"
+              disabled={!draft.trim() || pending}
+              onClick={() => submit("save")}
+              className="h-8 rounded-lg bg-primary px-3 text-xs text-primary-foreground hover:bg-primary/90"
+            >
+              确认保存
+            </Button>
+          </div>
         </div>
-      ))}
-      <Textarea
-        className="mt-3"
-        value={draft}
-        onChange={(e) => setDraft(e.target.value)}
-        maxLength={500}
-        placeholder="记下偏好、未解决的问题或约定…"
-      />
-      <div className="flex flex-wrap gap-2 mt-2">
-        {source && (
-          <Button variant="outline" disabled={pending} onClick={() => submit("extract")}>
-            {pending ? "处理中…" : "提取建议 · 1 点"}
-          </Button>
-        )}
-        <Button disabled={!draft.trim() || pending} onClick={() => submit("save")}>
-          确认保存
-        </Button>
-      </div>
-    </details>
+      )}
+    </div>
   );
 }

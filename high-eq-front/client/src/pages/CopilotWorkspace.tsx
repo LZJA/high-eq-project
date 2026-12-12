@@ -248,6 +248,7 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
   const [userIntent, setUserIntent] = useState("");
   const [draftReply, setDraftReply] = useState("");
   const [rewriteGoals, setRewriteGoals] = useState<string[]>(["更温柔克制"]);
+  const [rewriteContextOpen, setRewriteContextOpen] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [extra, setExtra] = useState(false);
   const [ready, setReady] = useState(false);
@@ -1815,12 +1816,39 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                   ) : (
                     <>
                       <div className="space-y-2">
-                        <label
-                          htmlFor="copilot-draft-reply"
-                          className="text-xs font-medium text-foreground/85"
-                        >
-                          我原本想发的草稿（必填）
-                        </label>
+                        <div className="flex items-center justify-between gap-2">
+                          <label
+                            htmlFor="copilot-draft-reply"
+                            className="text-xs font-medium text-foreground/85"
+                          >
+                            想润色的草稿
+                          </label>
+                          {draftReply.trim() ? (
+                            <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+                              <span className="tabular-nums">{draftReply.length} 字</span>
+                              <button
+                                type="button"
+                                onClick={() => setDraftReply("")}
+                                className="font-medium text-muted-foreground transition-colors hover:text-foreground"
+                              >
+                                清空
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDraftReply(
+                                  "这周手上活已经排满了，我实在接不了这个，要不你找别人吧",
+                                );
+                                document.getElementById("copilot-draft-reply")?.focus();
+                              }}
+                              className="text-[11px] font-medium text-primary transition-colors hover:underline"
+                            >
+                              试个示例
+                            </button>
+                          )}
+                        </div>
                         <Textarea
                           id="copilot-draft-reply"
                           value={draftReply}
@@ -1838,28 +1866,14 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                       </div>
 
                       <div className="space-y-2">
-                        <div className="flex items-center justify-between">
-                          <label
-                            htmlFor="copilot-rewrite-context"
-                            className="text-xs font-medium text-foreground/85"
-                          >
-                            对方刚才说了什么
-                          </label>
-                          <span className="text-[11px] text-muted-foreground">选填</span>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-medium text-foreground/85">润色方向</span>
+                          <span className="text-[11px] text-muted-foreground">
+                            {rewriteGoals.length > 0
+                              ? `已选 ${rewriteGoals.length} 项 · 可多选`
+                              : "未选则自动匹配"}
+                          </span>
                         </div>
-                        <Input
-                          id="copilot-rewrite-context"
-                          value={opponentMessage}
-                          onChange={(e) => setOpponentMessage(e.target.value)}
-                          placeholder="补充对方原话，润色会更贴合语境…"
-                          className="h-9 rounded-xl border-border bg-secondary/35 text-xs shadow-none focus-visible:bg-card"
-                        />
-                      </div>
-
-                      <div className="space-y-2">
-                        <span className="text-xs font-medium text-foreground/85">
-                          润色方向（可多选）
-                        </span>
                         <div className="flex flex-wrap gap-1.5">
                           {REWRITE_GOALS.map((goal) => {
                             const active = rewriteGoals.includes(goal);
@@ -1867,20 +1881,60 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                               <button
                                 key={goal}
                                 type="button"
+                                aria-pressed={active}
                                 onClick={() => toggleRewriteGoal(goal)}
-                                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs transition-colors ${
+                                className={`inline-flex min-h-8 items-center gap-1 rounded-full border px-3 py-1 text-xs transition-colors ${
                                   active
                                     ? "border-[#F3CFC2] bg-[#FDF2EE] font-medium text-[#C4553A]"
-                                    : "border-border bg-card text-muted-foreground hover:bg-secondary hover:text-foreground"
+                                    : "border-border/90 bg-card text-muted-foreground hover:border-foreground/20 hover:bg-secondary/60 hover:text-foreground"
                                 }`}
                               >
-                                {active && <Check className="size-3" />}
+                                {active && <Check className="size-3 shrink-0" />}
                                 <span>{goal}</span>
                               </button>
                             );
                           })}
                         </div>
                       </div>
+
+                      {rewriteContextOpen || opponentMessage.trim() ? (
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <label
+                              htmlFor="copilot-rewrite-context"
+                              className="text-xs font-medium text-foreground/85"
+                            >
+                              对方刚才说了什么
+                            </label>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpponentMessage("");
+                                setRewriteContextOpen(false);
+                              }}
+                              className="text-[11px] text-muted-foreground transition-colors hover:text-foreground"
+                            >
+                              {opponentMessage.trim() ? "清除" : "收起"}
+                            </button>
+                          </div>
+                          <Input
+                            id="copilot-rewrite-context"
+                            value={opponentMessage}
+                            onChange={(e) => setOpponentMessage(e.target.value)}
+                            placeholder="补充对方原话，润色会更贴合语境…"
+                            className="h-9 rounded-xl border-border bg-secondary/35 text-xs shadow-none focus-visible:bg-card"
+                          />
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setRewriteContextOpen(true)}
+                          className="inline-flex items-center gap-1.5 rounded-lg py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-primary"
+                        >
+                          <Plus className="size-3.5 text-primary" />
+                          <span>补充对方刚才说了什么（选填，更贴合语境）</span>
+                        </button>
+                      )}
                     </>
                   )}
 
@@ -2066,20 +2120,29 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                   />
                 )}
 
-                {/* Subtext Insight Card */}
+                {/* Rewrite Original Draft Card */}
                 {phase === "rewrite" && lastDraft && !isGenerating && (
-                  <div className="rounded-xl bg-secondary px-4 py-3 text-sm whitespace-pre-wrap break-all">
-                    原稿 · {lastDraft}
-                    <button
-                      className="text-primary ml-3"
-                      onClick={() => {
-                        setMode("rewrite");
-                        setDraftReply(lastDraft);
-                        document.getElementById("copilot-draft-reply")?.focus();
-                      }}
-                    >
-                      继续修改
-                    </button>
+                  <div className="rounded-2xl border border-border/80 bg-secondary/45 px-4 py-3">
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center rounded-full bg-card px-2 py-0.5 text-[11px] font-medium text-muted-foreground ring-1 ring-border/70">
+                        润色原稿
+                      </span>
+                      <button
+                        type="button"
+                        className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/10"
+                        onClick={() => {
+                          setMode("rewrite");
+                          setDraftReply(lastDraft);
+                          document.getElementById("copilot-draft-reply")?.focus();
+                        }}
+                      >
+                        <Pencil className="size-3" />
+                        <span>回填修改</span>
+                      </button>
+                    </div>
+                    <p className="text-sm leading-relaxed text-foreground/85 whitespace-pre-wrap break-words">
+                      {lastDraft}
+                    </p>
                   </div>
                 )}
                 {!isGenerating && latestInsight && (
