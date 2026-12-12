@@ -250,7 +250,7 @@ export default function Home() {
     e?.preventDefault();
     const trimmed = quickInput.trim();
     if (trimmed) {
-      saveHomeReplyDraft({ chatContent: trimmed });
+      saveHomeReplyDraft({ chatContent: trimmed, autoGenerate:true, roleBackground:"日常聊天对象" });
     }
     navigate("/app");
   };
@@ -264,8 +264,8 @@ export default function Home() {
     navigate("/app");
   };
 
-  const handleCopyHeroCandidate = (text: string) => {
-    navigator.clipboard.writeText(text);
+  const handleCopyHeroCandidate = async (text: string) => {
+    try { await navigator.clipboard.writeText(text) } catch { toast.error("复制失败，请手动选择文字");return }
     setCopiedHero(true);
     toast.success("已复制示例回复");
     window.setTimeout(() => setCopiedHero(false), 1500);
@@ -383,7 +383,7 @@ export default function Home() {
               </h1>
 
               <p className="mt-5 max-w-xl text-base leading-7 text-muted-foreground sm:text-[17px] sm:leading-8">
-                粘贴对方说的话，或直接上传聊天截图。结合关系、语境和你的真实想法，3 秒拆出
+                粘贴对方说的话，或直接上传聊天截图。结合关系、语境和你的真实想法，为你准备
                 <strong className="font-semibold text-foreground"> 5 条不同分寸的回复</strong>
                 ，选中后还能延续上下文继续聊。
               </p>
@@ -395,9 +395,10 @@ export default function Home() {
               >
                 <input
                   type="text"
+                  maxLength={500}
                   value={quickInput}
                   onChange={(e) => setQuickInput(e.target.value)}
-                  placeholder="贴一句你现在不好回的话，直接带进生成器试试…"
+                  placeholder="贴一句你现在不好回的话，直接生成回复…"
                   aria-label="输入对方说的话快速试用"
                   className="h-10 min-w-0 flex-1 bg-transparent px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
                 />
@@ -406,7 +407,7 @@ export default function Home() {
                   className="h-10 shrink-0 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/92"
                 >
                   <IconCompose className="mr-1.5 size-4" />
-                  免费生成回复
+                  {quickInput.trim() ? "直接生成 · 1 点" : "去工作台试试"}
                 </Button>
               </form>
 

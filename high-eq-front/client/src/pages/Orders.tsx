@@ -1,3 +1,5 @@
+import { useLocation } from "wouter";
+import { MembershipTools } from "@/components/MembershipTools";
 import { useEffect, useState } from "react";
 import { paymentAPI, redemptionAPI } from "@/lib/api";
 import { useQuota } from "@/contexts/QuotaContext";
@@ -63,6 +65,7 @@ function getOrderStatusMeta(status: string): { label: string; className: string 
 }
 
 export default function Orders() {
+  const [, navigate] = useLocation();
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoadingOrders, setIsLoadingOrders] = useState(true);
   const [code, setCode] = useState("");
@@ -83,6 +86,19 @@ export default function Orders() {
     loadOrders();
   }, []);
 
+  useEffect(() => {
+    if (!orders.some((o) => ["SUBMITTED", "PENDING"].includes(o.status))) return;
+    const id = setInterval(() => {
+      if (!document.hidden)
+        paymentAPI
+          .getMyOrders()
+          .then((r) => {
+            if (r.code === 200) setOrders(r.data || []);
+          })
+          .catch(() => {});
+    }, 15000);
+    return () => clearInterval(id);
+  }, [orders]);
   const redeem = async () => {
     if (!code.trim()) {
       toast.error("请输入兑换码");
@@ -90,23 +106,21 @@ export default function Orders() {
     }
     setSubmitting(true);
     try {
-      await redemptionAPI.redeem(code.trim());
+      const result = await redemptionAPI.redeem(code.trim());
+      if (result.code !== 200) throw new Error(result.message);
       await refresh();
       setCode("");
       toast.success("兑换成功，会员权益已生效");
+      navigate("/app");
     } catch (error: any) {
-      toast.error(error.response?.data?.message || "兑换失败，请核对兑换码");
+      toast.error(error.response?.data?.message || error.message || "兑换失败，请核对兑换码");
     } finally {
       setSubmitting(false);
     }
   };
 
   const currentTierName =
-    quota?.tier === "pro"
-      ? "PRO 专业会员"
-      : quota?.tier === "lite"
-        ? "Lite 轻享会员"
-        : "免费体验版";
+    quota?.tier === "pro" ? "PRO 专业会员" : quota?.tier === "lite" ? "Lite 轻享会员" : "免费体验版";
 
   return (
     <PageShell activePage="orders" maxWidthClass="max-w-4xl">
@@ -168,22 +182,21 @@ export default function Orders() {
                 <div
                   key={plan.id}
                   className={`flex flex-col justify-between rounded-xl border p-4 ${
-                    plan.emphasis
-                      ? "border-[#D5DDF7] bg-[#EEF1FB]/45"
-                      : "border-border bg-secondary/35"
+                    plan.emphasis ? "border-[#D5DDF7] bg-[#EEF1FB]/45" : "border-border bg-secondary/35"
                   }`}
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-semibold text-foreground">{plan.name}</span>
-                      <span className="text-base font-bold text-foreground">
-                        {plan.priceLabel}
-                      </span>
+                      <span className="text-base font-bold text-foreground">{plan.priceLabel}</span>
                     </div>
                     <p className="mt-1 text-xs text-muted-foreground">{plan.description}</p>
                     <ul className="mt-3 space-y-1.5">
                       {plan.features.slice(0, 4).map((feature) => (
-                        <li key={feature} className="flex items-start gap-1.5 text-xs text-foreground/85">
+                        <li
+                          key={feature}
+                          className="flex items-start gap-1.5 text-xs text-foreground/85"
+                        >
                           <Check className="mt-0.5 size-3.5 shrink-0 text-primary" />
                           <span>{feature}</span>
                         </li>
@@ -242,11 +255,15 @@ export default function Orders() {
           </div>
         </section>
 
+        <MembershipTools />
         {/* 我的订单 */}
         <section className="warm-card p-5 sm:p-6">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-base font-semibold text-foreground">我的订单</h2>
-            <span className="text-xs text-muted-foreground">共 {orders.length} 笔</span>
+            <span className="text-xs text-muted-foreground">
+              {orders.some((o) => ["SUBMITTED", "PENDING"].includes(o.status)) ? "每 15 秒更新 · " : ""}
+              共 {orders.length} 笔
+            </span>
           </div>
 
           {isLoadingOrders ? (

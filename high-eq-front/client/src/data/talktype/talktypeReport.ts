@@ -1,18 +1,21 @@
 import type { TalkTypeAnswer, TalkTypeDeepReport, TalkTypeDeepReportRequest, TalkTypeResult, TalkTypeShareReportPayload, TalkTypeVisualAsset } from "./types";
 
-const latestResultStorageKey = "talktype-latest-result";
+function latestResultStorageKey(){
+ const id=JSON.parse(localStorage.getItem("user")||"{}")?.id
+ return id?"talktype-latest-result:"+id:"talktype-latest-result"
+}
 
 export function saveLatestTalkTypeResult(answers: TalkTypeAnswer[]): void {
   if (typeof window === "undefined") return;
 
-  window.localStorage.setItem(latestResultStorageKey, JSON.stringify({ answers, savedAt: Date.now() }));
+  window.localStorage.setItem(latestResultStorageKey(), JSON.stringify({ answers, savedAt: Date.now() }));
 }
 
 export function loadLatestTalkTypeAnswers(): TalkTypeAnswer[] {
   if (typeof window === "undefined") return [];
 
   try {
-    const rawValue = window.localStorage.getItem(latestResultStorageKey);
+    const rawValue = window.localStorage.getItem(latestResultStorageKey());
     if (!rawValue) return [];
     const parsed = JSON.parse(rawValue) as { answers?: TalkTypeAnswer[] };
     return Array.isArray(parsed.answers) ? parsed.answers : [];

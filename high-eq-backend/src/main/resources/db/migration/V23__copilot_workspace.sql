@@ -1,0 +1,28 @@
+ALTER TABLE reply_chat_session
+ ADD COLUMN last_draft TEXT NULL,
+ ADD COLUMN last_goals TEXT NULL,
+ ADD COLUMN last_intent TEXT NULL,
+ MODIFY COLUMN role_background TEXT NULL;
+
+ALTER TABLE saved_phrase
+ ADD COLUMN folder VARCHAR(64) NOT NULL DEFAULT '',
+ ADD COLUMN tags VARCHAR(255) NOT NULL DEFAULT '';
+
+CREATE TABLE point_usage (
+ id BIGINT PRIMARY KEY AUTO_INCREMENT,
+ user_id VARCHAR(64) NOT NULL,
+ operation VARCHAR(32) NOT NULL,
+ model VARCHAR(64) NOT NULL,
+ points INT NOT NULL,
+ created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ INDEX idx_user_usage(user_id,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE relationship_memory (
+ id VARCHAR(36) PRIMARY KEY,
+ user_id VARCHAR(64) NOT NULL,
+ profile_id VARCHAR(64) NOT NULL,
+ content VARCHAR(500) NOT NULL,
+ created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ INDEX idx_user_profile(user_id,profile_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

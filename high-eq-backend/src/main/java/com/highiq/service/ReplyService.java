@@ -245,7 +245,7 @@ public class ReplyService extends ServiceImpl<HistoryMapper, History> {
     @Transactional
     public RefineSuggestionResponse refineSingleReply(String userId, RefineSuggestionRequest request) {
         String requestedModel = AiModel.DEFAULT_MODEL;
-        if (!quotaService.checkAndConsumeQuota(userId, requestedModel)) {
+        if (!quotaService.checkAndConsumeQuota(userId, requestedModel, "单条微调")) {
             throw new RuntimeException("今日点数不足，请升级会员获取更多点数");
         }
         String raw = aiService.refineSingleReply(

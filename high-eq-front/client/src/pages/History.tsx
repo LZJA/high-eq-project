@@ -23,10 +23,7 @@ import { PageShell } from "@/components/PageShell";
 import { RecordsTabs } from "@/components/RecordsTabs";
 import { Pagination } from "@/components/ui/pagination";
 import { ImagePreview } from "@/components/ImagePreview";
-import {
-  IllustrationEmptyRecords,
-  getRelationshipPalette,
-} from "@/components/icons/BrandIcons";
+import { IllustrationEmptyRecords, getRelationshipPalette } from "@/components/icons/BrandIcons";
 import { ReplySuggestionCard, type SuggestionCardData } from "@/components/ReplySuggestionCard";
 
 interface HistoryItem {
@@ -121,14 +118,10 @@ export default function History() {
     try {
       await replyAPI.toggleFavorite(historyId);
       setHistoryList((prev) =>
-        prev.map((item) =>
-          item.id === historyId ? { ...item, isFavorite: !item.isFavorite } : item
-        )
+        prev.map((item) => (item.id === historyId ? { ...item, isFavorite: !item.isFavorite } : item)),
       );
       if (selectedHistory?.id === historyId) {
-        setSelectedHistory((prev) =>
-          prev ? { ...prev, isFavorite: !prev.isFavorite } : null
-        );
+        setSelectedHistory((prev) => (prev ? { ...prev, isFavorite: !prev.isFavorite } : null));
       }
       toast.success("收藏状态已更新");
     } catch (error: any) {
@@ -136,8 +129,8 @@ export default function History() {
     }
   };
 
-  const handleCopy = (content: string) => {
-    navigator.clipboard.writeText(content);
+  const handleCopy = async (content: string) => {
+    await navigator.clipboard.writeText(content);
     toast.success("已复制到剪贴板");
   };
 
@@ -212,7 +205,7 @@ export default function History() {
       (item) =>
         (item.chatContent || "").toLowerCase().includes(kw) ||
         (item.roleBackground || "").toLowerCase().includes(kw) ||
-        (item.userIntent || "").toLowerCase().includes(kw)
+        (item.userIntent || "").toLowerCase().includes(kw),
     );
   }, [historyList, keyword]);
 
@@ -290,9 +283,7 @@ export default function History() {
                         >
                           <Heart
                             className={`size-3.5 ${
-                              item.isFavorite
-                                ? "fill-[#D96B4F] text-[#D96B4F]"
-                                : "text-muted-foreground"
+                              item.isFavorite ? "fill-[#D96B4F] text-[#D96B4F]" : "text-muted-foreground"
                             }`}
                           />
                         </Button>

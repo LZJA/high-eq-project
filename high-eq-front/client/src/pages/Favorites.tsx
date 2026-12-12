@@ -1,12 +1,8 @@
+import { useAuth } from "@/contexts/AuthContext";
+import { readLocal, remember, storeLocal, type Recent } from "@/lib/workspace";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "wouter";
-import {
-  profileAPI,
-  replyAPI,
-  replyChatAPI,
-  savedPhraseAPI,
-  type SavedPhrase,
-} from "@/lib/api";
+import { profileAPI, replyAPI, replyChatAPI, savedPhraseAPI, type SavedPhrase } from "@/lib/api";
 import { saveHomeReplyDraft } from "@/lib/homeDraft";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,10 +50,7 @@ import {
   getRelationshipPalette,
   getStyleTone,
 } from "@/components/icons/BrandIcons";
-import {
-  ReplySuggestionCard,
-  type SuggestionCardData,
-} from "@/components/ReplySuggestionCard";
+import { ReplySuggestionCard, type SuggestionCardData } from "@/components/ReplySuggestionCard";
 
 const SCENE_TAGS = ["全部", "安抚", "婉拒", "催办", "升温", "通用"] as const;
 const EDIT_SCENE_TAGS = ["安抚", "婉拒", "催办", "升温", "通用"] as const;
@@ -88,7 +81,40 @@ interface ProfileSummary {
 
 export default function Favorites() {
   const [, navigate] = useLocation();
-  const [activeTab, setActiveTab] = useState<"phrases" | "legacy">("phrases");
+  const uid = useAuth().user!.id;
+  const [recent, setRecent] = useState<Recent[]>(() => readLocal(uid + ":recent", []));
+  const [folder, setFolder] = useState("");
+  const [tags, setTags] = useState("");
+  const [folderFilter, setFolderFilter] = useState("");
+  const [selected, setSelected] = useState<string[]>([]);
+  const [moving, setMoving] = useState(false);
+  const batchChange = async (remove: boolean) => {
+    if (!selected.length || moving) return;
+    if (remove && !confirm("确认删除选中的 " + selected.length + " 条话术？此操作不可撤销。")) return;
+    const target = remove ? "" : prompt("移到文件夹（空白表示取消分类）");
+    if (target === null || target.length > 64) return;
+    setMoving(true);
+    try {
+      let failed = 0;
+      for (const id of selected) {
+        try {
+          const result = remove
+            ? await savedPhraseAPI.remove(id)
+            : await savedPhraseAPI.update(id, { folder: target.trim() });
+          if (result.code !== 200) failed++;
+        } catch {
+          failed++;
+        }
+      }
+      if (failed) toast.error(failed + " 条操作失败");
+      else toast.success("批量处理完成");
+      setSelected([]);
+      await loadPhrases();
+    } finally {
+      setMoving(false);
+    }
+  };
+  const [activeTab, setActiveTab] = useState<"phrases" | "recent" | "legacy">("phrases");
 
   // Single-phrase library state
   const [isLoadingPhrases, setIsLoadingPhrases] = useState(true);
@@ -111,9 +137,7 @@ export default function Favorites() {
   const [isLoadingLegacy, setIsLoadingLegacy] = useState(true);
   const [favorites, setFavorites] = useState<FavoriteItem[]>([]);
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [profileSummaryMap, setProfileSummaryMap] = useState<
-    Record<string, ProfileSummary>
-  >({});
+  const [profileSummaryMap, setProfileSummaryMap] = useState<Record<string, ProfileSummary>>({});
   const [previewImage, setPreviewImage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -145,10 +169,13 @@ export default function Favorites() {
       try {
         const profilesResponse = await profileAPI.getProfiles();
         const profiles = (profilesResponse.data || []) as ProfileSummary[];
-        const summaryMap = profiles.reduce((acc, profile) => {
-          if (profile.id) acc[profile.id] = profile;
-          return acc;
-        }, {} as Record<string, ProfileSummary>);
+        const summaryMap = profiles.reduce(
+          (acc, profile) => {
+            if (profile.id) acc[profile.id] = profile;
+            return acc;
+          },
+          {} as Record<string, ProfileSummary>,
+        );
         setProfileSummaryMap(summaryMap);
       } catch {
         setProfileSummaryMap({});
@@ -161,6 +188,8 @@ export default function Favorites() {
   };
 
   const openCreatePhrase = () => {
+    setFolder(folderFilter);
+    setTags("");
     setEditingPhrase(null);
     setPhraseContent("");
     setPhraseReason("");
@@ -171,6 +200,8 @@ export default function Favorites() {
   };
 
   const openEditPhrase = (phrase: SavedPhrase) => {
+    setFolder(phrase.folder || "");
+    setTags(phrase.tags || "");
     setEditingPhrase(phrase);
     setPhraseContent(phrase.content || "");
     setPhraseReason(phrase.reason || "");
@@ -189,20 +220,23 @@ export default function Favorites() {
     try {
       if (editingPhrase) {
         const res = await savedPhraseAPI.update(editingPhrase.id, {
+          folder,
+          tags,
           content: phraseContent.trim(),
-          reason: phraseReason.trim() || undefined,
+          reason: phraseReason.trim(),
           sceneTag: phraseSceneTag,
-          roleBackground: phraseRole.trim() || undefined,
+          roleBackground: phraseRole.trim(),
           styleLabel: phraseStyle.trim() || undefined,
         });
+        if (res.code !== 200) throw new Error(res.message);
         if (res?.code === 200 && res.data) {
-          setPhrases((prev) =>
-            prev.map((item) => (item.id === editingPhrase.id ? res.data : item))
-          );
+          setPhrases((prev) => prev.map((item) => (item.id === editingPhrase.id ? res.data : item)));
           toast.success("话术已更新");
         }
       } else {
         const res = await savedPhraseAPI.create({
+          folder,
+          tags,
           content: phraseContent.trim(),
           reason: phraseReason.trim() || undefined,
           sceneTag: phraseSceneTag,
@@ -210,7 +244,7 @@ export default function Favorites() {
           styleLabel: phraseStyle.trim() || "自然得体",
         });
         if (res?.code === 200 && res.data) {
-          setPhrases((prev) => [res.data, ...prev]);
+          setPhrases((prev) => [res.data, ...prev.filter((p) => p.id !== res.data.id)]);
           toast.success("已添加到个人话术库");
         }
       }
@@ -229,12 +263,8 @@ export default function Favorites() {
       });
       if (res?.code === 200 && res.data) {
         setPhrases((prev) => {
-          const updated = prev.map((item) =>
-            item.id === phrase.id ? res.data : item
-          );
-          return [...updated].sort(
-            (a, b) => Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned))
-          );
+          const updated = prev.map((item) => (item.id === phrase.id ? res.data : item));
+          return [...updated].sort((a, b) => Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned)));
         });
         toast.success(phrase.isPinned ? "已取消置顶" : "已置顶该话术");
       }
@@ -245,7 +275,9 @@ export default function Favorites() {
 
   const handleDeletePhrase = async (phraseId: string) => {
     try {
-      await savedPhraseAPI.remove(phraseId);
+      const result = await savedPhraseAPI.remove(phraseId);
+      if (result.code !== 200) throw new Error(result.message);
+      setSelected((prev) => prev.filter((id) => id !== phraseId));
       setPhrases((prev) => prev.filter((item) => item.id !== phraseId));
       toast.success("已删除该条话术");
     } catch (error: any) {
@@ -254,7 +286,14 @@ export default function Favorites() {
   };
 
   const handleCopyPhrase = async (id: string, content: string) => {
-    await navigator.clipboard.writeText(content);
+    try {
+      await navigator.clipboard.writeText(content);
+    } catch {
+      toast.error("复制失败，请手动选择文字");
+      return;
+    }
+    remember(uid, content, "复制");
+    setRecent(readLocal(uid + ":recent", []));
     setCopiedId(id);
     toast.success("已复制到剪贴板");
     window.setTimeout(() => setCopiedId((curr) => (curr === id ? null : curr)), 1600);
@@ -270,10 +309,7 @@ export default function Favorites() {
     navigate("/app");
   };
 
-  const handleContinueFromLegacy = async (
-    historyItem: FavoriteItem,
-    suggestion: SuggestionCardData
-  ) => {
+  const handleContinueFromLegacy = async (historyItem: FavoriteItem, suggestion: SuggestionCardData) => {
     try {
       const res = await replyChatAPI.createSession({
         historyId: historyItem.id,
@@ -322,17 +358,18 @@ export default function Favorites() {
   const filteredPhrases = useMemo(() => {
     const kw = keyword.trim().toLowerCase();
     return phrases.filter((item) => {
+      if (folderFilter && item.folder !== folderFilter) return false;
       if (activeScene !== "全部" && (item.sceneTag || "通用") !== activeScene) {
         return false;
       }
       if (!kw) return true;
-      return `${item.content} ${item.reason || ""} ${item.styleLabel || ""} ${
+      return `${item.folder || ""} ${item.tags || ""} ${item.content} ${item.reason || ""} ${item.styleLabel || ""} ${
         item.roleBackground || ""
       } ${item.sceneTag || ""}`
         .toLowerCase()
         .includes(kw);
     });
-  }, [phrases, activeScene, keyword]);
+  }, [phrases, activeScene, keyword, folderFilter]);
 
   const filteredLegacy = useMemo(() => {
     const kw = keyword.trim().toLowerCase();
@@ -341,7 +378,7 @@ export default function Favorites() {
       (item) =>
         (item.chatContent || "").toLowerCase().includes(kw) ||
         (item.roleBackground || "").toLowerCase().includes(kw) ||
-        (item.userIntent || "").toLowerCase().includes(kw)
+        (item.userIntent || "").toLowerCase().includes(kw),
     );
   }, [favorites, keyword]);
 
@@ -349,9 +386,7 @@ export default function Favorites() {
     <PageShell activePage="favorites" maxWidthClass="max-w-5xl">
       <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            个人话术素材库
-          </h1>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">个人话术素材库</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             沉淀真正好用的单条高情商表达，按场景随时检索、置顶复用
           </p>
@@ -378,11 +413,9 @@ export default function Favorites() {
         </div>
       </div>
 
-      <RecordsTabs active="favorites" />
-
       {/* Sub-tabs: Single-Phrase Bank vs Legacy History Favorites */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-xl border border-border bg-card p-1">
+        <div className="inline-flex flex-wrap rounded-xl border border-border bg-card p-1">
           <button
             type="button"
             onClick={() => setActiveTab("phrases")}
@@ -393,8 +426,20 @@ export default function Favorites() {
             }`}
           >
             <Bookmark className="size-3.5" />
-            <span>单条话术库 ({phrases.length})</span>
+            <span>我的话术</span>
           </button>
+          <button
+            className={
+              "rounded-lg px-3 py-2 text-sm " +
+              (activeTab === "recent" ? "bg-accent text-accent-foreground" : "")
+            }
+            onClick={() => setActiveTab("recent")}
+          >
+            最近使用
+          </button>
+          <Link className="px-3 py-2 text-sm" href="/reply-chat-history">
+            历史记录
+          </Link>
           <button
             type="button"
             onClick={() => setActiveTab("legacy")}
@@ -405,7 +450,7 @@ export default function Favorites() {
             }`}
           >
             <Heart className="size-3.5" />
-            <span>历史整组收藏 ({favorites.length})</span>
+            <span>旧收藏 ({favorites.length})</span>
           </button>
         </div>
 
@@ -429,7 +474,71 @@ export default function Favorites() {
         )}
       </div>
 
-      {activeTab === "phrases" ? (
+      {activeTab === "phrases" && (
+        <div className="mb-4 flex items-center gap-2 flex-wrap">
+          <select
+            aria-label="筛选文件夹"
+            className="border rounded-xl p-2 bg-card text-sm max-w-44"
+            value={folderFilter}
+            onChange={(e) => setFolderFilter(e.target.value)}
+          >
+            <option value="">全部文件夹</option>
+            {Array.from(new Set(phrases.map((p) => p.folder).filter(Boolean))).map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+          </select>
+          {selected.length > 0 && (
+            <>
+              <Button disabled={moving} variant="outline" onClick={() => batchChange(false)}>
+                移动 {selected.length} 条
+              </Button>
+              <Button disabled={moving} variant="destructive" onClick={() => batchChange(true)}>
+                删除
+              </Button>
+              <Button variant="ghost" onClick={() => setSelected([])}>
+                取消选择
+              </Button>
+            </>
+          )}
+        </div>
+      )}
+      {activeTab === "recent" ? (
+        <section className="space-y-3">
+          <div className="flex justify-between items-center text-xs text-muted-foreground">
+            本机最近 50 条复制或已发送的表达
+            <Button
+              variant="ghost"
+              onClick={() => {
+                storeLocal(uid + ":recent", null);
+                setRecent([]);
+              }}
+            >
+              清空
+            </Button>
+          </div>
+          {!recent.length && (
+            <p className="py-8 text-center text-muted-foreground">
+              在工作台复制或记为已发送后，就能在这里找回。
+            </p>
+          )}
+          {recent
+            .filter((r) => r.content.includes(keyword.trim()))
+            .map((r) => (
+              <div className="warm-card p-4 space-y-2" key={r.time}>
+                <small>
+                  {r.action} · {new Date(r.time).toLocaleString()}
+                </small>
+                <p>{r.content}</p>
+                <Button variant="outline" onClick={() => handleCopyPhrase(String(r.time), r.content)}>
+                  复制
+                </Button>
+                <Button variant="ghost" onClick={() => handleSendToWorkspace(r.content)}>
+                  去润色
+                </Button>
+              </div>
+            ))}
+        </section>
+      ) : activeTab === "phrases" ? (
         isLoadingPhrases ? (
           <div className="warm-card flex justify-center py-14">
             <Spinner />
@@ -437,9 +546,7 @@ export default function Favorites() {
         ) : phrases.length === 0 ? (
           <div className="warm-card flex flex-col items-center px-6 py-14 text-center">
             <IllustrationEmptyRecords className="mb-4 size-18" />
-            <p className="text-base font-medium text-foreground">
-              你的个人话术库还是空的
-            </p>
+            <p className="text-base font-medium text-foreground">你的个人话术库还是空的</p>
             <p className="mt-1.5 max-w-sm text-xs leading-5 text-muted-foreground">
               在沟通工作台看到顺眼的单条回复时，点击右上角「存话术」，或手动新建你常用的委婉拒绝/安抚金句。
             </p>
@@ -480,6 +587,22 @@ export default function Favorites() {
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-1.5">
+                        <input
+                          type="checkbox"
+                          aria-label="选择话术"
+                          checked={selected.includes(phrase.id)}
+                          onChange={(e) =>
+                            setSelected(
+                              e.target.checked
+                                ? [...selected, phrase.id]
+                                : selected.filter((id) => id !== phrase.id),
+                            )
+                          }
+                        />
+                        {phrase.folder && <span className="text-xs break-all">{phrase.folder}</span>}
+                        {phrase.tags && (
+                          <span className="text-xs text-primary break-all">{phrase.tags}</span>
+                        )}
                         {phrase.isPinned && (
                           <span className="inline-flex items-center gap-1 rounded-full bg-[#FDF2EE] px-2 py-0.5 text-[10px] font-semibold text-[#C4553A]">
                             <Pin className="size-2.5 fill-current" />
@@ -525,7 +648,9 @@ export default function Favorites() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleDeletePhrase(phrase.id)}
+                          onClick={() => {
+                            if (confirm("删除这条话术？")) void handleDeletePhrase(phrase.id);
+                          }}
                           title="删除话术"
                           className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-secondary hover:text-destructive"
                         >
@@ -552,25 +677,17 @@ export default function Favorites() {
                       size="sm"
                       onClick={() => handleCopyPhrase(phrase.id, phrase.content)}
                       className={`h-8 gap-1.5 rounded-lg border-border bg-card text-xs shadow-none ${
-                        isCopied
-                          ? "border-[#CCE5D6] bg-[#EEF6F1] text-[#2C6E4F]"
-                          : "hover:bg-secondary"
+                        isCopied ? "border-[#CCE5D6] bg-[#EEF6F1] text-[#2C6E4F]" : "hover:bg-secondary"
                       }`}
                     >
-                      {isCopied ? (
-                        <Check className="size-3.5" />
-                      ) : (
-                        <Copy className="size-3.5" />
-                      )}
+                      {isCopied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
                       {isCopied ? "已复制" : "复制"}
                     </Button>
                     <Button
                       type="button"
                       variant="ghost"
                       size="sm"
-                      onClick={() =>
-                        handleSendToWorkspace(phrase.content, phrase.roleBackground)
-                      }
+                      onClick={() => handleSendToWorkspace(phrase.content, phrase.roleBackground)}
                       className="h-8 rounded-lg px-2.5 text-xs text-muted-foreground hover:bg-secondary hover:text-foreground"
                     >
                       带回工作台润色
@@ -592,12 +709,8 @@ export default function Favorites() {
       ) : (
         <div className="space-y-3.5">
           {filteredLegacy.map((item) => {
-            const profile = item.personProfileId
-              ? profileSummaryMap[item.personProfileId]
-              : undefined;
-            const palette = getRelationshipPalette(
-              profile?.relationship || item.roleBackground
-            );
+            const profile = item.personProfileId ? profileSummaryMap[item.personProfileId] : undefined;
+            const palette = getRelationshipPalette(profile?.relationship || item.roleBackground);
             const isExpanded = expandedId === item.id;
 
             return (
@@ -633,10 +746,7 @@ export default function Favorites() {
                     </p>
                   </div>
 
-                  <div
-                    className="flex shrink-0 items-center gap-1"
-                    onClick={(e) => e.stopPropagation()}
-                  >
+                  <div className="flex shrink-0 items-center gap-1" onClick={(e) => e.stopPropagation()}>
                     <Button
                       variant="outline"
                       size="sm"
@@ -701,15 +811,14 @@ export default function Favorites() {
                         <ReplySuggestionCard
                           key={suggestion.id}
                           suggestion={suggestion}
-                          onCopy={(text) => {
-                            navigator.clipboard.writeText(text);
+                          onCopy={async (text) => {
+                            await navigator.clipboard.writeText(text);
                             toast.success("已复制到剪贴板");
                           }}
                           onContinue={(s) => handleContinueFromLegacy(item, s)}
                           secondaryAction={{
                             label: "带回工作台",
-                            onClick: (s) =>
-                              handleSendToWorkspace(s.content, item.roleBackground),
+                            onClick: (s) => handleSendToWorkspace(s.content, item.roleBackground),
                           }}
                           compact
                         />
@@ -735,6 +844,18 @@ export default function Favorites() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3.5">
+            <Input
+              placeholder="文件夹名称"
+              maxLength={64}
+              value={folder}
+              onChange={(e) => setFolder(e.target.value)}
+            />
+            <Input
+              placeholder="自定义标签，空格分隔"
+              maxLength={255}
+              value={tags}
+              onChange={(e) => setTags(e.target.value)}
+            />
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-foreground">话术内容</label>
               <Textarea

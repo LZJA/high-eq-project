@@ -35,6 +35,8 @@ public class PersonProfileService extends ServiceImpl<PersonProfileMapper, Perso
     private final HistoryMapper historyMapper;
     private final UserMapper userMapper;
     private final QuotaService quotaService;
+    @org.springframework.beans.factory.annotation.Autowired
+    private org.springframework.jdbc.core.JdbcTemplate jdbc;
     private final ProfileChatHistoryMapper profileChatHistoryMapper;
     private final ProfileReplySuggestionMapper profileReplySuggestionMapper;
 
@@ -151,6 +153,7 @@ public class PersonProfileService extends ServiceImpl<PersonProfileMapper, Perso
     @Transactional
     public void deleteProfile(String profileId, String userId) {
         PersonProfile profile = requireProfile(profileId, userId);
+        jdbc.update("DELETE FROM relationship_memory WHERE user_id=? AND profile_id=?", userId, profileId);
         profile.setStatus(0);
         baseMapper.updateById(profile);
 

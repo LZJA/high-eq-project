@@ -4,6 +4,7 @@ type Theme = "light" | "dark";
 
 interface ThemeContextType {
   theme: Theme;
+  preference: Theme | "system";
   toggleTheme?: () => void;
   switchable: boolean;
 }
@@ -21,35 +22,35 @@ export function ThemeProvider({
   defaultTheme = "light",
   switchable = false,
 }: ThemeProviderProps) {
-  const [theme, setTheme] = useState<Theme>(() => {
-    if (switchable) {
-      const stored = localStorage.getItem("theme");
-      return (stored as Theme) || defaultTheme;
-    }
-    return defaultTheme;
+  const [preference, setPreference] = useState<Theme | "system">(() => {
+    const value = localStorage.getItem("theme");
+    return value === "light" || value === "dark" ? value : "system";
   });
-
+  const query = "(prefers-color-scheme: dark)";
+  const [systemDark, setSystemDark] = useState(() => window.matchMedia(query).matches);
+  const theme = switchable
+    ? preference === "system"
+      ? systemDark
+        ? "dark"
+        : "light"
+      : preference
+    : defaultTheme;
   useEffect(() => {
-    const root = document.documentElement;
-    if (theme === "dark") {
-      root.classList.add("dark");
-    } else {
-      root.classList.remove("dark");
-    }
-
-    if (switchable) {
-      localStorage.setItem("theme", theme);
-    }
-  }, [theme, switchable]);
-
-  const toggleTheme = switchable
-    ? () => {
-        setTheme(prev => (prev === "light" ? "dark" : "light"));
-      }
-    : undefined;
-
+    const media = window.matchMedia(query);
+    const change = () => setSystemDark(media.matches);
+    media.addEventListener("change", change);
+    return () => media.removeEventListener("change", change);
+  }, []);
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", theme === "dark");
+  }, [theme]);
+  const toggleTheme = () => {
+    const next = preference === "system" ? "light" : preference === "light" ? "dark" : "system";
+    setPreference(next);
+    localStorage.setItem("theme", next);
+  };
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme, switchable }}>
+    <ThemeContext.Provider value={{ preference, theme, toggleTheme, switchable }}>
       {children}
     </ThemeContext.Provider>
   );

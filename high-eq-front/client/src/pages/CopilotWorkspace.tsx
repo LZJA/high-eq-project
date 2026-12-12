@@ -8,7 +8,6 @@ import {
   X,
   Check,
   Pencil,
-  Trash2,
   MessageSquarePlus,
   PanelLeft,
   Compass,
@@ -30,7 +29,26 @@ import {
 } from "@/lib/api";
 import { AI_MODELS, type PersonProfile } from "@/types";
 import { useQuota } from "@/hooks/useQuota";
-import { uploadChatImageToOss } from "@/lib/oss";
+import { useAuth } from "@/contexts/AuthContext";
+import { assistantAPI, type Memory } from "@/lib/api";
+import {
+  readLocal,
+  storeLocal,
+  draftKey,
+  remember,
+  stylePrompt,
+  transcript,
+  type Style,
+} from "@/lib/workspace";
+import { AssistantTools, MemoryPanel } from "@/components/AssistantTools";
+import { ScreenReaderDialog } from "@/components/ScreenReaderDialog";
+import { ReplyDeck } from "@/components/ReplyDeck";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@/components/ui/dropdown-menu";
 import { consumeHomeReplyDraft } from "@/lib/homeDraft";
 import {
   inferSceneTag,
@@ -40,7 +58,7 @@ import {
 } from "@/lib/talktypeCopilot";
 import { AppNav } from "@/components/AppNav";
 import { ModelSelector } from "@/components/ModelSelector";
-import { ImagePreview } from "@/components/ImagePreview";
+
 import { SubtextInsightCard } from "@/components/SubtextInsightCard";
 import {
   ReplySuggestionCard,
@@ -58,13 +76,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
-import { Spinner } from "@/components/ui/spinner";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import {
   Dialog,
   DialogContent,
@@ -74,16 +87,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-const PRESET_ROLES = [
-  "同事",
-  "领导",
-  "伴侣",
-  "朋友",
-  "客户",
-  "家人",
-  "老师",
-  "陌生人",
-];
+const PRESET_ROLES = ["同事", "领导", "伴侣", "朋友", "客户", "家人", "老师", "陌生人"];
 
 const QUICK_INTENTS = [
   "委婉拒绝，不伤关系",
@@ -94,13 +98,7 @@ const QUICK_INTENTS = [
   "温和坚定亮明边界",
 ];
 
-const REWRITE_GOALS = [
-  "更温柔克制",
-  "更有边界感",
-  "更像微信口语",
-  "精简字数",
-  "更专业正式",
-];
+const REWRITE_GOALS = ["更温柔克制", "更有边界感", "更像微信口语", "精简字数", "更专业正式"];
 
 const STARTER_SCENARIOS: Array<{
   title: string;
@@ -139,11 +137,13 @@ const STARTER_SCENARIOS: Array<{
   },
 ];
 
-const PREFS_STORAGE_KEY = "higheq:reply_prefs_v1";
+function prefsKey() {
+  return "higheq:reply_prefs_v2:" + JSON.parse(localStorage.getItem("user") || "{}").id;
+}
 
 function loadSavedReplyPrefs(): { role?: string; model?: string } {
   try {
-    const raw = localStorage.getItem(PREFS_STORAGE_KEY);
+    const raw = localStorage.getItem(prefsKey());
     return raw ? JSON.parse(raw) : {};
   } catch {
     return {};
@@ -153,7 +153,7 @@ function loadSavedReplyPrefs(): { role?: string; model?: string } {
 function saveReplyPrefs(patch: { role?: string; model?: string }) {
   try {
     const current = loadSavedReplyPrefs();
-    localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ ...current, ...patch }));
+    localStorage.setItem(prefsKey(), JSON.stringify({ ...current, ...patch }));
   } catch {
     // ignore
   }
@@ -206,17 +206,11 @@ interface CopilotWorkspaceProps {
   initialProfileId?: string;
 }
 
-export default function CopilotWorkspace({
-  initialSessionId,
-  initialProfileId,
-}: CopilotWorkspaceProps) {
-  const [, navigate] = useLocation();
-  const {
-    remainingQuota: hookRemainingQuota,
-    isUnlimited,
-    tier,
-    refresh: refreshQuota,
-  } = useQuota();
+export default function CopilotWorkspace({ initialSessionId, initialProfileId }: CopilotWorkspaceProps) {
+  const [location, navigate] = useLocation();
+  const uid = useAuth().user!.id;
+  const { isLoading: isQuotaLoading } = useQuota();
+  const { remainingQuota: hookRemainingQuota, isUnlimited, tier, refresh: refreshQuota } = useQuota();
 
   // Sidebar & directory state
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
@@ -226,12 +220,10 @@ export default function CopilotWorkspace({
   const [isLoadingSidebar, setIsLoadingSidebar] = useState(true);
 
   // Active session state
-  const [activeSessionId, setActiveSessionId] = useState<string | null>(
-    initialSessionId || null
-  );
+  const [activeSessionId, setActiveSessionId] = useState<string | null>(initialSessionId || null);
   const [activeSession, setActiveSession] = useState<ReplyChatSessionDetail | null>(null);
   const [isLoadingSession, setIsLoadingSession] = useState(Boolean(initialSessionId));
-  const [timelineExpanded, setTimelineExpanded] = useState(true);
+  const [timelineExpanded, setTimelineExpanded] = useState(false);
 
   // Composer state
   const [mode, setMode] = useState<"reply" | "rewrite">("reply");
@@ -247,22 +239,42 @@ export default function CopilotWorkspace({
   const [userIntent, setUserIntent] = useState("");
   const [draftReply, setDraftReply] = useState("");
   const [rewriteGoals, setRewriteGoals] = useState<string[]>(["更温柔克制"]);
-  const [chatImage, setChatImage] = useState<string | null>(null);
-  const [previewImage, setPreviewImage] = useState<string | null>(null);
-  const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [files, setFiles] = useState<File[]>([]);
+  const [extra, setExtra] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [auto, setAuto] = useState(false);
+  const [style, setStyle] = useState<Style>(() => readLocal(uid + ":style", {}));
+  const [memories, setMemories] = useState<Memory[]>([]);
+  const [loadingStage, setStage] = useState("");
+  const [failed, setFailed] = useState(false);
+  const request = useRef<AbortController | null>(null);
+  const [originals, setOriginals] = useState<Record<string, SuggestionCardData>>({});
+  const [copied, setCopied] = useState<SuggestionCardData | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [batch, setBatch] = useState(0);
+  const [batches, setBatches] = useState<
+    { suggestions: SuggestionCardData[]; insight: SubtextInsight | null }[]
+  >([]);
+  const [term, setTerm] = useState("");
+  const [more, setMore] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [moreBusy, setMoreBusy] = useState(false);
+  const [searchResults, setSearchResults] = useState<ReplyChatSessionListItem[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [summaryBusy, setSummaryBusy] = useState(false);
+  const [showBottom, setShowBottom] = useState(false);
+  const [phase, setPhase] = useState<"reply" | "rewrite">("reply");
+  const [lastDraft, setLastDraft] = useState("");
+  const [lastIntent, setLastIntent] = useState("");
 
   const [modelPreference, setModelPreference] = useState(() => {
     const saved = loadSavedReplyPrefs().model;
-    return saved && AI_MODELS.some((m) => m.value === saved)
-      ? saved
-      : "deepseek-v4-flash";
+    return saved && AI_MODELS.some((m) => m.value === saved) ? saved : "deepseek-v4-flash";
   });
 
   // TalkType integration
   const talkTypeProfile = useMemo(() => loadCopilotTalkTypeProfile(), []);
-  const [useTalkType, setUseTalkType] = useState<boolean>(() =>
-    loadUseTalkTypePref(true)
-  );
+  const [useTalkType, setUseTalkType] = useState<boolean>(() => loadUseTalkTypePref(true));
 
   // Results state
   const [latestInsight, setLatestInsight] = useState<SubtextInsight | null>(null);
@@ -301,16 +313,151 @@ export default function CopilotWorkspace({
   // Keep model valid for current tier
   useEffect(() => {
     const current = AI_MODELS.find((m) => m.value === modelPreference);
-    if (current && tier && !current.tier.includes(tier as "free" | "lite" | "pro")) {
+    if (!isQuotaLoading && current && tier && !current.tier.includes(tier as "free" | "lite" | "pro")) {
       setModelPreference("deepseek-v4-flash");
     }
-  }, [tier, modelPreference]);
+  }, [tier, modelPreference, isQuotaLoading]);
 
   useEffect(() => {
-    if (!supportsImage && chatImage) {
-      setChatImage(null);
+    function update() {
+      const v = window.visualViewport;
+      const inset = v ? Math.max(0, window.innerHeight - v.height - v.offsetTop) : 0;
+      document.documentElement.style.setProperty("--keyboard", inset > 90 ? inset + "px" : "0px");
+      document.documentElement.classList.toggle("typing", inset > 90);
+      setShowBottom(
+        window.scrollY > 180 &&
+          document.documentElement.scrollHeight - window.scrollY - window.innerHeight > 200,
+      );
     }
-  }, [supportsImage, chatImage]);
+    update();
+    window.visualViewport?.addEventListener("resize", update);
+    window.addEventListener("scroll", update);
+    return () => {
+      window.visualViewport?.removeEventListener("resize", update);
+      window.removeEventListener("scroll", update);
+      document.documentElement.classList.remove("typing");
+      document.documentElement.style.removeProperty("--keyboard");
+    };
+  }, []);
+  const personalContext = [
+    useTalkType ? talkTypeProfile?.contextPrompt : "",
+    stylePrompt(style),
+    ...memories.slice(0, 10).map((m) => "已确认的关系记忆：" + m.content),
+  ]
+    .filter(Boolean)
+    .join("\n");
+  const busy = isAppendingLog || isGenerating || isRegenerating || isAdopting || summaryBusy;
+  const currentKey = draftKey(uid, activeSessionId, selectedProfile?.id);
+  const activeKey = uid + ":current";
+  const bottom = useRef<HTMLDivElement | null>(null);
+  const hydrate = (id?: string | null, profile?: string) => {
+    const data = readLocal<{
+      mode: "reply" | "rewrite";
+      message: string;
+      draft: string;
+      intent: string;
+      goals: string[];
+      role: string;
+    } | null>(draftKey(uid, id, profile), null, true);
+    if (data) {
+      setMode(data.mode);
+      setOpponentMessage(data.message);
+      setDraftReply(data.draft);
+      setUserIntent(data.intent);
+      setRewriteGoals(data.goals);
+      if (!profile && data.role) setRoleBackground(data.role);
+    }
+  };
+  useEffect(() => {
+    if (!ready || isLoadingSession) return;
+    storeLocal(
+      currentKey,
+      {
+        mode,
+        message: opponentMessage,
+        draft: draftReply,
+        intent: userIntent,
+        goals: rewriteGoals,
+        role: selectedProfile ? "" : roleBackground,
+      },
+      true,
+    );
+    storeLocal(
+      activeKey,
+      activeSessionId
+        ? "/reply-chat/" + activeSessionId
+        : selectedProfile
+          ? "/profiles/" + selectedProfile.id + "/chat"
+          : null,
+      true,
+    );
+  }, [
+    currentKey,
+    ready,
+    isLoadingSession,
+    mode,
+    opponentMessage,
+    draftReply,
+    userIntent,
+    rewriteGoals,
+    roleBackground,
+  ]);
+  useEffect(
+    () => () => {
+      request.current?.abort();
+    },
+    [],
+  );
+  useEffect(() => {
+    const id = setTimeout(() => setTerm(sidebarSearch.trim()), 240);
+    return () => clearTimeout(id);
+  }, [sidebarSearch]);
+  useEffect(() => {
+    let live = true;
+    if (!term) {
+      setSearchResults([]);
+      setSearching(false);
+      return;
+    }
+    setSearching(true);
+    replyChatAPI
+      .listSessions(1, 40, term)
+      .then((r) => {
+        if (live) {
+          setSearchResults(r.data.items);
+          setMore(r.data.total > r.data.items.length);
+        }
+      })
+      .catch(() => toast.error("搜索失败"))
+      .finally(() => {
+        if (live) setSearching(false);
+      });
+    return () => {
+      live = false;
+    };
+  }, [term]);
+  async function loadMore() {
+    const list = term ? searchResults : sessions;
+    setMoreBusy(true);
+    try {
+      const r = await replyChatAPI.listSessions(Math.floor(list.length / 40) + 1, 40, term);
+      const next = Array.from(new Map([...list, ...r.data.items].map((s) => [s.id, s])).values());
+      if (term) setSearchResults(next);
+      else setSessions(next);
+      if (term) setMore(next.length < r.data.total);
+      else setHasMore(next.length < r.data.total);
+    } catch {
+      toast.error("无法加载更多对话");
+    } finally {
+      setMoreBusy(false);
+    }
+  }
+  useEffect(() => {
+    if (!isQuotaLoading && auto && ready && opponentMessage && !isGenerating) {
+      setAuto(false);
+      void handleGenerate();
+    }
+  }, [isQuotaLoading, auto, ready, opponentMessage]);
 
   useEffect(() => {
     saveReplyPrefs({ model: modelPreference });
@@ -324,10 +471,10 @@ export default function CopilotWorkspace({
         replyChatAPI.listSessions(1, 40).catch(() => ({ data: { items: [] } })),
       ]);
       const loadedProfiles: PersonProfile[] = profilesRes?.data || [];
-      const loadedSessions: ReplyChatSessionListItem[] =
-        sessionsRes?.data?.items || [];
+      const loadedSessions: ReplyChatSessionListItem[] = sessionsRes?.data?.items || [];
       setProfiles(loadedProfiles);
       setSessions(loadedSessions);
+      setHasMore(sessionsRes?.data?.total > loadedSessions.length);
       return { loadedProfiles, loadedSessions };
     } finally {
       setIsLoadingSidebar(false);
@@ -341,13 +488,24 @@ export default function CopilotWorkspace({
         const res = await replyChatAPI.getSession(sessionId);
         const detail: ReplyChatSessionDetail | undefined = res?.data;
         if (!detail) {
+          storeLocal(activeKey, null, true);
           toast.error("会话不存在或已删除");
           setActiveSessionId(null);
           setActiveSession(null);
-          return;
+          return false;
         }
         setActiveSessionId(detail.id);
         setActiveSession(detail);
+        setLastDraft(detail.lastDraft || "");
+        setLastIntent(detail.lastIntent || "");
+        setPhase(detail.mode === "rewrite" ? "rewrite" : "reply");
+        if (detail.lastGoals) setRewriteGoals(detail.lastGoals.split("、"));
+        if (detail.modelPreference && AI_MODELS.some((m) => m.value === detail.modelPreference))
+          setModelPreference(detail.modelPreference);
+        window.setTimeout(() => {
+          const el = timelineEndRef.current?.parentElement;
+          if (el) el.scrollTop = el.scrollHeight;
+        }, 60);
         setLatestInsight(detail.latestInsight || null);
         setSuggestions(
           (detail.latestSuggestions || []).map((item) => ({
@@ -356,7 +514,7 @@ export default function CopilotWorkspace({
             reason: item.reason,
             styleLabel: item.styleLabel,
             isAdopted: item.isAdopted === 1 || item.isAdopted === true,
-          }))
+          })),
         );
         if (detail.mode === "rewrite" || detail.mode === "reply") {
           setMode(detail.mode);
@@ -371,24 +529,41 @@ export default function CopilotWorkspace({
         } else {
           setSelectedProfile(null);
         }
+        return true;
       } catch (err: any) {
+        setActiveSessionId(null);
+        storeLocal(activeKey, null, true);
         toast.error(err?.response?.data?.message || "加载会话失败");
       } finally {
         setIsLoadingSession(false);
       }
     },
-    [profiles]
+    [profiles],
   );
 
   // Initial load: profiles + sessions + draft + route params
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const { loadedProfiles, loadedSessions } = await loadSidebarData();
+      const { loadedProfiles } = await loadSidebarData();
       if (cancelled) return;
 
-      const draft = consumeHomeReplyDraft();
+      const draft = !initialProfileId && !initialSessionId ? consumeHomeReplyDraft() : null;
+      const resume = readLocal(activeKey, "", true);
+      if (
+        !draft &&
+        !initialSessionId &&
+        !initialProfileId &&
+        /^\/(reply-chat\/[\w-]+|profiles\/[\w-]+\/chat)$/.test(resume)
+      ) {
+        navigate(resume, { replace: true });
+        return;
+      }
       if (draft) {
+        if (draft.autoGenerate) {
+          setAuto(true);
+          setModelPreference("deepseek-v4-flash");
+        }
         if (draft.mode === "rewrite") setMode("rewrite");
         if (draft.chatContent) setOpponentMessage(draft.chatContent);
         if (draft.draftReply) setDraftReply(draft.draftReply);
@@ -401,20 +576,20 @@ export default function CopilotWorkspace({
       }
 
       if (initialSessionId) {
-        await loadSessionDetail(initialSessionId, loadedProfiles);
+        if (await loadSessionDetail(initialSessionId, loadedProfiles)) hydrate(initialSessionId);
+        else {
+          navigate("/app", { replace: true });
+          return;
+        }
       } else if (initialProfileId) {
         const matchedProfile = loadedProfiles.find((p) => p.id === initialProfileId) || null;
         if (matchedProfile) {
           setSelectedProfile(matchedProfile);
           setRoleBackground(buildProfileRoleBackground(matchedProfile));
-          const latestForProfile = loadedSessions.find(
-            (s) => s.personProfileId === matchedProfile.id
-          );
-          if (latestForProfile && !draft) {
-            await loadSessionDetail(latestForProfile.id, loadedProfiles);
-          }
+          hydrate(null, initialProfileId);
         }
-      }
+      } else if (!draft) hydrate();
+      if (!cancelled) setReady(true);
     })();
 
     return () => {
@@ -426,15 +601,17 @@ export default function CopilotWorkspace({
   // Keyboard shortcuts: 1-5 to quick-copy suggestions when not typing in input
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey ||
+        document.querySelector('[role="dialog"]') ||
+        isGenerating
+      )
+        return;
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName?.toLowerCase();
-      if (
-        tag === "input" ||
-        tag === "textarea" ||
-        tag === "select" ||
-        target?.isContentEditable
-      ) {
+      if (tag === "input" || tag === "textarea" || tag === "select" || target?.isContentEditable) {
         return;
       }
       if (/^[1-5]$/.test(e.key) && suggestions.length > 0) {
@@ -442,47 +619,53 @@ export default function CopilotWorkspace({
         const item = suggestions[index];
         if (item) {
           e.preventDefault();
-          navigator.clipboard?.writeText(item.content).then(() => {
-            toast.success(`已快捷复制第 ${e.key} 条回复`);
-          });
+          handleCopySuggestion(item).catch(() => toast.error("复制失败，请手动选择文字"));
         }
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [suggestions]);
+  }, [suggestions, isGenerating]);
 
-  const startNewChat = (bindProfile?: PersonProfile | null) => {
+  const startNewChat = (profile?: PersonProfile | null) => {
+    if (busy) return;
+    storeLocal(activeKey, null, true);
+    const target = profile ? "/profiles/" + profile.id + "/chat" : "/app";
+    if (location !== target) {
+      navigate(target);
+      return;
+    }
+    setMobileSidebarOpen(false);
     setActiveSessionId(null);
     setActiveSession(null);
-    setLatestInsight(null);
     setSuggestions([]);
+    setLatestInsight(null);
     setSavedSuggestionIds(new Set());
+    setBatches([]);
+    setBatch(0);
+    setOriginals({});
+    setCopied(null);
     setOpponentMessage("");
     setDraftReply("");
     setUserIntent("");
-    setChatImage(null);
-    if (bindProfile) {
-      setSelectedProfile(bindProfile);
-      setRoleBackground(buildProfileRoleBackground(bindProfile));
-    } else {
-      setSelectedProfile(null);
-    }
-    setMobileSidebarOpen(false);
+    setLastDraft("");
+    setLastIntent("");
+    setMode("reply");
+    setRewriteGoals(["更温柔克制"]);
+    setFiles([]);
+    setSelectedProfile(profile || null);
+    setRoleBackground(profile ? buildProfileRoleBackground(profile) : "");
+    setMemories([]);
+    setFailed(false);
+    if (activeSessionId) hydrate(null, profile?.id);
   };
-
   const handleSelectProfile = async (profile: PersonProfile) => {
-    setSelectedProfile(profile);
-    setRoleBackground(buildProfileRoleBackground(profile));
+    if (busy) return;
+    const res = await replyChatAPI.listSessions(1, 1, undefined, profile.id).catch(() => null);
+    const recent = res?.data?.items?.[0];
     setMobileSidebarOpen(false);
-    const existing = sessions.find((s) => s.personProfileId === profile.id);
-    if (existing) {
-      await loadSessionDetail(existing.id);
-      toast.message(`已切换到与「${profile.name}」的最近对话`);
-    } else {
-      startNewChat(profile);
-      toast.message(`已关联「${profile.name}」档案，直接开始沟通吧`);
-    }
+    if (recent?.status === "active") navigate("/reply-chat/" + recent.id);
+    else startNewChat(profile);
   };
 
   const handleToggleTalkType = (checked: boolean) => {
@@ -490,76 +673,33 @@ export default function CopilotWorkspace({
     saveUseTalkTypePref(checked);
   };
 
-  const uploadImageFile = (file: File) => {
-    if (!file.type.startsWith("image/")) {
-      toast.error("请上传图片文件");
-      return;
-    }
-    if (file.size > 10 * 1024 * 1024) {
-      toast.error("图片大小不能超过 10MB");
-      return;
-    }
-    setIsUploadingImage(true);
-    uploadChatImageToOss(file)
-      .then((publicUrl: string) => {
-        setChatImage(publicUrl);
-        toast.success("聊天截图已上传");
-      })
-      .catch((error: any) => {
-        toast.error(error?.message || "图片上传失败");
-      })
-      .finally(() => {
-        setIsUploadingImage(false);
+  function chooseImages(list: File[]) {
+    if (!canUseImageModels) {
+      toast.message("截图识别需 Lite 或 PRO 会员", {
+        action: { label: "查看权益", onClick: () => navigate("/orders") },
       });
-  };
-
-  const handleScreenshotClick = () => {
-    if (supportsImage) {
-      fileInputRef.current?.click();
       return;
     }
-    if (canUseImageModels) {
-      setModelPreference("qwen3-vl-plus");
-      toast.message("已自动切换到「高级截图模型」，请选择聊天截图");
-      window.setTimeout(() => fileInputRef.current?.click(), 80);
+    if (list.length > 5 || list.some((f) => !f.type.startsWith("image/") || f.size > 10485760)) {
+      toast.error("最多 5 张，每张不超过 10MB");
       return;
     }
-    toast.message("聊天截图识别为 Lite / PRO 会员专属能力", {
-      action: {
-        label: "去开通",
-        onClick: () => navigate("/orders"),
-      },
-    });
-  };
-
-  const handlePasteImage = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
-    const items = e.clipboardData?.items;
-    if (!items) return;
-    for (let i = 0; i < items.length; i += 1) {
-      const item = items[i];
-      if (item.type.startsWith("image/")) {
-        e.preventDefault();
-        const file = item.getAsFile();
-        if (!file) return;
-        if (!canUseImageModels) {
-          toast.message("聊天截图识别为 Lite / PRO 会员专属能力", {
-            action: { label: "去开通", onClick: () => navigate("/orders") },
-          });
-          return;
-        }
-        if (!supportsImage) {
-          setModelPreference("qwen3-vl-plus");
-          toast.message("检测到粘贴图片，已自动切换到「高级截图模型」");
-        }
-        uploadImageFile(file);
-        return;
-      }
+    setFiles(list);
+  }
+  function handleScreenshotClick() {
+    if (!canUseImageModels) return chooseImages([]);
+    fileInputRef.current?.click();
+  }
+  function handlePasteImage(e: React.ClipboardEvent<HTMLTextAreaElement>) {
+    const images = Array.from(e.clipboardData.files).filter((f) => f.type.startsWith("image/"));
+    if (images.length) {
+      e.preventDefault();
+      chooseImages(images);
     }
-  };
-
+  }
   const toggleRewriteGoal = (goal: string) => {
     setRewriteGoals((prev) =>
-      prev.includes(goal) ? prev.filter((item) => item !== goal) : [...prev, goal]
+      prev.includes(goal) ? prev.filter((item) => item !== goal) : [...prev, goal],
     );
   };
 
@@ -577,33 +717,43 @@ export default function CopilotWorkspace({
   };
 
   const handleGenerate = async () => {
-    if (isGenerating) return;
+    if (busy || !ready || isQuotaLoading || activeSession?.status === "completed") return;
+    if (
+      opponentMessage.length > 5000 ||
+      (mode === "rewrite" ? draftReply.length > 5000 : userIntent.length > 300)
+    ) {
+      toast.error("消息和草稿最多 5000 字，真实想法最多 300 字");
+      return;
+    }
 
     if (mode === "rewrite") {
       if (!draftReply.trim()) {
+        document.getElementById("copilot-draft-reply")?.focus();
         toast.error("请输入你想润色的原始草稿");
         return;
       }
     } else {
-      if (!opponentMessage.trim() && !chatImage) {
+      if (!opponentMessage.trim()) {
+        document.getElementById("copilot-opponent-msg")?.focus();
         toast.error("请输入对方发来的消息，或上传聊天截图");
         return;
       }
     }
 
     if (!isUnlimited && hookRemainingQuota < selectedModelCost) {
-      toast.error(
-        `当前剩余点数不足（需要 ${selectedModelCost} 点，剩余 ${hookRemainingQuota} 点）`,
-        {
-          action: {
-            label: "升级会员",
-            onClick: () => navigate("/orders"),
-          },
-        }
-      );
+      toast.error(`当前剩余点数不足（需要 ${selectedModelCost} 点，剩余 ${hookRemainingQuota} 点）`, {
+        action: {
+          label: "升级会员",
+          onClick: () => navigate("/orders"),
+        },
+      });
       return;
     }
 
+    const controller = new AbortController();
+    request.current = controller;
+    setStage(activeSessionId ? "正在整理上下文…" : "正在创建会话…");
+    setFailed(false);
     setIsGenerating(true);
     try {
       let targetSessionId = activeSessionId;
@@ -620,27 +770,42 @@ export default function CopilotWorkspace({
           throw new Error(created?.message || "创建会话失败");
         }
         targetSessionId = created.data.id;
+        if (controller.signal.aborted) return;
+        storeLocal(currentKey, null, true);
         setActiveSessionId(targetSessionId);
       }
 
-      const res = await replyChatAPI.generateSuggestions(targetSessionId!, {
-        opponentMessage: opponentMessage.trim() || undefined,
-        chatImage: supportsImage ? chatImage : null,
-        userIntent: userIntent.trim() || undefined,
-        modelPreference,
-        mode,
-        draftReply: mode === "rewrite" ? draftReply.trim() : undefined,
-        rewriteGoals: mode === "rewrite" ? rewriteGoals : undefined,
-        talkTypeContext:
-          useTalkType && talkTypeProfile ? talkTypeProfile.contextPrompt : undefined,
-        roleBackground: effectiveRoleBackground,
-      });
+      setStage(mode === "rewrite" ? "正在润色原稿…" : "正在分析并生成回复…");
+      const res = await replyChatAPI.generateSuggestions(
+        targetSessionId!,
+        {
+          opponentMessage: opponentMessage.trim() || undefined,
+
+          userIntent: mode === "reply" ? userIntent.trim() || undefined : undefined,
+          modelPreference,
+          mode,
+          draftReply: mode === "rewrite" ? draftReply.trim() : undefined,
+          rewriteGoals: mode === "rewrite" ? rewriteGoals : undefined,
+          talkTypeContext: personalContext || undefined,
+          roleBackground: effectiveRoleBackground,
+        },
+        controller.signal,
+      );
 
       if (res?.code !== 200) {
         throw new Error(res?.message || "生成失败，请稍后重试");
       }
 
+      if (controller.signal.aborted) return;
+      setStage("正在同步对话记录…");
       const payload = res.data;
+      setCopied(null);
+      setOriginals({});
+      setBatches([]);
+      setBatch(0);
+      setPhase(mode);
+      setLastDraft(mode === "rewrite" ? draftReply : "");
+      setLastIntent(mode === "reply" ? userIntent : "");
       setLatestInsight(payload?.insight || null);
       setSuggestions(
         (payload?.suggestions || []).map((item: any) => ({
@@ -649,36 +814,44 @@ export default function CopilotWorkspace({
           reason: item.reason,
           styleLabel: item.styleLabel,
           isAdopted: item.isAdopted === 1 || item.isAdopted === true,
-        }))
+        })),
       );
       setSavedSuggestionIds(new Set());
 
       // Refresh full session timeline & sidebar list + quota
       const [detailRes, sessionsRes] = await Promise.all([
-        replyChatAPI.getSession(targetSessionId!),
-        replyChatAPI.listSessions(1, 40),
+        replyChatAPI.getSession(targetSessionId!).catch(() => null),
+        replyChatAPI.listSessions(1, 40).catch(() => null),
         refreshQuota(),
       ]);
+      if (controller.signal.aborted) return;
       if (detailRes?.data) {
         setActiveSession(detailRes.data);
       }
       if (sessionsRes?.data?.items) {
         setSessions(sessionsRes.data.items);
+        setHasMore(sessionsRes.data.total > sessionsRes.data.items.length);
       }
 
       // Clear per-turn input so user can immediately paste next reply
       setOpponentMessage("");
-      setChatImage(null);
+      setUserIntent("");
+      setTimelineExpanded(false);
       if (mode === "rewrite") {
         setDraftReply("");
       }
 
-      toast.success(mode === "rewrite" ? "草稿润色完成" : "已生成 5 条高情商回复");
+      toast.success(mode === "rewrite" ? "草稿润色完成" : "回复已生成");
 
       window.setTimeout(() => {
         resultsSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       }, 100);
     } catch (err: any) {
+      if (controller.signal.aborted) {
+        toast.message("已停止等待，已提交的任务可能继续执行，请先查看会话和点数");
+        return;
+      }
+      setFailed(true);
       const msg = err?.response?.data?.message || err?.message || "生成回复失败";
       toast.error(msg);
     } finally {
@@ -687,7 +860,7 @@ export default function CopilotWorkspace({
   };
 
   const handleRegenerate = async () => {
-    if (!activeSessionId || isRegenerating) return;
+    if (!activeSessionId || busy) return;
     if (!isUnlimited && hookRemainingQuota < selectedModelCost) {
       toast.error("剩余点数不足，无法换一批");
       return;
@@ -696,14 +869,13 @@ export default function CopilotWorkspace({
     setIsRegenerating(true);
     try {
       const res = await replyChatAPI.regenerateSuggestions(activeSessionId, {
-        userIntent: userIntent.trim() || undefined,
+        userIntent: lastIntent || undefined,
         modelPreference,
         excludeSuggestionIds: suggestions.map((s) => s.id),
-        mode,
-        draftReply: mode === "rewrite" ? draftReply.trim() || undefined : undefined,
+        mode: phase,
+        draftReply: lastDraft || undefined,
         rewriteGoals: mode === "rewrite" ? rewriteGoals : undefined,
-        talkTypeContext:
-          useTalkType && talkTypeProfile ? talkTypeProfile.contextPrompt : undefined,
+        talkTypeContext: personalContext || undefined,
         roleBackground: effectiveRoleBackground,
       });
 
@@ -711,6 +883,9 @@ export default function CopilotWorkspace({
         throw new Error(res?.message || "换一批失败");
       }
 
+      setBatches((prev) => [...prev.slice(0, batch), { suggestions, insight: latestInsight }]);
+      setBatch(batch + 1);
+      setCopied(null);
       if (res.data?.insight) {
         setLatestInsight(res.data.insight);
       }
@@ -721,9 +896,8 @@ export default function CopilotWorkspace({
           reason: item.reason,
           styleLabel: item.styleLabel,
           isAdopted: false,
-        }))
+        })),
       );
-      setSavedSuggestionIds(new Set());
       await refreshQuota();
       toast.success("已为你换了一批新角度");
     } catch (err: any) {
@@ -733,17 +907,65 @@ export default function CopilotWorkspace({
     }
   };
 
-  const handleCopySuggestion = (content: string) => {
-    navigator.clipboard
-      ?.writeText(content)
-      .then(() => toast.success("已复制到剪贴板"))
-      .catch(() => toast.error("复制失败，请手动选中复制"));
-  };
+  async function handleCopySuggestion(item: SuggestionCardData) {
+    await navigator.clipboard.writeText(item.content);
+    remember(uid, item.content, "复制");
+    setCopied(item);
+    toast.success("已复制");
+  }
+  function switchBatch(index: number) {
+    const target = batches[index];
+    if (!target || busy) return;
+    setBatches((prev) => {
+      const next = prev.slice();
+      next[batch] = { suggestions, insight: latestInsight };
+      return next;
+    });
+    setSuggestions(target.suggestions);
+    setLatestInsight(target.insight);
+    setBatch(index);
+    setCopied(null);
+  }
+  function changeVersion(next: SuggestionCardData) {
+    const current = suggestions.find((s) => s.id === next.id);
+    if (!current) return;
+    setOriginals((prev) => {
+      const map = { ...prev };
+      if (map[next.id]?.content === next.content) delete map[next.id];
+      else map[next.id] ??= current;
+      return map;
+    });
+    setSuggestions((prev) => prev.map((s) => (s.id === next.id ? next : s)));
+    setCopied(null);
+  }
+  async function continueSummary() {
+    if (!activeSession || busy) return;
+    setSummaryBusy(true);
+    try {
+      const summary = await assistantAPI.analyze("summary", transcript(activeSession.messages));
+      const created = await replyChatAPI.createSession({
+        personProfileId: selectedProfile?.id,
+        roleBackground: effectiveRoleBackground,
+        mode: "reply",
+        modelPreference,
+        title: "续聊 · " + getSessionDisplayTitle(activeSession).slice(0, 50),
+      });
+      if (!created?.data?.id) throw new Error(created.message);
+      const updated = await replyChatAPI.appendMessage(created.data.id, {
+        role: "user",
+        content: "【上段对话摘要】" + summary,
+      });
+      if (updated.code !== 200) throw new Error(updated.message);
+      await refreshQuota();
+      navigate("/reply-chat/" + created.data.id);
+    } catch (e: any) {
+      toast.error(e.message);
+    } finally {
+      setSummaryBusy(false);
+    }
+  }
 
-  const handleRefineSuggestion = async (
-    suggestion: SuggestionCardData,
-    refineGoal: string
-  ) => {
+  const handleRefineSuggestion = async (suggestion: SuggestionCardData, refineGoal: string) => {
     if (!isUnlimited && hookRemainingQuota < 1) {
       toast.error("点数不足（微调需消耗 1 点）", {
         action: { label: "升级会员", onClick: () => navigate("/orders") },
@@ -773,7 +995,7 @@ export default function CopilotWorkspace({
   };
 
   const handleSavePhrase = async (suggestion: SuggestionCardData) => {
-    if (savedSuggestionIds.has(suggestion.id)) {
+    if (savedSuggestionIds.has(suggestion.id + "|" + suggestion.content)) {
       toast.message("这条话术已存入个人话术库", {
         action: { label: "去查看", onClick: () => navigate("/favorites") },
       });
@@ -791,7 +1013,7 @@ export default function CopilotWorkspace({
       if (res?.code !== 200) {
         throw new Error(res?.message || "收藏失败");
       }
-      setSavedSuggestionIds((prev) => new Set(prev).add(suggestion.id));
+      setSavedSuggestionIds((prev) => new Set(prev).add(suggestion.id + "|" + suggestion.content));
       toast.success("已存入个人话术库", {
         action: { label: "去查看", onClick: () => navigate("/favorites") },
       });
@@ -805,8 +1027,8 @@ export default function CopilotWorkspace({
     setAdoptDraft(suggestion.content);
   };
 
-  const handleConfirmAdopt = async () => {
-    if (!activeSessionId || !adoptTarget || !adoptDraft.trim()) return;
+  const handleConfirmAdopt = async (adoptTarget: SuggestionCardData | null, adoptDraft: string) => {
+    if (isAdopting || !activeSessionId || !adoptTarget || !adoptDraft.trim()) return;
     setIsAdopting(true);
     try {
       const res = await replyChatAPI.adoptSuggestion(activeSessionId, {
@@ -819,11 +1041,16 @@ export default function CopilotWorkspace({
       setActiveSession(res.data);
       setSuggestions((prev) =>
         prev.map((item) =>
-          item.id === adoptTarget.id
-            ? { ...item, content: adoptDraft.trim(), isAdopted: true }
-            : item
-        )
+          item.id === adoptTarget.id ? { ...item, content: adoptDraft.trim(), isAdopted: true } : item,
+        ),
       );
+      remember(uid, adoptDraft.trim(), "已发送");
+      setCopied(null);
+      setOriginals((prev) => {
+        const map = { ...prev };
+        delete map[adoptTarget.id];
+        return map;
+      });
       setAdoptTarget(null);
       toast.success("已记入对话脉络，收到对方新消息后直接接着发吧");
       window.setTimeout(() => {
@@ -852,6 +1079,8 @@ export default function CopilotWorkspace({
           modelPreference,
         });
         targetSessionId = created?.data?.id;
+        if (!targetSessionId) throw new Error("创建会话失败");
+        storeLocal(currentKey, null, true);
         setActiveSessionId(targetSessionId);
       }
       const res = await replyChatAPI.appendMessage(targetSessionId!, {
@@ -862,6 +1091,7 @@ export default function CopilotWorkspace({
         throw new Error(res?.message || "补录失败");
       }
       setActiveSession(res.data);
+      setCopied(null);
       setManualLogContent("");
       setManualLogOpen(false);
       const sessionsRes = await replyChatAPI.listSessions(1, 40);
@@ -888,8 +1118,8 @@ export default function CopilotWorkspace({
       }
       setSessions((prev) =>
         prev.map((item) =>
-          item.id === renameTarget.id ? { ...item, title: renameDraft.trim() } : item
-        )
+          item.id === renameTarget.id ? { ...item, title: renameDraft.trim() } : item,
+        ),
       );
       if (activeSession?.id === renameTarget.id) {
         setActiveSession((prev) => (prev ? { ...prev, title: renameDraft.trim() } : prev));
@@ -905,7 +1135,11 @@ export default function CopilotWorkspace({
 
   const handleDeleteSession = async (sessionId: string) => {
     try {
-      await replyChatAPI.deleteSession(sessionId);
+      const result = await replyChatAPI.deleteSession(sessionId);
+      if (result.code !== 200) throw new Error(result.message);
+      storeLocal(draftKey(uid, sessionId), null, true);
+      setSearchResults((prev) => prev.filter((s) => s.id !== sessionId));
+      setConfirmDelete(null);
       setSessions((prev) => prev.filter((item) => item.id !== sessionId));
       if (activeSessionId === sessionId) {
         startNewChat();
@@ -918,6 +1152,7 @@ export default function CopilotWorkspace({
 
   const handleApplyStarter = (scenario: (typeof STARTER_SCENARIOS)[number]) => {
     setMode(scenario.mode);
+    setMemories([]);
     setSelectedProfile(null);
     setRoleBackground(scenario.role);
     setOpponentMessage(scenario.chatContent);
@@ -932,26 +1167,13 @@ export default function CopilotWorkspace({
   const filteredProfiles = useMemo(() => {
     if (!normalizedSearch) return profiles.slice(0, 6);
     return profiles.filter((p) =>
-      `${p.name} ${p.relationship || ""} ${p.occupation || ""}`
-        .toLowerCase()
-        .includes(normalizedSearch)
+      `${p.name} ${p.relationship || ""} ${p.occupation || ""}`.toLowerCase().includes(normalizedSearch),
     );
   }, [profiles, normalizedSearch]);
 
-  const filteredSessions = useMemo(() => {
-    if (!normalizedSearch) return sessions;
-    return sessions.filter((s) =>
-      `${s.title || ""} ${s.roleBackground || ""} ${s.initialChatContent || ""} ${
-        s.latestMessage || ""
-      }`
-        .toLowerCase()
-        .includes(normalizedSearch)
-    );
-  }, [sessions, normalizedSearch]);
-
+  const filteredSessions = term ? searchResults : sessions;
   const messages: ReplyChatMessageItem[] = activeSession?.messages || [];
-  const visibleMessages =
-    timelineExpanded || messages.length <= 4 ? messages : messages.slice(-4);
+  const visibleMessages = timelineExpanded || messages.length <= 4 ? messages : messages.slice(-4);
 
   const sidebarContent = (
     <div className="flex h-full flex-col">
@@ -971,6 +1193,7 @@ export default function CopilotWorkspace({
           <Input
             value={sidebarSearch}
             onChange={(e) => setSidebarSearch(e.target.value)}
+            maxLength={100}
             placeholder="搜索人物或历史对话…"
             className="h-8 rounded-lg border-border bg-secondary/45 pl-8 text-xs shadow-none"
           />
@@ -1054,7 +1277,7 @@ export default function CopilotWorkspace({
             </span>
           </div>
 
-          {isLoadingSidebar ? (
+          {isLoadingSidebar || searching ? (
             <div className="space-y-2 px-1">
               {[0, 1, 2].map((i) => (
                 <div key={i} className="h-12 animate-pulse rounded-xl bg-secondary/70" />
@@ -1062,7 +1285,7 @@ export default function CopilotWorkspace({
             </div>
           ) : filteredSessions.length === 0 ? (
             <p className="px-2 py-4 text-center text-xs text-muted-foreground">
-              还没有对话记录，右侧发一条即可自动归档
+              {term ? "没有匹配的对话" : "生成第一条回复后，对话将自动保存"}
             </p>
           ) : (
             <div className="space-y-1">
@@ -1083,7 +1306,7 @@ export default function CopilotWorkspace({
                       type="button"
                       onClick={() => {
                         setMobileSidebarOpen(false);
-                        loadSessionDetail(item.id);
+                        if (!busy) navigate("/reply-chat/" + item.id);
                       }}
                       className="min-w-0 flex-1 text-left"
                     >
@@ -1100,35 +1323,39 @@ export default function CopilotWorkspace({
                           </span>
                         )}
                         {item.mode === "rewrite" && (
-                          <span className="rounded bg-[#FDF2EE] px-1.5 py-0.5 text-[#C4553A]">
-                            润色
-                          </span>
+                          <span className="rounded bg-[#FDF2EE] px-1.5 py-0.5 text-[#C4553A]">润色</span>
                         )}
                         <span>{item.turnCount || 0} 轮</span>
                       </div>
                     </button>
 
-                    <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
-                      <button
-                        type="button"
-                        title="重命名对话"
-                        onClick={() => {
-                          setRenameTarget({ id: item.id, title: displayTitle });
-                          setRenameDraft(displayTitle);
-                        }}
-                        className="rounded-md p-1 text-muted-foreground hover:bg-card hover:text-foreground"
-                      >
-                        <Pencil className="size-3" />
-                      </button>
-                      <button
-                        type="button"
-                        title="删除对话"
-                        onClick={() => handleDeleteSession(item.id)}
-                        className="rounded-md p-1 text-muted-foreground hover:bg-card hover:text-destructive"
-                      >
-                        <Trash2 className="size-3" />
-                      </button>
-                    </div>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <button
+                          className="size-11 shrink-0 text-muted-foreground rounded-xl hover:bg-secondary"
+                          aria-label="更多对话操作"
+                        >
+                          •••
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent>
+                        <DropdownMenuItem
+                          onClick={() => {
+                            setRenameTarget({ id: item.id, title: displayTitle });
+                            setRenameDraft(displayTitle);
+                          }}
+                        >
+                          重命名
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          disabled={busy}
+                          className="text-destructive"
+                          onClick={() => setConfirmDelete(item.id)}
+                        >
+                          删除对话
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
                 );
               })}
@@ -1137,6 +1364,11 @@ export default function CopilotWorkspace({
         </div>
       </div>
 
+      {(term ? more : hasMore) && (
+        <Button variant="ghost" disabled={moreBusy} onClick={loadMore}>
+          {moreBusy ? "读取中…" : "加载更多对话"}
+        </Button>
+      )}
       {/* Bottom quick utility links */}
       <div className="grid grid-cols-2 gap-1.5 border-t border-border/80 p-3">
         <Link
@@ -1147,7 +1379,7 @@ export default function CopilotWorkspace({
           <span>话术库</span>
         </Link>
         <Link
-          href="/history"
+          href="/reply-chat-history"
           className="flex items-center justify-center gap-1.5 rounded-lg border border-border/80 bg-card px-2 py-1.5 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
         >
           <HistoryIcon className="size-3.5 text-primary" />
@@ -1158,15 +1390,13 @@ export default function CopilotWorkspace({
   );
 
   return (
-    <div className="min-h-screen warm-canvas flex flex-col">
+    <div className="workspace min-h-screen warm-canvas flex flex-col">
       <AppNav activePage="app" />
 
-      <div className="mx-auto flex w-full max-w-[1440px] flex-1 pb-20 md:pb-6">
+      <div className="mx-auto flex w-full max-w-[1440px] flex-1 pb-40 md:pb-6">
         {/* Desktop Left Sidebar */}
         <aside className="hidden lg:flex lg:w-[276px] lg:shrink-0 lg:flex-col border-r border-border/80 bg-card/75 backdrop-blur-sm">
-          <div className="sticky top-[61px] h-[calc(100vh-61px)]">
-            {sidebarContent}
-          </div>
+          <div className="sticky top-[61px] h-[calc(100vh-61px)]">{sidebarContent}</div>
         </aside>
 
         {/* Mobile Left Drawer */}
@@ -1198,9 +1428,7 @@ export default function CopilotWorkspace({
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <h1 className="truncate text-base sm:text-lg font-semibold tracking-tight text-foreground">
-                    {activeSession
-                      ? getSessionDisplayTitle(activeSession)
-                      : "沟通副驾工作台"}
+                    {activeSession ? getSessionDisplayTitle(activeSession) : "沟通副驾工作台"}
                   </h1>
                   {activeSession && (
                     <button
@@ -1232,6 +1460,7 @@ export default function CopilotWorkspace({
                 type="button"
                 variant="outline"
                 size="sm"
+                disabled={busy || !ready || activeSession?.status === "completed"}
                 onClick={() => setManualLogOpen(true)}
                 className="h-8 gap-1.5 rounded-lg border-border bg-card px-2.5 text-xs font-medium shadow-none hover:bg-secondary"
               >
@@ -1253,7 +1482,7 @@ export default function CopilotWorkspace({
             </div>
           </div>
 
-          {isLoadingSession ? (
+          {isLoadingSession || !ready ? (
             <div className="py-12">
               <ReplySkeletonList subtitle="正在加载这段沟通上下文…" />
             </div>
@@ -1261,7 +1490,7 @@ export default function CopilotWorkspace({
             <div className="grid grid-cols-1 gap-5 xl:grid-cols-12 xl:items-start">
               {/* Left Column: Context & Dual-Mode Composer */}
               <section className="xl:col-span-5 xl:sticky xl:top-[76px] space-y-3.5">
-                <div className="warm-card p-4 sm:p-5 space-y-4">
+                <fieldset disabled={busy} className="min-w-0 warm-card p-4 sm:p-5 space-y-4">
                   {/* Dual Mode Switcher */}
                   <div className="grid grid-cols-2 gap-1 rounded-xl border border-border/80 bg-secondary/55 p-1">
                     <button
@@ -1288,16 +1517,48 @@ export default function CopilotWorkspace({
                     </button>
                   </div>
 
+                  <AssistantTools
+                    user={uid}
+                    draft={draftReply}
+                    onStyle={setStyle}
+                    onScenario={(role, intent) => {
+                      setMode("reply");
+                      if (!selectedProfile && !activeSessionId) setRoleBackground(role);
+                      setUserIntent(intent);
+                      setExtra(true);
+                    }}
+                    onUse={(text) => {
+                      setMode("rewrite");
+                      setDraftReply(text);
+                    }}
+                  />
+                  {selectedProfile && (
+                    <MemoryPanel
+                      key={selectedProfile.id}
+                      profile={selectedProfile.id}
+                      source={transcript(messages)}
+                      onChange={setMemories}
+                    />
+                  )}
                   {/* Role / Relationship Selection */}
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <label className="text-xs font-medium text-foreground/85">
-                        沟通对象
-                      </label>
+                      <label className="text-xs font-medium text-foreground/85">沟通对象</label>
                       {selectedProfile && (
                         <button
                           type="button"
-                          onClick={() => setSelectedProfile(null)}
+                          onClick={() => {
+                            if (activeSessionId) startNewChat();
+                            else {
+                              setSelectedProfile(null);
+                              setRoleBackground("");
+                              setMemories([]);
+                              setOpponentMessage("");
+                              setDraftReply("");
+                              setUserIntent("");
+                              hydrate();
+                            }
+                          }}
                           className="inline-flex items-center gap-1 rounded-full border border-[#D5DDF7] bg-[#EEF1FB] px-2 py-0.5 text-[11px] font-medium text-[#3444B5] hover:bg-[#E1E7FA]"
                         >
                           <span>档案：{selectedProfile.name}</span>
@@ -1398,25 +1659,20 @@ export default function CopilotWorkspace({
                               ref={fileInputRef}
                               type="file"
                               accept="image/*"
-                              className="hidden"
+                              multiple
+                              hidden
                               onChange={(e) => {
-                                const file = e.target.files?.[0];
+                                chooseImages(Array.from(e.target.files || []));
                                 e.target.value = "";
-                                if (file) uploadImageFile(file);
                               }}
                             />
                             <button
                               type="button"
                               onClick={handleScreenshotClick}
-                              disabled={isUploadingImage}
-                              className="inline-flex items-center gap-1 rounded-lg border border-border bg-secondary/50 px-2 py-1 text-[11px] font-medium text-foreground/80 transition-colors hover:bg-secondary"
+                              className="text-primary font-medium inline-flex items-center gap-1 py-2 text-sm"
                             >
-                              {isUploadingImage ? (
-                                <Spinner className="size-3" />
-                              ) : (
-                                <IconScreenshot className="size-3.5 text-primary" />
-                              )}
-                              <span>{isUploadingImage ? "上传中..." : "传截图"}</span>
+                              <IconScreenshot className="size-4" />
+                              传截图
                             </button>
                           </div>
                         </div>
@@ -1440,73 +1696,62 @@ export default function CopilotWorkspace({
                           }
                           className="resize-none rounded-xl border-border bg-secondary/35 text-sm leading-relaxed shadow-none focus-visible:bg-card"
                         />
-
-                        {chatImage && (
-                          <div className="relative inline-flex items-center gap-2 rounded-xl border border-border bg-secondary/45 p-1.5 pr-2.5">
-                            <img
-                              src={chatImage}
-                              alt="聊天截图预览"
-                              onClick={() => setPreviewImage(chatImage)}
-                              className="size-12 cursor-zoom-in rounded-lg object-cover border border-border/60"
-                            />
-                            <div className="text-xs">
-                              <p className="font-medium text-foreground">已附带聊天截图</p>
-                              <p className="text-[11px] text-muted-foreground">点击查看大图</p>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => setChatImage(null)}
-                              aria-label="移除截图"
-                              className="ml-1 rounded-md p-1 text-muted-foreground hover:bg-card hover:text-foreground"
+                      </div>
+                      <button
+                        type="button"
+                        className="w-full flex justify-between py-2 text-sm text-primary"
+                        aria-expanded={extra}
+                        onClick={() => setExtra(!extra)}
+                      >
+                        {extra ? "收起设置" : "更多设置"}
+                        <span className="text-xs truncate max-w-[65%]">
+                          {userIntent || selectedModel?.label} {extra ? "⌃" : "⌄"}
+                        </span>
+                      </button>
+                      {extra && (
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between">
+                            <label
+                              htmlFor="copilot-intent"
+                              className="text-xs font-medium text-foreground/85"
                             >
-                              <X className="size-3.5" />
-                            </button>
+                              我的真实想法
+                            </label>
+                            <span className="text-[11px] text-muted-foreground">
+                              选填 · 不填也能直接生成
+                            </span>
                           </div>
-                        )}
-                      </div>
-
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between">
-                          <label
-                            htmlFor="copilot-intent"
-                            className="text-xs font-medium text-foreground/85"
-                          >
-                            我的真实想法
-                          </label>
-                          <span className="text-[11px] text-muted-foreground">
-                            选填 · 不填也能直接生成
-                          </span>
+                          <Input
+                            id="copilot-intent"
+                            value={userIntent}
+                            onChange={(e) => setUserIntent(e.target.value)}
+                            onKeyDown={(e) => {
+                              if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+                                e.preventDefault();
+                                handleGenerate();
+                              }
+                            }}
+                            placeholder="例如：想婉拒但不想尴尬 / 想安抚情绪…"
+                            className="h-9 rounded-xl border-border bg-secondary/35 text-xs shadow-none focus-visible:bg-card"
+                          />
+                          <div className="flex flex-wrap gap-1.5">
+                            {QUICK_INTENTS.map((intent) => (
+                              <button
+                                key={intent}
+                                type="button"
+                                onClick={() => setUserIntent(intent)}
+                                className={`rounded-full border px-2.5 py-0.5 text-[11px] transition-colors ${
+                                  userIntent === intent
+                                    ? "border-[#F3CFC2] bg-[#FDF2EE] font-medium text-[#C4553A]"
+                                    : "border-border/80 bg-secondary/40 text-muted-foreground hover:bg-secondary hover:text-foreground"
+                                }`}
+                              >
+                                {intent}
+                              </button>
+                            ))}
+                          </div>
                         </div>
-                        <Input
-                          id="copilot-intent"
-                          value={userIntent}
-                          onChange={(e) => setUserIntent(e.target.value)}
-                          onKeyDown={(e) => {
-                            if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
-                              e.preventDefault();
-                              handleGenerate();
-                            }
-                          }}
-                          placeholder="例如：想婉拒但不想尴尬 / 想安抚情绪…"
-                          className="h-9 rounded-xl border-border bg-secondary/35 text-xs shadow-none focus-visible:bg-card"
-                        />
-                        <div className="flex flex-wrap gap-1.5">
-                          {QUICK_INTENTS.map((intent) => (
-                            <button
-                              key={intent}
-                              type="button"
-                              onClick={() => setUserIntent(intent)}
-                              className={`rounded-full border px-2.5 py-0.5 text-[11px] transition-colors ${
-                                userIntent === intent
-                                  ? "border-[#F3CFC2] bg-[#FDF2EE] font-medium text-[#C4553A]"
-                                  : "border-border/80 bg-secondary/40 text-muted-foreground hover:bg-secondary hover:text-foreground"
-                              }`}
-                            >
-                              {intent}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
+                      )}
                     </>
                   ) : (
                     <>
@@ -1580,84 +1825,96 @@ export default function CopilotWorkspace({
                     </>
                   )}
 
-                  {/* TalkType Personalization Strip */}
-                  {talkTypeProfile ? (
-                    <div className="flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-secondary/45 px-3 py-2.5">
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
-                          <Compass className="size-3.5 shrink-0 text-primary" />
-                          <span className="truncate">
-                            按我的 TalkType 风格生成 · {talkTypeProfile.personaName}
-                          </span>
-                        </div>
-                        <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-                          {useTalkType
-                            ? `自动贴合你的表达优势，规避「${talkTypeProfile.primaryBlindSpot}」`
-                            : "已关闭个性化风格注入"}
-                        </p>
-                      </div>
-                      <Switch
-                        checked={useTalkType}
-                        onCheckedChange={handleToggleTalkType}
-                        aria-label="按我的 TalkType 风格生成"
-                      />
-                    </div>
-                  ) : (
-                    <Link
-                      href="/talktype"
-                      className="flex items-center justify-between gap-2 rounded-xl border border-dashed border-border/90 bg-secondary/30 px-3 py-2 text-xs text-muted-foreground transition-colors hover:bg-secondary/60 hover:text-foreground"
-                    >
-                      <span className="flex items-center gap-1.5">
-                        <Compass className="size-3.5 text-primary" />
-                        <span>测一下 TalkType 沟通人格，让建议更像你本人</span>
-                      </span>
-                      <span className="shrink-0 font-medium text-primary">去测试 →</span>
-                    </Link>
+                  {mode === "rewrite" && (
+                    <button className="text-sm text-primary" onClick={() => setExtra(!extra)}>
+                      {extra ? "收起设置" : "更多设置 · " + selectedModel?.label}
+                    </button>
                   )}
+                  {extra && (
+                    <>
+                      {/* TalkType Personalization Strip */}
+                      {talkTypeProfile ? (
+                        <div className="flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-secondary/45 px-3 py-2.5">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
+                              <Compass className="size-3.5 shrink-0 text-primary" />
+                              <span className="truncate">
+                                按我的 TalkType 风格生成 · {talkTypeProfile.personaName}
+                              </span>
+                            </div>
+                            <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                              {useTalkType
+                                ? `自动贴合你的表达优势，规避「${talkTypeProfile.primaryBlindSpot}」`
+                                : "已关闭个性化风格注入"}
+                            </p>
+                          </div>
+                          <Switch
+                            checked={useTalkType}
+                            onCheckedChange={handleToggleTalkType}
+                            aria-label="按我的 TalkType 风格生成"
+                          />
+                        </div>
+                      ) : (
+                        <Link
+                          href="/talktype"
+                          className="flex items-center justify-between gap-2 rounded-xl border border-dashed border-border/90 bg-secondary/30 px-3 py-2 text-xs text-muted-foreground transition-colors hover:bg-secondary/60 hover:text-foreground"
+                        >
+                          <span className="flex items-center gap-1.5">
+                            <Compass className="size-3.5 text-primary" />
+                            <span>测一下 TalkType 沟通人格，让建议更像你本人</span>
+                          </span>
+                          <span className="shrink-0 font-medium text-primary">去测试 →</span>
+                        </Link>
+                      )}
 
-                  {/* Model + Generate Button */}
-                  <div className="space-y-2.5 border-t border-border/80 pt-3">
-                    <ModelSelector
-                      value={modelPreference}
-                      onChange={setModelPreference}
-                      disabled={isGenerating}
-                    />
+                      {/* Model + Generate Button */}
+
+                      <ModelSelector
+                        value={modelPreference}
+                        onChange={setModelPreference}
+                        disabled={busy}
+                      />
+                    </>
+                  )}
+                </fieldset>
+                <div className="compose-action">
+                  {isGenerating ? (
+                    <Button className="w-full h-11" onClick={() => request.current?.abort()}>
+                      {loadingStage} · 停止等待
+                    </Button>
+                  ) : (
                     <Button
                       type="button"
                       onClick={handleGenerate}
-                      disabled={isGenerating}
+                      disabled={busy || isQuotaLoading || activeSession?.status === "completed"}
                       className="h-10 w-full gap-2 rounded-xl bg-primary text-sm font-medium text-primary-foreground shadow-none hover:bg-primary/90"
                     >
-                      {isGenerating ? (
-                        <>
-                          <Spinner className="size-4" />
-                          <span>
-                            {mode === "rewrite"
-                              ? "正在诊断并润色草稿…"
-                              : "正在拆解潜台词并生成回复…"}
-                          </span>
-                        </>
-                      ) : (
-                        <>
-                          <IconCompose className="size-4" />
-                          <span>
-                            {mode === "rewrite" ? "帮我润色成 5 个版本" : "生成 5 条高情商回复"}
-                          </span>
-                          <span className="ml-1 hidden text-[11px] opacity-75 sm:inline">
-                            ⌘↵
-                          </span>
-                        </>
-                      )}
+                      <>
+                        <IconCompose className="size-4" />
+                        <span>
+                          {failed ? "重试" : mode === "rewrite" ? "润色草稿" : "生成回复"} ·{" "}
+                          {isUnlimited ? "不限量" : selectedModelCost + " 点"}
+                        </span>
+                        <span className="ml-1 hidden text-[11px] opacity-75 sm:inline">⌘↵</span>
+                      </>
                     </Button>
-                  </div>
+                  )}
                 </div>
               </section>
 
               {/* Right Column: Timeline + Insight + Suggestions */}
-              <section
-                ref={resultsSectionRef}
-                className="xl:col-span-7 space-y-4 min-w-0"
-              >
+              <section className="xl:col-span-7 space-y-4 min-w-0">
+                {activeSession && activeSession.turnCount >= (activeSession.warnTurnCount || 85) && (
+                  <div className="warm-card p-4 text-sm space-y-2">
+                    <p>
+                      本段已用 {activeSession.turnCount} / {activeSession.maxTurnCount}{" "}
+                      轮，可提取最近对话摘要后继续。
+                    </p>
+                    <Button disabled={busy} onClick={continueSummary}>
+                      {summaryBusy ? "整理中…" : "带摘要开启新对话 · 1 点"}
+                    </Button>
+                  </div>
+                )}
                 {/* Conversation Timeline (when active session has messages) */}
                 {messages.length > 0 && (
                   <div className="warm-card p-4 sm:p-5">
@@ -1673,6 +1930,7 @@ export default function CopilotWorkspace({
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
+                          disabled={busy || activeSession?.status === "completed"}
                           onClick={() => setManualLogOpen(true)}
                           className="rounded-lg px-2 py-1 text-[11px] font-medium text-primary hover:bg-[#EEF1FB]"
                         >
@@ -1711,18 +1969,18 @@ export default function CopilotWorkspace({
                         return (
                           <div
                             key={msg.id}
-                            className={`flex flex-col ${
-                              isUser ? "items-end" : "items-start"
-                            }`}
+                            className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}
                           >
                             <span className="mb-1 px-1 text-[10px] text-muted-foreground">
-                              {isUser
-                                ? msg.source === "manual_log"
-                                  ? "我（手动补录）"
-                                  : "我已发出"
-                                : msg.source === "manual_log"
-                                  ? "对方（手动补录）"
-                                  : "对方说"}
+                              {msg.role === "draft"
+                                ? "我的草稿 · 未发送"
+                                : isUser
+                                  ? msg.source === "manual_log"
+                                    ? "我（手动补录）"
+                                    : "我已发出"
+                                  : msg.source === "manual_log"
+                                    ? "对方（手动补录）"
+                                    : "对方说"}
                             </span>
                             <div
                               className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap ${
@@ -1741,6 +1999,7 @@ export default function CopilotWorkspace({
                   </div>
                 )}
 
+                <div ref={resultsSectionRef} className="scroll-mt-20" />
                 {/* Generating Skeleton */}
                 {isGenerating && (
                   <ReplySkeletonList
@@ -1753,8 +2012,23 @@ export default function CopilotWorkspace({
                 )}
 
                 {/* Subtext Insight Card */}
+                {phase === "rewrite" && lastDraft && !isGenerating && (
+                  <div className="rounded-xl bg-secondary px-4 py-3 text-sm whitespace-pre-wrap break-all">
+                    原稿 · {lastDraft}
+                    <button
+                      className="text-primary ml-3"
+                      onClick={() => {
+                        setMode("rewrite");
+                        setDraftReply(lastDraft);
+                        document.getElementById("copilot-draft-reply")?.focus();
+                      }}
+                    >
+                      继续修改
+                    </button>
+                  </div>
+                )}
                 {!isGenerating && latestInsight && (
-                  <SubtextInsightCard insight={latestInsight} mode={mode} />
+                  <SubtextInsightCard insight={latestInsight} mode={phase} />
                 )}
 
                 {/* Suggestions List */}
@@ -1763,44 +2037,99 @@ export default function CopilotWorkspace({
                     <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
                       <div className="flex items-center gap-2">
                         <h2 className="text-sm font-semibold text-foreground">
-                          {mode === "rewrite" ? "润色后的 5 个版本" : "为你准备的 5 条回复"}
+                          {phase === "rewrite" ? "润色结果" : "回复建议"}
                         </h2>
                         <span className="hidden sm:inline text-[11px] text-muted-foreground">
-                          按数字键 1–5 可快捷复制
+                          数字键 1–5 快捷复制
                         </span>
                       </div>
-                      {activeSessionId && (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={handleRegenerate}
-                          disabled={isRegenerating}
-                          className="h-8 gap-1.5 rounded-lg border-border bg-card text-xs font-medium shadow-none hover:bg-secondary"
-                        >
-                          <RefreshCw
-                            className={`size-3.5 ${isRegenerating ? "animate-spin" : ""}`}
-                          />
-                          <span>{isRegenerating ? "生成中..." : "换一批角度"}</span>
-                        </Button>
-                      )}
+                      {activeSessionId &&
+                        activeSession?.status !== "completed" &&
+                        !suggestions.some((s) => s.isAdopted) && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={handleRegenerate}
+                            disabled={busy}
+                            className="h-8 gap-1.5 rounded-lg border-border bg-card text-xs font-medium shadow-none hover:bg-secondary"
+                          >
+                            <RefreshCw className={`size-3.5 ${isRegenerating ? "animate-spin" : ""}`} />
+                            <span>
+                              {isRegenerating
+                                ? "生成中..."
+                                : "换一批 · " + (isUnlimited ? "不限量" : selectedModelCost + " 点")}
+                            </span>
+                          </Button>
+                        )}
                     </div>
 
-                    <div className="space-y-3">
-                      {suggestions.map((suggestion, index) => (
+                    {copied && !copied.isAdopted && activeSession?.status !== "completed" && (
+                      <div className="rounded-xl bg-accent text-accent-foreground p-2 flex flex-wrap gap-1 items-center text-sm">
+                        已复制
+                        <Button
+                          size="sm"
+                          disabled={busy}
+                          onClick={() => handleConfirmAdopt(copied, copied.content)}
+                        >
+                          记为已发送
+                        </Button>
+                        <Button variant="ghost" disabled={busy} onClick={() => handleOpenAdopt(copied)}>
+                          修改内容
+                        </Button>
+                        <button aria-label="关闭提示" onClick={() => setCopied(null)}>
+                          ×
+                        </button>
+                      </div>
+                    )}
+                    {batches.length > 0 && (
+                      <div className="flex justify-between items-center text-sm">
+                        <Button
+                          variant="ghost"
+                          disabled={!batch || busy}
+                          onClick={() => switchBatch(batch - 1)}
+                        >
+                          ← 上一批
+                        </Button>
+                        第 {batch + 1} 批
+                        <Button
+                          variant="ghost"
+                          disabled={!batches[batch + 1] || busy}
+                          onClick={() => switchBatch(batch + 1)}
+                        >
+                          下一批 →
+                        </Button>
+                      </div>
+                    )}
+                    <ReplyDeck key={suggestions[0].id} items={suggestions}>
+                      {(suggestion, index) => (
                         <ReplySuggestionCard
                           key={suggestion.id}
                           suggestion={suggestion}
                           shortcutIndex={index + 1}
-                          onCopy={handleCopySuggestion}
+                          onCopy={() => handleCopySuggestion(suggestion)}
+                          original={originals[suggestion.id]}
+                          onChangeVersion={changeVersion}
+                          continueDisabled={busy || activeSession?.status === "completed"}
                           onRefine={handleRefineSuggestion}
                           onSavePhrase={handleSavePhrase}
-                          isPhraseSaved={savedSuggestionIds.has(suggestion.id)}
+                          isPhraseSaved={savedSuggestionIds.has(
+                            suggestion.id + "|" + suggestion.content,
+                          )}
                           onContinue={activeSessionId ? handleOpenAdopt : undefined}
-                          continueLabel="采用并记入对话"
+                          continueLabel="记为已发送"
                         />
-                      ))}
-                    </div>
+                      )}
+                    </ReplyDeck>
+                    <div ref={bottom} />
+                    {showBottom && (
+                      <button
+                        className="fixed bottom-40 right-4 z-20 shadow-sm rounded-full border p-3 bg-card text-primary text-sm"
+                        onClick={() => bottom.current?.scrollIntoView({ behavior: "smooth" })}
+                      >
+                        回到底部 ↓
+                      </button>
+                    )}
                   </div>
                 )}
 
@@ -1835,9 +2164,7 @@ export default function CopilotWorkspace({
                               <span className="rounded-full bg-[#EEF1FB] px-2 py-0.5 text-[10px] font-medium text-[#3444B5]">
                                 {scenario.badge}
                               </span>
-                              <span className="text-[10px] text-muted-foreground">
-                                {scenario.role}
-                              </span>
+                              <span className="text-[10px] text-muted-foreground">{scenario.role}</span>
                             </div>
                             <p className="mt-2 text-xs font-semibold text-foreground group-hover:text-primary">
                               {scenario.title}
@@ -1884,7 +2211,7 @@ export default function CopilotWorkspace({
             <Button
               type="button"
               disabled={isAdopting || !adoptDraft.trim()}
-              onClick={handleConfirmAdopt}
+              onClick={() => handleConfirmAdopt(adoptTarget, adoptDraft)}
               className="rounded-xl bg-primary text-primary-foreground"
             >
               {isAdopting ? "记录中..." : "确认记入对话"}
@@ -1932,9 +2259,7 @@ export default function CopilotWorkspace({
               onChange={(e) => setManualLogContent(e.target.value)}
               rows={4}
               placeholder={
-                manualLogRole === "opponent"
-                  ? "输入对方发来的消息内容…"
-                  : "输入你实际发出去的消息内容…"
+                manualLogRole === "opponent" ? "输入对方发来的消息内容…" : "输入你实际发出去的消息内容…"
               }
               className="rounded-xl border-border bg-secondary/35 text-sm leading-relaxed"
             />
@@ -1961,10 +2286,7 @@ export default function CopilotWorkspace({
       </Dialog>
 
       {/* Rename Session Dialog */}
-      <Dialog
-        open={!!renameTarget}
-        onOpenChange={(open) => !open && setRenameTarget(null)}
-      >
+      <Dialog open={!!renameTarget} onOpenChange={(open) => !open && setRenameTarget(null)}>
         <DialogContent className="rounded-2xl border-border sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="text-base">重命名对话</DialogTitle>
@@ -2006,11 +2328,41 @@ export default function CopilotWorkspace({
         </DialogContent>
       </Dialog>
 
-      <ImagePreview
-        src={previewImage}
-        open={!!previewImage}
-        onOpenChange={(open) => !open && setPreviewImage(null)}
-      />
+      {files.length > 0 && (
+        <ScreenReaderDialog
+          initial={files}
+          model={supportsImage ? modelPreference : "qwen3-vl-plus"}
+          close={() => setFiles([])}
+          onRead={(text) => {
+            setOpponentMessage((prev) => (prev ? prev + "\n" + text : text));
+            if (supportsImage) setModelPreference("deepseek-v4-flash");
+          }}
+        />
+      )}
+      <Dialog
+        open={!!confirmDelete}
+        onOpenChange={(open) => {
+          if (!open) setConfirmDelete(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>删除这段对话？</DialogTitle>
+            <DialogDescription>消息和所有候选都将删除，无法恢复。已存话术不受影响。</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirmDelete(null)}>
+              取消
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => confirmDelete && handleDeleteSession(confirmDelete)}
+            >
+              确认删除
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

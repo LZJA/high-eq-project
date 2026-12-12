@@ -16,6 +16,9 @@ public class ReplyChatSessionDTO {
     private String personProfileId;
     private String title;
     private String mode;
+    private String lastDraft;
+    private String lastIntent;
+    private String lastGoals;
     private String historyId;
     private String sourceSuggestionId;
     private String roleBackground;

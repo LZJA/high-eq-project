@@ -37,6 +37,10 @@ public class AiService {
     @Value("${ai.deepseek.max-tokens}")
     private Integer maxTokens;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private QwenVisionService qwen;
+    @org.springframework.beans.factory.annotation.Autowired
+    private DoubaoVisionService doubao;
     private final WebClient webClient;
     private final ObjectMapper objectMapper;
 
@@ -212,7 +216,7 @@ public class AiService {
             int replyCount) {
         String resolvedIntent = nullToFallback(userIntent, "用户未指定具体意图，请结合对方消息和关系自动给出 5 种最自然得体的高情商应对策略");
         String talkTypeSection = (talkTypeContext != null && !talkTypeContext.isBlank())
-                ? "\n# 用户个人沟通画像（TalkType）\n" + talkTypeContext + "\n请在保留用户表达底色的同时，至少有 1~2 条专门帮用户补足其沟通盲区。\n"
+                ? "\n# 用户的表达偏好与已确认的关系信息（仅供参考，第一条给出最贴近意图的回复，勿泄露背景资料）\n" + talkTypeContext + "\n请在保留用户表达底色的同时，至少有 1~2 条专门帮用户补足其沟通盲区。\n"
                 : "";
 
         return String.format(
@@ -266,7 +270,7 @@ public class AiService {
                 ? "保留原意，但改得更自然、得体、有分寸"
                 : String.join("、", rewriteGoals);
         String talkTypeSection = (talkTypeContext != null && !talkTypeContext.isBlank())
-                ? "\n# 用户个人沟通画像（TalkType）\n" + talkTypeContext + "\n"
+                ? "\n# 用户的表达偏好与已确认的关系信息（仅供参考，第一条给出最贴近意图的回复，勿泄露背景资料）\n" + talkTypeContext + "\n"
                 : "";
 
         return String.format(
@@ -311,7 +315,7 @@ public class AiService {
                                            String sessionSummary, List<String> recentMessages, String opponentMessage,
                                            String userIntent, String talkTypeContext, List<String> excludeContents) {
         String talkTypeSection = (talkTypeContext != null && !talkTypeContext.isBlank())
-                ? "\n# 用户个人沟通画像（TalkType）\n" + talkTypeContext + "\n"
+                ? "\n# 用户的表达偏好与已确认的关系信息（仅供参考，第一条给出最贴近意图的回复，勿泄露背景资料）\n" + talkTypeContext + "\n"
                 : "";
 
         return String.format(
@@ -362,7 +366,7 @@ public class AiService {
                 ? "保留原意，更自然得体有分寸"
                 : String.join("、", rewriteGoals);
         String talkTypeSection = (talkTypeContext != null && !talkTypeContext.isBlank())
-                ? "\n# 用户个人沟通画像（TalkType）\n" + talkTypeContext + "\n"
+                ? "\n# 用户的表达偏好与已确认的关系信息（仅供参考，第一条给出最贴近意图的回复，勿泄露背景资料）\n" + talkTypeContext + "\n"
                 : "";
 
         return String.format(
@@ -405,6 +409,7 @@ public class AiService {
         Map<String, Object> response = callDeepSeekApi(prompt, effectiveModel, REPLY_MAX_TOKENS);
         AiGenerationResult parsed = parseStructuredResponse(response);
         List<String> replies = parsed.suggestions();
+        if (replies.isEmpty()) throw new IllegalStateException("未获得可用回复，请重试");
         if (replies.size() > expectedCount) {
             replies = replies.subList(0, expectedCount);
         } else if (replies.size() < expectedCount) {
@@ -523,6 +528,8 @@ public class AiService {
 
     @SuppressWarnings("unchecked")
     private Map<String, Object> callDeepSeekApi(String prompt, String requestedModel, Integer maxTokensOverride) {
+        if (com.highiq.enums.AiModel.QWEN3_VL_PLUS.getId().equals(requestedModel)) return qwen.callImages(prompt,List.of());
+        if (com.highiq.enums.AiModel.DOUBAO_SEED_2_PRO.getId().equals(requestedModel)) return doubao.callImages(prompt,List.of());
         Map<String, Object> requestBody = new HashMap<>();
         requestBody.put("model", requestedModel);
         requestBody.put("temperature", temperature);

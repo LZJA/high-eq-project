@@ -1,3 +1,5 @@
+import { loadCopilotTalkTypeProfile, loadUseTalkTypePref } from "@/lib/talktypeCopilot";
+import { ReplyDeck } from "@/components/ReplyDeck";
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { guestApi, type SubtextInsight } from "@/lib/api";
@@ -17,11 +19,7 @@ import { toast } from "sonner";
 import { Check, LogIn, Plus, X, Zap } from "lucide-react";
 import { createGuestChatSession } from "@/lib/guestReplyChat";
 import { consumeHomeReplyDraft, saveHomeReplyDraft } from "@/lib/homeDraft";
-import {
-  BrandMark,
-  IconCompose,
-  IllustrationEmptyReplies,
-} from "@/components/icons/BrandIcons";
+import { BrandMark, IconCompose, IllustrationEmptyReplies } from "@/components/icons/BrandIcons";
 import { SubtextInsightCard } from "@/components/SubtextInsightCard";
 import {
   ReplySuggestionCard,
@@ -29,16 +27,7 @@ import {
   type SuggestionCardData,
 } from "@/components/ReplySuggestionCard";
 
-const PRESET_ROLES = [
-  "同事",
-  "领导",
-  "伴侣",
-  "朋友",
-  "客户",
-  "家人",
-  "老师",
-  "陌生人",
-];
+const PRESET_ROLES = ["同事", "领导", "伴侣", "朋友", "客户", "家人", "老师", "陌生人"];
 
 const QUICK_INTENTS = [
   "委婉拒绝，不伤关系",
@@ -48,13 +37,7 @@ const QUICK_INTENTS = [
   "表达关心但不给压力",
 ];
 
-const REWRITE_GOALS = [
-  "更温柔克制",
-  "更有边界感",
-  "更像微信口语",
-  "精简字数",
-  "更专业正式",
-];
+const REWRITE_GOALS = ["更温柔克制", "更有边界感", "更像微信口语", "精简字数", "更专业正式"];
 
 const GUEST_EXAMPLES: Array<{
   title: string;
@@ -100,9 +83,9 @@ export default function GuestReplyApp() {
   const [userIntent, setUserIntent] = useState("");
   const [insight, setInsight] = useState<SubtextInsight | null>(null);
   const [suggestions, setSuggestions] = useState<SuggestionCardData[]>([]);
+  const [auto, setAuto] = useState(false);
   const [remainingQuota, setRemainingQuota] = useState(3);
-  const [continueSuggestion, setContinueSuggestion] =
-    useState<SuggestionCardData | null>(null);
+  const [continueSuggestion, setContinueSuggestion] = useState<SuggestionCardData | null>(null);
   const [sentReplyDraft, setSentReplyDraft] = useState("");
 
   useEffect(() => {
@@ -110,6 +93,7 @@ export default function GuestReplyApp() {
 
     const draft = consumeHomeReplyDraft();
     if (draft) {
+      setAuto(!!draft.autoGenerate);
       if (draft.mode === "rewrite") setMode("rewrite");
       if (draft.chatContent) setChatContent(draft.chatContent);
       if (draft.draftReply) setDraftReply(draft.draftReply);
@@ -162,7 +146,7 @@ export default function GuestReplyApp() {
 
   const toggleRewriteGoal = (goal: string) => {
     setRewriteGoals((prev) =>
-      prev.includes(goal) ? prev.filter((item) => item !== goal) : [...prev, goal]
+      prev.includes(goal) ? prev.filter((item) => item !== goal) : [...prev, goal],
     );
   };
 
@@ -198,6 +182,9 @@ export default function GuestReplyApp() {
         draftReply: mode === "rewrite" ? draftReply.trim() : undefined,
         rewriteGoals: mode === "rewrite" ? rewriteGoals : undefined,
         roleBackground: effectiveRole,
+        talkTypeContext: loadUseTalkTypePref(false)
+          ? loadCopilotTalkTypeProfile()?.contextPrompt
+          : undefined,
         userIntent: userIntent.trim() || undefined,
       });
 
@@ -206,6 +193,10 @@ export default function GuestReplyApp() {
         setSuggestions(response.data?.suggestions || []);
         setRemainingQuota((prev) => Math.max(0, prev - 1));
         toast.success(mode === "rewrite" ? "草稿润色完成" : "回复建议已生成");
+        setTimeout(
+          () => document.getElementById("guest-results")?.scrollIntoView({ behavior: "smooth" }),
+          60,
+        );
       } else {
         toast.error(response.message || "生成失败");
       }
@@ -225,8 +216,14 @@ export default function GuestReplyApp() {
     }
   };
 
-  const handleCopy = (content: string) => {
-    navigator.clipboard.writeText(content);
+  useEffect(() => {
+    if (auto && chatContent && !isGenerating) {
+      setAuto(false);
+      void handleGenerate();
+    }
+  }, [auto, chatContent]);
+  const handleCopy = async (content: string) => {
+    await navigator.clipboard.writeText(content);
     toast.success("已复制到剪贴板");
   };
 
@@ -272,9 +269,7 @@ export default function GuestReplyApp() {
               <span className="text-[17px] font-bold tracking-tight text-foreground leading-none block">
                 HighEQ
               </span>
-              <span className="mt-0.5 block text-[10px] text-muted-foreground">
-                游客免费体验
-              </span>
+              <span className="mt-0.5 block text-[10px] text-muted-foreground">游客免费体验</span>
             </div>
           </Link>
 
@@ -306,7 +301,8 @@ export default function GuestReplyApp() {
       <main className="container mx-auto max-w-6xl flex-1 py-6 sm:py-8">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D5DDF7] bg-[#EEF1FB]/65 px-4 py-3 text-xs text-[#3444B5]">
           <span>
-            无需注册即可每日免费体验 3 次（含潜台词诊断与草稿润色）；注册登录后自动带回当前草稿，解锁单条微调、个人话术库与完整多轮会话记忆。
+            无需注册即可每日免费体验 3
+            次（含潜台词诊断与草稿润色）；注册登录后自动带回当前草稿，解锁单条微调、个人话术库与完整多轮会话记忆。
           </span>
           <button
             type="button"
@@ -326,9 +322,7 @@ export default function GuestReplyApp() {
                   <IconCompose className="size-5" />
                 </div>
                 <div>
-                  <h1 className="text-lg font-semibold text-foreground">
-                    高情商沟通副驾
-                  </h1>
+                  <h1 className="text-lg font-semibold text-foreground">高情商沟通副驾</h1>
                   <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
                     先拆解潜台词，再为你提供 5 个不同角度的自然回复
                   </p>
@@ -337,9 +331,7 @@ export default function GuestReplyApp() {
               <button
                 type="button"
                 onClick={() =>
-                  handleApplyExample(
-                    GUEST_EXAMPLES[Math.floor(Math.random() * GUEST_EXAMPLES.length)]
-                  )
+                  handleApplyExample(GUEST_EXAMPLES[Math.floor(Math.random() * GUEST_EXAMPLES.length)])
                 }
                 className="shrink-0 rounded-lg px-2.5 py-1 text-xs font-medium text-primary hover:bg-accent"
               >
@@ -375,9 +367,7 @@ export default function GuestReplyApp() {
 
             <div className="space-y-5">
               <div className="space-y-2">
-                <label className="text-sm font-medium text-foreground">
-                  沟通对象
-                </label>
+                <label className="text-sm font-medium text-foreground">沟通对象</label>
                 <div className="flex flex-wrap gap-2">
                   {PRESET_ROLES.map((role) => {
                     const isActive = roleBackground === role;
@@ -398,19 +388,14 @@ export default function GuestReplyApp() {
                     );
                   })}
 
-                  {roleBackground &&
-                    !PRESET_ROLES.includes(roleBackground) &&
-                    !isCustomRoleOpen && (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-[#D5DDF7] bg-[#EEF1FB] px-3 py-1.5 text-xs font-medium text-[#3444B5]">
-                        <span>{roleBackground}</span>
-                        <button
-                          type="button"
-                          onClick={() => setRoleBackground("")}
-                        >
-                          <X className="size-3" />
-                        </button>
-                      </span>
-                    )}
+                  {roleBackground && !PRESET_ROLES.includes(roleBackground) && !isCustomRoleOpen && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[#D5DDF7] bg-[#EEF1FB] px-3 py-1.5 text-xs font-medium text-[#3444B5]">
+                      <span>{roleBackground}</span>
+                      <button type="button" onClick={() => setRoleBackground("")}>
+                        <X className="size-3" />
+                      </button>
+                    </span>
+                  )}
 
                   {isCustomRoleOpen ? (
                     <div className="flex items-center gap-1">
@@ -467,12 +452,8 @@ export default function GuestReplyApp() {
 
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <label className="text-sm font-medium text-foreground">
-                        您的真实意图
-                      </label>
-                      <span className="text-xs text-muted-foreground">
-                        选填 · 不填也能直接生成
-                      </span>
+                      <label className="text-sm font-medium text-foreground">您的真实意图</label>
+                      <span className="text-xs text-muted-foreground">选填 · 不填也能直接生成</span>
                     </div>
                     <Textarea
                       placeholder="描述你心里想达到的目的，比如：委婉拒绝、先安抚情绪..."
@@ -515,9 +496,7 @@ export default function GuestReplyApp() {
 
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <label className="text-sm font-medium text-foreground">
-                        对方刚才说了什么
-                      </label>
+                      <label className="text-sm font-medium text-foreground">对方刚才说了什么</label>
                       <span className="text-xs text-muted-foreground">选填</span>
                     </div>
                     <Input
@@ -530,9 +509,7 @@ export default function GuestReplyApp() {
                   </div>
 
                   <div className="space-y-2">
-                    <span className="text-sm font-medium text-foreground">
-                      润色方向（可多选）
-                    </span>
+                    <span className="text-sm font-medium text-foreground">润色方向（可多选）</span>
                     <div className="flex flex-wrap gap-1.5">
                       {REWRITE_GOALS.map((goal) => {
                         const active = rewriteGoals.includes(goal);
@@ -571,7 +548,7 @@ export default function GuestReplyApp() {
                   ) : (
                     <>
                       <IconCompose className="mr-1.5 size-4" />
-                      {mode === "rewrite" ? "帮我润色成 5 个版本" : "生成 5 条回复建议"}
+                      {mode === "rewrite" ? "润色草稿 · 1 点" : "生成回复 · 1 点"}
                     </>
                   )}
                 </Button>
@@ -602,7 +579,7 @@ export default function GuestReplyApp() {
           </section>
 
           {/* 右侧回复建议 */}
-          <section className="space-y-4 animate-fade-in-up animation-delay-200">
+          <section id="guest-results" className="space-y-4 animate-fade-in-up animation-delay-200">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <h2 className="text-base font-semibold text-foreground">
@@ -642,25 +619,27 @@ export default function GuestReplyApp() {
               </div>
             ) : (
               <div className="space-y-3">
+                {mode === "rewrite" && draftReply && (
+                  <p className="rounded-xl bg-secondary px-4 py-3 text-sm">原稿 · {draftReply}</p>
+                )}
                 {insight && <SubtextInsightCard insight={insight} mode={mode} />}
-                {suggestions.map((suggestion) => (
-                  <ReplySuggestionCard
-                    key={suggestion.id}
-                    suggestion={suggestion}
-                    onCopy={handleCopy}
-                    onContinue={handleOpenContinue}
-                  />
-                ))}
+                <ReplyDeck key={suggestions[0].id} items={suggestions}>
+                  {(suggestion) => (
+                    <ReplySuggestionCard
+                      key={suggestion.id}
+                      suggestion={suggestion}
+                      onCopy={handleCopy}
+                      onContinue={handleOpenContinue}
+                    />
+                  )}
+                </ReplyDeck>
               </div>
             )}
           </section>
         </div>
       </main>
 
-      <Dialog
-        open={!!continueSuggestion}
-        onOpenChange={(open) => !open && setContinueSuggestion(null)}
-      >
+      <Dialog open={!!continueSuggestion} onOpenChange={(open) => !open && setContinueSuggestion(null)}>
         <DialogContent className="rounded-2xl border-border">
           <DialogHeader>
             <DialogTitle>开启临时继续聊</DialogTitle>
@@ -669,9 +648,7 @@ export default function GuestReplyApp() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
-            <label className="text-sm font-medium text-foreground">
-              我实际发出的内容
-            </label>
+            <label className="text-sm font-medium text-foreground">我实际发出的内容</label>
             <Textarea
               value={sentReplyDraft}
               onChange={(event) => setSentReplyDraft(event.target.value)}
@@ -679,16 +656,10 @@ export default function GuestReplyApp() {
               maxLength={500}
               className="resize-none rounded-xl border-input"
             />
-            <p className="text-right text-xs text-muted-foreground">
-              {sentReplyDraft.length}/500
-            </p>
+            <p className="text-right text-xs text-muted-foreground">{sentReplyDraft.length}/500</p>
           </div>
           <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setContinueSuggestion(null)}
-              className="rounded-xl"
-            >
+            <Button variant="outline" onClick={() => setContinueSuggestion(null)} className="rounded-xl">
               取消
             </Button>
             <Button

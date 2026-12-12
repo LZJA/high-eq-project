@@ -23,6 +23,9 @@ import java.util.List;
 @Service
 public class QuotaService extends ServiceImpl<UserMapper, User> {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private org.springframework.jdbc.core.JdbcTemplate jdbc;
+
     private static final int DEFAULT_SUBSCRIPTION_MONTHS = 1;
 
     /**
@@ -38,7 +41,12 @@ public class QuotaService extends ServiceImpl<UserMapper, User> {
      */
     @Transactional
     public boolean checkAndConsumeQuota(String userId, String model) {
-        User user = baseMapper.selectById(userId);
+        return checkAndConsumeQuota(userId,model,"生成回复");
+    }
+
+    @Transactional
+    public boolean checkAndConsumeQuota(String userId, String model, String operation) {
+        User user = baseMapper.selectOne(new QueryWrapper<User>().eq("id",userId).last("FOR UPDATE"));
         if (user == null) {
             throw new RuntimeException("用户不存在");
         }
@@ -47,6 +55,7 @@ public class QuotaService extends ServiceImpl<UserMapper, User> {
         SubscriptionTier tier = SubscriptionTier.fromCode(user.getSubscriptionTier());
 
         if (tier.isUnlimited()) {
+            recordUsage(userId,model,operation,0);
             return true;
         }
 
@@ -60,7 +69,13 @@ public class QuotaService extends ServiceImpl<UserMapper, User> {
 
         user.setDailyQuotaUsed(user.getDailyQuotaUsed() + pointCost);
         baseMapper.updateById(user);
+        recordUsage(userId,model,operation,pointCost);
         return true;
+    }
+
+    private void recordUsage(String userId, String model, String operation, int points) {
+        jdbc.update("INSERT INTO point_usage(user_id,operation,model,points) VALUES(?,?,?,?)",
+                userId, operation, AiModel.fromId(model).getId(), points);
     }
 
     /**

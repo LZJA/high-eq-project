@@ -1,3 +1,4 @@
+import { useTheme } from "@/contexts/ThemeContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
@@ -51,14 +52,14 @@ const PRIMARY_NAV_ITEMS: PrimaryNavItem[] = [
     href: "/app",
     label: "沟通工作台",
     mobileLabel: "工作台",
-    matchPages: ["app", "replyChatHistory"],
+    matchPages: ["app"],
     icon: IconCompose,
   },
   {
     href: "/favorites",
     label: "话术库",
     mobileLabel: "话术库",
-    matchPages: ["favorites", "history"],
+    matchPages: ["favorites", "history", "replyChatHistory"],
     icon: IconRecords,
   },
   {
@@ -73,14 +74,13 @@ const PRIMARY_NAV_ITEMS: PrimaryNavItem[] = [
     label: "TalkType",
     mobileLabel: "人格",
     matchPages: ["talktype"],
-    icon: ({ className = "size-5", ...props }) => (
-      <Compass className={className} {...props} />
-    ),
+    icon: ({ className = "size-5", ...props }) => <Compass className={className} {...props} />,
   },
 ];
 
 export function AppNav({ activePage }: AppNavProps) {
   const { user, logout } = useAuth();
+  const { preference, toggleTheme } = useTheme();
   const isAdmin = user?.role?.toUpperCase() === "ADMIN";
   const initial = (user?.username || "U").slice(0, 1).toUpperCase();
 
@@ -163,6 +163,15 @@ export function AppNav({ activePage }: AppNavProps) {
                   <p className="text-xs font-normal text-muted-foreground">高情商沟通工作台</p>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onSelect={(e) => {
+                    e.preventDefault();
+                    toggleTheme?.();
+                  }}
+                >
+                  外观 · {preference === "system" ? "跟随系统" : preference === "dark" ? "深色" : "浅色"}{" "}
+                  ↻
+                </DropdownMenuItem>
                 <DropdownMenuItem asChild className="rounded-lg">
                   <Link href="/orders" className="flex items-center gap-2">
                     <IconMembership className="size-4 text-[#C4553A]" />
@@ -176,7 +185,7 @@ export function AppNav({ activePage }: AppNavProps) {
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild className="rounded-lg">
-                  <Link href="/history" className="flex items-center gap-2">
+                  <Link href="/reply-chat-history" className="flex items-center gap-2">
                     <IconContinueChat className="size-4 text-muted-foreground" />
                     <span>历史归档记录</span>
                   </Link>

@@ -25,6 +25,8 @@ public class SavedPhrase {
     private String content;
     private String reason;
     private String styleLabel;
+    private String folder;
+    private String tags;
     private String sceneTag;
     private String roleBackground;
     private Integer isPinned;

@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { useAuth } from "@/contexts/AuthContext";
+import { storeLocal, draftKey } from "@/lib/workspace";
+import { useEffect, useState, useRef } from "react";
 import { useLocation } from "wouter";
 import { PageShell } from "@/components/PageShell";
 import { RecordsTabs } from "@/components/RecordsTabs";
@@ -26,6 +28,7 @@ import {
 } from "@/components/icons/BrandIcons";
 
 interface ReplyChatHistoryItem {
+  title?: string;
   id: string;
   roleBackground?: string;
   initialChatContent?: string;
@@ -44,29 +47,37 @@ export default function ReplyChatHistory() {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
+  const uid = useAuth().user!.id;
+  const [keyword, setKeyword] = useState("");
+  const seq = useRef(0);
   const pageSize = 10;
 
   useEffect(() => {
-    loadSessions();
-  }, [currentPage]);
+    const id = setTimeout(loadSessions, 220);
+    return () => clearTimeout(id);
+  }, [currentPage, keyword]);
 
   const loadSessions = async () => {
+    const token = ++seq.current;
     setIsLoading(true);
     try {
-      const response = await replyChatAPI.listSessions(currentPage, pageSize);
+      const response = await replyChatAPI.listSessions(currentPage, pageSize, keyword);
+      if (token !== seq.current) return;
       setItems(response.data.items || []);
       setTotalPages(response.data.totalPages || 1);
       setTotal(response.data.total || 0);
     } catch (error: any) {
       toast.error(error.response?.data?.message || "加载继续聊记录失败");
     } finally {
-      setIsLoading(false);
+      if (token === seq.current) setIsLoading(false);
     }
   };
 
   const handleDelete = async (sessionId: string) => {
     try {
-      await replyChatAPI.deleteSession(sessionId);
+      const res = await replyChatAPI.deleteSession(sessionId);
+      if (res.code !== 200) throw new Error(res.message);
+      storeLocal(draftKey(uid, sessionId), null, true);
       toast.success("删除成功");
       setItems((prev) => prev.filter((item) => item.id !== sessionId));
       setTotal((prev) => Math.max(0, prev - 1));
@@ -89,13 +100,16 @@ export default function ReplyChatHistory() {
     <PageShell activePage="replyChatHistory" maxWidthClass="max-w-5xl">
       <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">继续聊会话</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">历史记录</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             共 {total} 段长上下文对话，点击任意会话即可接着上一轮继续聊
           </p>
         </div>
         <Button
-          onClick={() => navigate("/app")}
+          onClick={() => {
+            storeLocal(uid + ":current", null, true);
+            navigate("/app");
+          }}
           className="h-9 rounded-xl bg-primary px-4 text-xs font-medium text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/92"
         >
           <IconCompose className="mr-1.5 size-3.5" />
@@ -104,6 +118,16 @@ export default function ReplyChatHistory() {
       </div>
 
       <RecordsTabs active="replyChatHistory" />
+      <input
+        className="w-full mb-4 rounded-xl border bg-card px-4 py-3 text-sm"
+        placeholder="搜索标题、对象或消息内容"
+        maxLength={100}
+        value={keyword}
+        onChange={(e) => {
+          setCurrentPage(1);
+          setKeyword(e.target.value);
+        }}
+      />
 
       {isLoading ? (
         <div className="warm-card flex justify-center py-14">
@@ -112,9 +136,11 @@ export default function ReplyChatHistory() {
       ) : items.length === 0 ? (
         <div className="warm-card flex flex-col items-center px-6 py-14 text-center">
           <IllustrationEmptyReplies className="mb-4 size-18" />
-          <p className="text-base font-medium text-foreground">还没有继续聊记录</p>
+          <p className="text-base font-medium text-foreground">
+            {keyword ? "没有匹配的对话" : "还没有对话记录"}
+          </p>
           <p className="mt-1.5 max-w-sm text-xs leading-5 text-muted-foreground">
-            在回复生成器选中任意一条建议并点击「以此继续聊」，即可记录完整多轮上下文。
+            {keyword ? "可以换个关键词试试" : "在工作台生成回复后，对话将自动保存在这里。"}
           </p>
           <Button
             onClick={() => navigate("/app")}
@@ -139,7 +165,7 @@ export default function ReplyChatHistory() {
                     <span
                       className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${palette.badgeClass}`}
                     >
-                      {item.roleBackground || "未设置关系"}
+                      {item.roleBackground?.split("，")[0] || "未设置关系"}
                     </span>
                     <span
                       className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${
@@ -190,6 +216,7 @@ export default function ReplyChatHistory() {
                   </AlertDialog>
                 </div>
 
+                <strong>{item.title}</strong>
                 <p className="line-clamp-2 text-sm leading-6 text-foreground">
                   {item.latestMessage || item.initialChatContent || "这段会话还没有更多内容"}
                 </p>
