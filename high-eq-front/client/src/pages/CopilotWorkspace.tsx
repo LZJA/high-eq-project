@@ -16,6 +16,9 @@ import {
   Bookmark,
   History as HistoryIcon,
   UserPlus,
+  MoreHorizontal,
+  Trash2,
+  SlidersHorizontal,
 } from "lucide-react";
 import {
   profileAPI,
@@ -77,7 +80,13 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import {
   Dialog,
   DialogContent,
@@ -1175,8 +1184,63 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
   const messages: ReplyChatMessageItem[] = activeSession?.messages || [];
   const visibleMessages = timelineExpanded || messages.length <= 4 ? messages : messages.slice(-4);
 
-  const sidebarContent = (
+  // 「更多设置」折叠行：左侧是可点击的设置入口，右侧仅以只读标签概括当前生效的配置
+  const settingsSummary: string[] = [];
+  if (mode === "reply" && userIntent.trim()) settingsSummary.push("已填真实想法");
+  const settingsToggle = (
+    <button
+      type="button"
+      aria-expanded={extra}
+      onClick={() => setExtra(!extra)}
+      className="group flex w-full min-h-11 items-center gap-2 rounded-xl px-1 text-left transition-colors hover:bg-secondary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+    >
+      <SlidersHorizontal className="size-4 shrink-0 text-primary" />
+      <span className="shrink-0 text-sm font-medium text-primary">
+        {extra ? "收起设置" : "更多设置"}
+      </span>
+      {!extra && (
+        <span className="ml-auto flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+          {settingsSummary.map((s) => (
+            <span key={s} className="hidden shrink-0 sm:inline">
+              {s} ·
+            </span>
+          ))}
+          <span className="truncate">
+            当前模型 <span className="font-medium text-foreground/80">{selectedModel?.label ?? "基础模型"}</span>
+          </span>
+          <span className="shrink-0 rounded-full bg-secondary px-1.5 py-0.5 text-[11px] leading-none text-muted-foreground">
+            {selectedModelCost} 点/次
+          </span>
+        </span>
+      )}
+      <ChevronDown
+        className={`size-4 shrink-0 text-muted-foreground transition-transform duration-200 ${
+          extra ? "ml-auto rotate-180" : ""
+        }`}
+      />
+    </button>
+  );
+
+  const renderSidebar = (mobile: boolean) => (
     <div className="flex h-full flex-col">
+      {mobile && (
+        <div className="flex items-center justify-between gap-2 px-4 pt-3.5 pb-1">
+          <div className="min-w-0">
+            <SheetTitle className="text-[15px] font-semibold leading-tight">
+              对话与人物
+            </SheetTitle>
+            <SheetDescription className="mt-0.5 text-xs">
+              切换对话、选择常联系的人
+            </SheetDescription>
+          </div>
+          <SheetClose
+            aria-label="关闭侧栏"
+            className="-mr-1.5 inline-flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+          >
+            <X className="size-5" />
+          </SheetClose>
+        </div>
+      )}
       {/* Top actions */}
       <div className="space-y-2.5 p-3.5 border-b border-border/80">
         <Button
@@ -1296,7 +1360,7 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                 return (
                   <div
                     key={item.id}
-                    className={`group relative flex items-start gap-2 rounded-xl px-2.5 py-2 transition-colors ${
+                    className={`group relative flex items-center gap-1 rounded-xl py-1.5 pl-2.5 pr-1 transition-colors ${
                       isActive
                         ? "bg-[#EEF1FB] text-[#3444B5]"
                         : "text-foreground/90 hover:bg-secondary/70"
@@ -1332,26 +1396,30 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <button
-                          className="size-11 shrink-0 text-muted-foreground rounded-xl hover:bg-secondary"
+                          type="button"
+                          className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground/80 transition-colors hover:bg-card hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 data-[state=open]:bg-card data-[state=open]:text-foreground"
                           aria-label="更多对话操作"
                         >
-                          •••
+                          <MoreHorizontal className="size-4" />
                         </button>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent>
+                      <DropdownMenuContent align="end" className="w-36 rounded-xl border-border p-1">
                         <DropdownMenuItem
+                          className="gap-2 rounded-lg text-[13px]"
                           onClick={() => {
                             setRenameTarget({ id: item.id, title: displayTitle });
                             setRenameDraft(displayTitle);
                           }}
                         >
+                          <Pencil className="size-3.5 text-muted-foreground" />
                           重命名
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           disabled={busy}
-                          className="text-destructive"
+                          className="gap-2 rounded-lg text-[13px] text-destructive focus:text-destructive"
                           onClick={() => setConfirmDelete(item.id)}
                         >
+                          <Trash2 className="size-3.5" />
                           删除对话
                         </DropdownMenuItem>
                       </DropdownMenuContent>
@@ -1396,16 +1464,17 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
       <div className="mx-auto flex w-full max-w-[1440px] flex-1 pb-40 md:pb-6">
         {/* Desktop Left Sidebar */}
         <aside className="hidden lg:flex lg:w-[276px] lg:shrink-0 lg:flex-col border-r border-border/80 bg-card/75 backdrop-blur-sm">
-          <div className="sticky top-[61px] h-[calc(100vh-61px)]">{sidebarContent}</div>
+          <div className="sticky top-[61px] h-[calc(100vh-61px)]">{renderSidebar(false)}</div>
         </aside>
 
         {/* Mobile Left Drawer */}
         <Sheet open={mobileSidebarOpen} onOpenChange={setMobileSidebarOpen}>
-          <SheetContent side="left" className="w-[300px] p-0 bg-card">
-            <SheetHeader className="sr-only">
-              <SheetTitle>会话与人物导航</SheetTitle>
-            </SheetHeader>
-            {sidebarContent}
+          <SheetContent
+            side="left"
+            hideClose
+            className="h-auto w-[86vw] max-w-[320px] gap-0 p-0 bg-card pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
+          >
+            {renderSidebar(true)}
           </SheetContent>
         </Sheet>
 
@@ -1697,17 +1766,7 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                           className="resize-none rounded-xl border-border bg-secondary/35 text-sm leading-relaxed shadow-none focus-visible:bg-card"
                         />
                       </div>
-                      <button
-                        type="button"
-                        className="w-full flex justify-between py-2 text-sm text-primary"
-                        aria-expanded={extra}
-                        onClick={() => setExtra(!extra)}
-                      >
-                        {extra ? "收起设置" : "更多设置"}
-                        <span className="text-xs truncate max-w-[65%]">
-                          {userIntent || selectedModel?.label} {extra ? "⌃" : "⌄"}
-                        </span>
-                      </button>
+                      {settingsToggle}
                       {extra && (
                         <div className="space-y-2">
                           <div className="flex items-center justify-between">
@@ -1825,11 +1884,7 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                     </>
                   )}
 
-                  {mode === "rewrite" && (
-                    <button className="text-sm text-primary" onClick={() => setExtra(!extra)}>
-                      {extra ? "收起设置" : "更多设置 · " + selectedModel?.label}
-                    </button>
-                  )}
+                  {mode === "rewrite" && settingsToggle}
                   {extra && (
                     <>
                       {/* TalkType Personalization Strip */}
