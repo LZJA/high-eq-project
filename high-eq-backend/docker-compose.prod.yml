@@ -14,7 +14,13 @@ services:
     volumes:
       - mysql_data_prod:/var/lib/mysql
       - /opt/high-eq-project/high-eq-backend/src/main/resources/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
-    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --max_connections=200
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --performance-schema=OFF --innodb-buffer-pool-size=64M --max-connections=60 --table-open-cache=400
+    deploy:
+      resources:
+        limits:
+          memory: 320M
+        reservations:
+          memory: 128M
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
       interval: 10s
@@ -49,7 +55,7 @@ services:
     environment:
       MYSQL_HOST: high-eq-mysql-prod
       MYSQL_PORT: 3306
-      JAVA_OPTS: "-Xms1g -Xmx2g -XX:+UseG1GC -XX:MaxGCPauseMillis=200"
+      JAVA_OPTS: "-Xms128m -Xmx256m -XX:MaxMetaspaceSize=160m -XX:+UseG1GC -XX:MaxGCPauseMillis=200"
       SPRING_PROFILES_ACTIVE: prod
     ports:
       - "${BACKEND_PORT:-8080}:8080"
@@ -72,16 +78,16 @@ services:
     logging:
       driver: "json-file"
       options:
-        max-size: "50m"
-        max-file: "5"
+        max-size: "20m"
+        max-file: "3"
     deploy:
       resources:
         limits:
           cpus: "2"
-          memory: 2G
-        reservations:
-          cpus: "0.5"
           memory: 512M
+        reservations:
+          cpus: "0.25"
+          memory: 256M
 
 volumes:
   mysql_data_prod:
