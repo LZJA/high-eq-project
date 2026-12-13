@@ -1,0 +1,24 @@
+high-eq-backend/docker-compose.prod.yml
+  s_fc0d66b49475b0::t_f2bb99f98a4b2e 17-23,58,81-82,88-90
+high-eq-backend/Dockerfile
+  s_fc0d66b49475b0::t_3c77bfa62cecef 39-44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.40",
+  "base_commit_sha": "04970b2dc88125dac4c043aafd05788695e873a0",
+  "prompts": {},
+  "sessions": {
+    "s_fc0d66b49475b0": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "7dafa47d-2019-40ea-85d5-0a4b4bf18604",
+        "model": "gemini-4-neon-high"
+      },
+      "human_author": "lizijian <lizijian@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,devops.console.sdtyun.com,sd"
+      }
+    }
+  }
+}
