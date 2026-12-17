@@ -1,0 +1,29 @@
+high-eq-backend/src/main/java/com/highiq/service/PaymentAdminNotificationService.java
+  s_fc0d66b49475b0::t_86f57ab739e0fe 14-15,21-22,55,72-74
+  s_fc0d66b49475b0::t_3e3a120d6751ad 75
+high-eq-backend/docker-compose.prod.yml
+  s_fc0d66b49475b0::t_e21c0344459a40 56
+high-eq-backend/src/test/java/com/highiq/payment/PaymentAdminNotificationServiceTest.java
+  s_fc0d66b49475b0::t_eb08926f0ea068 11-12,36-38,45-47
+high-eq-backend/Dockerfile
+  s_fc0d66b49475b0::t_d483d104fdffa0 41,44-45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.40",
+  "base_commit_sha": "e8e3c2eb5827bba1550ea3e69061ed388df2c91a",
+  "prompts": {},
+  "sessions": {
+    "s_fc0d66b49475b0": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "7dafa47d-2019-40ea-85d5-0a4b4bf18604",
+        "model": "gemini-4-neon-high"
+      },
+      "human_author": "lizijian <lizijian@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,devops.console.sdtyun.com,sd"
+      }
+    }
+  }
+}
