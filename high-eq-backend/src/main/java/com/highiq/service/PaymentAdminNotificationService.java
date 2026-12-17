@@ -11,11 +11,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
 @Slf4j
 @Service
 public class PaymentAdminNotificationService {
+    private static final DateTimeFormatter SUBMITTED_TIME_FORMATTER =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     private final ObjectProvider<JavaMailSender> mailSender;
     private final String from;
     private final String adminEmail;
@@ -48,7 +52,7 @@ public class PaymentAdminNotificationService {
                 + "套餐：" + valueOrDash(order.getTier()).toUpperCase(Locale.ROOT) + "\n"
                 + "金额：¥" + formatAmount(order.getAmountCents()) + "\n"
                 + "兑换码邮箱：" + valueOrDash(order.getEmail()) + "\n"
-                + "提交时间：" + (order.getSubmittedTime() == null ? "-" : order.getSubmittedTime()) + "\n"
+                + "提交时间：" + formatTime(order.getSubmittedTime()) + "\n"
                 + "\n请勿仅凭此邮件发码，必须先核对支付宝账单。\n");
 
         try {
@@ -64,5 +68,9 @@ public class PaymentAdminNotificationService {
 
     private static String formatAmount(Integer amountCents) {
         return amountCents == null ? "-" : String.format(Locale.ROOT, "%.2f", amountCents / 100.0);
+    }
+
+    private static String formatTime(LocalDateTime time) {
+        return time == null ? "-" : SUBMITTED_TIME_FORMATTER.format(time);
     }
 }

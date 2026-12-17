@@ -38,7 +38,8 @@ EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=3 \
   CMD wget --no-verbose --tries=1 --spider http://localhost:8080/api/actuator/health || exit 1
 
+ENV TZ="Asia/Shanghai"
 ENV JAVA_OPTS="-Xms128m -Xmx256m -XX:MaxMetaspaceSize=160m -XX:+UseG1GC -XX:MaxGCPauseMillis=200"
 
-# 启动应用（消费 JAVA_OPTS，避免 2G 宿主机下默认堆比例过高引发 OOM）
-ENTRYPOINT ["sh", "-c", "exec java -Djava.security.egd=file:/dev/./urandom $JAVA_OPTS -jar app.jar"]
+# 启动应用（消费 JAVA_OPTS 并统一为北京时间，避免 2G 宿主机下默认堆比例过高引发 OOM）
+ENTRYPOINT ["sh", "-c", "exec java -Duser.timezone=Asia/Shanghai -Djava.security.egd=file:/dev/./urandom $JAVA_OPTS -jar app.jar"]

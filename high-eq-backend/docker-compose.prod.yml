@@ -53,6 +53,7 @@ services:
       high-eq-mysql-prod:
         condition: service_healthy
     environment:
+      TZ: Asia/Shanghai
       MYSQL_HOST: high-eq-mysql-prod
       MYSQL_PORT: 3306
       JAVA_OPTS: "-Xms128m -Xmx256m -XX:MaxMetaspaceSize=160m -XX:+UseG1GC -XX:MaxGCPauseMillis=200"

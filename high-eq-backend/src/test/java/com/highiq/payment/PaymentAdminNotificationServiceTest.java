@@ -8,6 +8,8 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 
+import java.time.LocalDateTime;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -31,14 +33,18 @@ class PaymentAdminNotificationServiceTest {
 
         service.handleSubmittedOrder(new PaymentOrderSubmittedEvent(ManualPaymentOrder.builder()
                 .orderNo("PM123").username("alice").tier("pro").amountCents(999)
-                .email("buyer@example.com").build()));
+                .email("buyer@example.com")
+                .submittedTime(LocalDateTime.of(2026, 12, 17, 20, 14, 50, 970549327))
+                .build()));
 
         var captor = org.mockito.ArgumentCaptor.forClass(SimpleMailMessage.class);
         verify(sender).send(captor.capture());
         SimpleMailMessage message = captor.getValue();
         assertThat(message.getTo()).containsExactly("admin@example.com");
         assertThat(message.getSubject()).contains("PM123");
-        assertThat(message.getText()).contains("用户名：alice", "订单号：PM123", "¥9.99");
+        assertThat(message.getText())
+                .contains("用户名：alice", "订单号：PM123", "¥9.99", "提交时间：2026-12-17 20:14:50")
+                .doesNotContain("2026-12-17T");
     }
 
     @Test
