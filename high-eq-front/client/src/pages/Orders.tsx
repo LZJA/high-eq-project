@@ -1,5 +1,4 @@
 import { useLocation } from "wouter";
-import { MembershipTools } from "@/components/MembershipTools";
 import { useEffect, useState } from "react";
 import { paymentAPI, redemptionAPI } from "@/lib/api";
 import { useQuota } from "@/contexts/QuotaContext";
@@ -255,7 +254,6 @@ export default function Orders() {
           </div>
         </section>
 
-        <MembershipTools />
         {/* 我的订单 */}
         <section className="warm-card p-5 sm:p-6">
           <div className="mb-4 flex items-center justify-between">
