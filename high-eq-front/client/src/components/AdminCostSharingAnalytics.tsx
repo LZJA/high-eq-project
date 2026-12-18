@@ -43,6 +43,12 @@ interface KpiSummary {
   day1RetentionRate: number;
   day7RetentionRate: number;
   sharedBookUsers: number;
+  rangeActiveUsers?: number;
+  rangeNewUsers?: number;
+  rangeEntries?: number;
+  rangeActivatedUsers?: number;
+  rangeActivationRate?: number;
+  rangeSharedBookUsers?: number;
 }
 
 interface DailyTrendPoint {
@@ -148,7 +154,7 @@ const SOURCE_COLORS: Record<string, string> = {
 };
 
 export function AdminCostSharingAnalytics() {
-  const [days, setDays] = useState<1 | 7 | 14 | 30>(14);
+  const [days, setDays] = useState<0 | 1 | 7 | 14 | 30>(7);
   const [excludeTest, setExcludeTest] = useState(true);
   const [userFilter, setUserFilter] = useState<"ALL" | "ACTIVE" | "UNACTIVATED">("ALL");
   const [keyword, setKeyword] = useState("");
@@ -312,46 +318,49 @@ export function AdminCostSharingAnalytics() {
   const parseSuccessRate =
     parseTotal > 0 ? (((funnel?.parseSuccessCount || 0) * 100) / parseTotal).toFixed(1) : "-";
 
+  const rangeLabel = days === 0 ? "全量" : days === 1 ? "今日" : `近 ${days} 天`;
+  const retentionScopeLabel = days === 0 || days === 1 ? "全量队列" : `${rangeLabel}新客`;
+
   const kpiCards = [
     {
-      label: "今日活跃 DAU",
-      value: kpi?.todayActiveUsers ?? 0,
-      sub: `近 7 日 WAU：${kpi?.wau7d ?? 0} 人`,
+      label: `${rangeLabel}活跃`,
+      value: days === 1 ? (kpi?.todayActiveUsers ?? 0) : (kpi?.rangeActiveUsers ?? kpi?.todayActiveUsers ?? 0),
+      sub: `今日 DAU ${kpi?.todayActiveUsers ?? 0} · 7日 WAU ${kpi?.wau7d ?? 0}`,
       icon: Flame,
       box: "border-[#F5D5C9] bg-[#FDF2EE] text-[#C4553A]",
     },
     {
-      label: "累计用户数",
-      value: kpi?.totalUsers ?? 0,
-      sub: `今日新增：+${kpi?.todayNewUsers ?? 0} 人`,
+      label: days === 0 ? "累计用户数" : `${rangeLabel}新增`,
+      value: days === 0 ? (kpi?.totalUsers ?? 0) : (kpi?.rangeNewUsers ?? kpi?.todayNewUsers ?? 0),
+      sub: `累计总用户：${kpi?.totalUsers ?? 0} 人`,
       icon: Users,
       box: "border-[#D5DDF7] bg-[#EEF1FB] text-[#3444B5]",
     },
     {
-      label: "今日记账笔数",
-      value: kpi?.todayEntries ?? 0,
+      label: `${rangeLabel}记账笔数`,
+      value: kpi?.rangeEntries ?? (days === 1 ? kpi?.todayEntries : kpi?.totalEntries) ?? 0,
       sub: `累计流水：${kpi?.totalEntries ?? 0} 笔`,
       icon: Activity,
       box: "border-[#CCE5D6] bg-[#EEF6F1] text-[#2C6E4F]",
     },
     {
-      label: "首笔激活率",
-      value: `${kpi?.firstEntryActivationRate ?? 0}%`,
-      sub: `已记账：${kpi?.activatedUsers ?? 0} 人`,
+      label: `${rangeLabel}激活率`,
+      value: `${kpi?.rangeActivationRate ?? kpi?.firstEntryActivationRate ?? 0}%`,
+      sub: `${rangeLabel}记账：${kpi?.rangeActivatedUsers ?? kpi?.activatedUsers ?? 0} 人`,
       icon: UserCheck,
       box: "border-[#F4DFB4] bg-[#FEF6E7] text-[#A56312]",
     },
     {
-      label: "次日 / 7日留存",
+      label: `次日留存(${retentionScopeLabel})`,
       value: `${kpi?.day1RetentionRate ?? 0}%`,
       sub: `7 日留存：${kpi?.day7RetentionRate ?? 0}%`,
       icon: TrendingUp,
       box: "border-[#E3D8F8] bg-[#F5F0FE] text-[#6B42C6]",
     },
     {
-      label: "共享账本用户",
-      value: kpi?.sharedBookUsers ?? 0,
-      sub: "参与过多人共记",
+      label: `${rangeLabel}共享参与`,
+      value: kpi?.rangeSharedBookUsers ?? kpi?.sharedBookUsers ?? 0,
+      sub: `累计共享用户：${kpi?.sharedBookUsers ?? 0} 人`,
       icon: Share2,
       box: "border-[#F7D3E3] bg-[#FFF0F6] text-[#C43B73]",
     },
@@ -362,19 +371,22 @@ export function AdminCostSharingAnalytics() {
       {/* 顶部控制栏 */}
       <div className="warm-card flex flex-col gap-3 p-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:p-4">
         <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2">
-          <div className="grid w-full grid-cols-4 items-center gap-1 rounded-xl border border-border bg-secondary/60 p-1 sm:inline-flex sm:w-auto">
-            {([1, 7, 14, 30] as const).map((d) => (
+          <div className="grid w-full grid-cols-5 items-center gap-1 rounded-xl border border-border bg-secondary/60 p-1 sm:inline-flex sm:w-auto">
+            {([1, 7, 14, 30, 0] as const).map((d) => (
               <button
                 key={d}
                 type="button"
-                onClick={() => setDays(d)}
-                className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors sm:px-3 sm:py-1 ${
+                onClick={() => {
+                  setDays(d);
+                  setPage(1);
+                }}
+                className={`rounded-lg px-1.5 py-1.5 text-[11px] font-medium transition-colors sm:px-3 sm:py-1 sm:text-xs ${
                   days === d
                     ? "bg-card text-foreground shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                {d === 1 ? "今日" : `近 ${d} 天`}
+                {d === 0 ? "全部" : d === 1 ? "今日" : `近${d}天`}
               </button>
             ))}
           </div>
@@ -466,11 +478,18 @@ export function AdminCostSharingAnalytics() {
       <section className="warm-card p-4 sm:p-6">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 sm:mb-4">
           <div>
-            <h2 className="text-base font-semibold text-foreground sm:text-lg">
-              {days === 1
-                ? "今日分时段活跃、打开频次与记账量（00时~23时）"
-                : "每日活跃人数、打开频次与记账量趋势"}
-            </h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-base font-semibold text-foreground sm:text-lg">
+                {days === 1
+                  ? "今日分时段活跃、打开频次与记账量（00时~23时）"
+                  : days === 0
+                    ? "近 30 天活跃人数、打开频次与记账量趋势"
+                    : `${rangeLabel}活跃人数、打开频次与记账量趋势`}
+              </h2>
+              <span className="rounded-full bg-[#EEF1FB] px-2 py-0.5 text-[10px] font-semibold text-[#3444B5]">
+                {days === 0 ? "近 30 天趋势" : rangeLabel}
+              </span>
+            </div>
             <p className="mt-0.5 text-[11px] text-muted-foreground sm:text-xs">
               柱状为每日记账笔数与打开次数，折线为当日活跃人数（DAU）与人均打开次数
             </p>
@@ -538,9 +557,14 @@ export function AdminCostSharingAnalytics() {
         <section className="warm-card p-4 sm:p-6">
           <div className="mb-4 flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-semibold text-foreground sm:text-lg">
-                新客激活转化漏斗
-              </h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-base font-semibold text-foreground sm:text-lg">
+                  新客激活转化漏斗
+                </h2>
+                <span className="rounded-full bg-[#EEF1FB] px-2 py-0.5 text-[10px] font-semibold text-[#3444B5]">
+                  {rangeLabel}
+                </span>
+              </div>
               <p className="text-[11px] text-muted-foreground sm:text-xs">
                 定位用户流失在访问、录音授权还是解析入库
               </p>
@@ -604,11 +628,16 @@ export function AdminCostSharingAnalytics() {
         <section className="warm-card p-4 sm:p-6">
           <div className="mb-4 flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-semibold text-foreground sm:text-lg">
-                功能使用热力与记账方式占比
-              </h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-base font-semibold text-foreground sm:text-lg">
+                  功能使用热力与记账方式占比
+                </h2>
+                <span className="rounded-full bg-[#EEF1FB] px-2 py-0.5 text-[10px] font-semibold text-[#3444B5]">
+                  {rangeLabel}
+                </span>
+              </div>
               <p className="text-[11px] text-muted-foreground sm:text-xs">
-                按触达人数与累计使用频次排序
+                按{rangeLabel}触达人数与累计使用频次排序
               </p>
             </div>
             <Sparkles className="size-4 shrink-0 text-muted-foreground" />
@@ -617,8 +646,8 @@ export function AdminCostSharingAnalytics() {
           {/* 记账来源条 */}
           <div className="mb-5 rounded-xl border border-border bg-secondary/40 p-3 sm:p-3.5">
             <div className="mb-2 flex items-center justify-between text-xs font-medium text-foreground">
-              <span>记账方式分布</span>
-              <span className="text-muted-foreground">共 {kpi?.totalEntries ?? 0} 笔</span>
+              <span>{rangeLabel}记账方式分布</span>
+              <span className="text-muted-foreground">共 {kpi?.rangeEntries ?? kpi?.totalEntries ?? 0} 笔</span>
             </div>
             <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-secondary">
               {(data?.entrySourceBreakdown || []).map((s) => (
@@ -677,11 +706,16 @@ export function AdminCostSharingAnalytics() {
         <div className="mb-4 flex flex-col gap-3">
           <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="text-base font-semibold text-foreground sm:text-lg">
-                {days === 1 ? "今日活跃用户明细与行为回溯" : "活跃用户明细与行为回溯"}
-              </h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-base font-semibold text-foreground sm:text-lg">
+                  {days === 0 ? "全部用户明细与行为回溯" : `${rangeLabel}活跃用户明细与行为回溯`}
+                </h2>
+                <span className="rounded-full bg-[#EEF1FB] px-2 py-0.5 text-[10px] font-semibold text-[#3444B5]">
+                  {rangeLabel}
+                </span>
+              </div>
               <p className="text-xs text-muted-foreground">
-                共 {filteredUsers.length} 位用户 · 支持分页查看、搜索与一键标记审核机器人
+                共 {filteredUsers.length} 位用户 · 列表次数均按「{rangeLabel}」口径统计
               </p>
             </div>
             <div className="grid w-full grid-cols-3 items-center gap-1 rounded-xl border border-border bg-secondary/60 p-1 sm:inline-flex sm:w-auto">

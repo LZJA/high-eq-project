@@ -33,25 +33,34 @@ import { AdminPaymentOrders } from "@/components/AdminPaymentOrders";
 interface HighEqKpi {
   todayActiveUsers: number;
   wau7d: number;
+  rangeActiveUsers?: number;
   totalUsers: number;
   todayNewUsers: number;
+  rangeNewUsers?: number;
   totalGuests: number;
   todayNewGuests: number;
+  rangeNewGuests?: number;
   totalReplies: number;
   todayReplies: number;
+  rangeReplies?: number;
   freeUsers: number;
   liteUsers: number;
   proUsers: number;
   paidUsers: number;
+  rangePaidUsers?: number;
   paidConversionRate: number;
+  rangePaidConversionRate?: number;
   totalRevenueYuan: number;
   revenue7dYuan: number;
+  rangeRevenueYuan?: number;
   paidOrderCount: number;
+  rangePaidOrderCount?: number;
   pendingOrderCount: number;
   day1RetentionRate: number;
   day7RetentionRate: number;
   talkTypeReportCount: number;
   todayTalkTypeReports: number;
+  rangeTalkTypeReports?: number;
 }
 
 interface DailyTrendPoint {
@@ -154,7 +163,7 @@ const formatYuan = (v: number | undefined) => {
 };
 
 export function AdminHighEqAnalytics() {
-  const [days, setDays] = useState<1 | 7 | 14 | 30>(14);
+  const [days, setDays] = useState<0 | 1 | 7 | 14 | 30>(7);
   const [excludeAdmin, setExcludeAdmin] = useState(true);
   const [chartTab, setChartTab] = useState<"growth" | "revenue">("growth");
   const [loading, setLoading] = useState(true);
@@ -289,44 +298,50 @@ export function AdminHighEqAnalytics() {
   const funnel = data?.funnel;
   const subTotal = Math.max(1, (kpi?.freeUsers || 0) + (kpi?.liteUsers || 0) + (kpi?.proUsers || 0));
 
+  const rangeLabel = days === 0 ? "全量" : days === 1 ? "今日" : `近 ${days} 天`;
+  const retentionScopeLabel = days === 0 || days === 1 ? "全量队列" : `${rangeLabel}新客`;
+
   const kpiCards = [
     {
-      label: "今日活跃 DAU",
-      value: kpi?.todayActiveUsers ?? 0,
-      sub: `近 7 日 WAU：${kpi?.wau7d ?? 0} 人`,
+      label: `${rangeLabel}活跃`,
+      value: days === 1 ? (kpi?.todayActiveUsers ?? 0) : (kpi?.rangeActiveUsers ?? kpi?.todayActiveUsers ?? 0),
+      sub: `今日 DAU ${kpi?.todayActiveUsers ?? 0} · 7日 WAU ${kpi?.wau7d ?? 0}`,
       icon: Flame,
       box: "border-[#F5D5C9] bg-[#FDF2EE] text-[#C4553A]",
     },
     {
-      label: "累计注册用户",
-      value: kpi?.totalUsers ?? 0,
-      sub: `今日 +${kpi?.todayNewUsers ?? 0} · 游客 ${kpi?.totalGuests ?? 0}`,
+      label: days === 0 ? "累计注册用户" : `${rangeLabel}新增注册`,
+      value: days === 0 ? (kpi?.totalUsers ?? 0) : (kpi?.rangeNewUsers ?? kpi?.todayNewUsers ?? 0),
+      sub:
+        days === 0
+          ? `累计游客：${kpi?.totalGuests ?? 0} 人`
+          : `${rangeLabel}游客 +${kpi?.rangeNewGuests ?? 0} · 累计注册 ${kpi?.totalUsers ?? 0}`,
       icon: Users,
       box: "border-[#D5DDF7] bg-[#EEF1FB] text-[#3444B5]",
     },
     {
-      label: "累计回复生成",
-      value: kpi?.totalReplies ?? 0,
-      sub: `今日 +${kpi?.todayReplies ?? 0} · 测评 ${kpi?.talkTypeReportCount ?? 0}`,
+      label: `${rangeLabel}回复生成`,
+      value: kpi?.rangeReplies ?? kpi?.totalReplies ?? 0,
+      sub: `${rangeLabel}测评 ${kpi?.rangeTalkTypeReports ?? kpi?.talkTypeReportCount ?? 0} · 累计 ${kpi?.totalReplies ?? 0}`,
       icon: Activity,
       box: "border-[#CCE5D6] bg-[#EEF6F1] text-[#2C6E4F]",
     },
     {
-      label: "已发码实收 GMV",
-      value: `¥${formatYuan(kpi?.totalRevenueYuan)}`,
-      sub: `近7日 ¥${formatYuan(kpi?.revenue7dYuan)} · ${kpi?.paidOrderCount ?? 0} 单`,
+      label: `${rangeLabel}发码实收`,
+      value: `¥${formatYuan(kpi?.rangeRevenueYuan ?? kpi?.totalRevenueYuan)}`,
+      sub: `${rangeLabel} ${kpi?.rangePaidOrderCount ?? kpi?.paidOrderCount ?? 0} 单 · 累计 ¥${formatYuan(kpi?.totalRevenueYuan)}`,
       icon: Coins,
       box: "border-[#F4DFB4] bg-[#FEF6E7] text-[#A56312]",
     },
     {
-      label: "付费转化率",
-      value: `${kpi?.paidConversionRate ?? 0}%`,
-      sub: `Lite ${kpi?.liteUsers ?? 0} · Pro ${kpi?.proUsers ?? 0}`,
+      label: `${rangeLabel}付费转化`,
+      value: `${kpi?.rangePaidConversionRate ?? kpi?.paidConversionRate ?? 0}%`,
+      sub: `当前存量 Lite ${kpi?.liteUsers ?? 0} · Pro ${kpi?.proUsers ?? 0}`,
       icon: UserCheck,
       box: "border-[#F7D3E3] bg-[#FFF0F6] text-[#C43B73]",
     },
     {
-      label: "次日 / 7日留存",
+      label: `次日留存(${retentionScopeLabel})`,
       value: `${kpi?.day1RetentionRate ?? 0}%`,
       sub: `7 日留存：${kpi?.day7RetentionRate ?? 0}%`,
       icon: TrendingUp,
@@ -363,19 +378,22 @@ export function AdminHighEqAnalytics() {
       {/* 顶部控制栏 */}
       <div className="warm-card flex flex-col gap-3 p-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:p-4">
         <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2">
-          <div className="grid w-full grid-cols-4 items-center gap-1 rounded-xl border border-border bg-secondary/60 p-1 sm:inline-flex sm:w-auto">
-            {([1, 7, 14, 30] as const).map((d) => (
+          <div className="grid w-full grid-cols-5 items-center gap-1 rounded-xl border border-border bg-secondary/60 p-1 sm:inline-flex sm:w-auto">
+            {([1, 7, 14, 30, 0] as const).map((d) => (
               <button
                 key={d}
                 type="button"
-                onClick={() => setDays(d)}
-                className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors sm:px-3 sm:py-1 ${
+                onClick={() => {
+                  setDays(d);
+                  setPage(1);
+                }}
+                className={`rounded-lg px-1.5 py-1.5 text-[11px] font-medium transition-colors sm:px-3 sm:py-1 sm:text-xs ${
                   days === d
                     ? "bg-card text-foreground shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                {d === 1 ? "今日" : `近 ${d} 天`}
+                {d === 0 ? "全部" : d === 1 ? "今日" : `近${d}天`}
               </button>
             ))}
           </div>
@@ -467,9 +485,18 @@ export function AdminHighEqAnalytics() {
       <section className="warm-card p-4 sm:p-6">
         <div className="mb-3 flex flex-col gap-2.5 sm:mb-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-base font-semibold text-foreground sm:text-lg">
-              {days === 1 ? "今日分时段活跃与变现趋势（00时~23时）" : "每日增长、活跃与变现趋势"}
-            </h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-base font-semibold text-foreground sm:text-lg">
+                {days === 1
+                  ? "今日分时段活跃与变现趋势（00时~23时）"
+                  : days === 0
+                    ? "近 30 天增长、活跃与变现趋势"
+                    : `${rangeLabel}增长、活跃与变现趋势`}
+              </h2>
+              <span className="rounded-full bg-[#EEF1FB] px-2 py-0.5 text-[10px] font-semibold text-[#3444B5]">
+                {days === 0 ? "近 30 天趋势" : rangeLabel}
+              </span>
+            </div>
             <p className="mt-0.5 text-[11px] text-muted-foreground sm:text-xs">
               {chartTab === "growth"
                 ? "柱状为新增游客、新增注册与回复生成量，折线为当日活跃人数（DAU）"
@@ -540,9 +567,14 @@ export function AdminHighEqAnalytics() {
         <section className="warm-card p-4 sm:p-6">
           <div className="mb-4 flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-semibold text-foreground sm:text-lg">
-                访问到付费商业化漏斗
-              </h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-base font-semibold text-foreground sm:text-lg">
+                  访问到付费商业化漏斗
+                </h2>
+                <span className="rounded-full bg-[#EEF1FB] px-2 py-0.5 text-[10px] font-semibold text-[#3444B5]">
+                  {rangeLabel}
+                </span>
+              </div>
               <p className="text-[11px] text-muted-foreground sm:text-xs">
                 定位转化瓶颈在体验回复、注册、升级意向还是核账支付
               </p>
@@ -603,11 +635,16 @@ export function AdminHighEqAnalytics() {
         <section className="warm-card p-4 sm:p-6">
           <div className="mb-4 flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-semibold text-foreground sm:text-lg">
-                会员分布与功能使用热力
-              </h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-base font-semibold text-foreground sm:text-lg">
+                  会员分布与功能使用热力
+                </h2>
+                <span className="rounded-full bg-[#EEF1FB] px-2 py-0.5 text-[10px] font-semibold text-[#3444B5]">
+                  热力：{rangeLabel}
+                </span>
+              </div>
               <p className="text-[11px] text-muted-foreground sm:text-xs">
-                直观对比各核心产品线的真实使用深度
+                会员分层为当前存量，下方功能热力随「{rangeLabel}」实时变化
               </p>
             </div>
             <Sparkles className="size-4 shrink-0 text-muted-foreground" />
@@ -616,7 +653,12 @@ export function AdminHighEqAnalytics() {
           {/* 会员分层条 */}
           <div className="mb-5 rounded-xl border border-border bg-secondary/40 p-3 sm:p-3.5">
             <div className="mb-2 flex items-center justify-between text-xs font-medium text-foreground">
-              <span>注册用户订阅分层</span>
+              <span className="inline-flex items-center gap-1.5">
+                注册用户订阅分层
+                <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                  当前存量
+                </span>
+              </span>
               <span className="text-muted-foreground">共 {kpi?.totalUsers ?? 0} 人</span>
             </div>
             <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-secondary">
@@ -691,11 +733,16 @@ export function AdminHighEqAnalytics() {
         <div className="mb-4 flex flex-col gap-3">
           <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="text-base font-semibold text-foreground sm:text-lg">
-                {days === 1 ? "今日活跃用户明细" : "用户活跃与高意向明细"}
-              </h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-base font-semibold text-foreground sm:text-lg">
+                  {days === 0 ? "全部用户活跃与高意向明细" : `${rangeLabel}活跃用户明细`}
+                </h2>
+                <span className="rounded-full bg-[#EEF1FB] px-2 py-0.5 text-[10px] font-semibold text-[#3444B5]">
+                  {rangeLabel}
+                </span>
+              </div>
               <p className="text-xs text-muted-foreground">
-                当前命中 {filteredUsers.length} 条 · 高意向未付费 {highIntentCount} 人
+                当前命中 {filteredUsers.length} 条 · 高意向未付费 {highIntentCount} 人（回复数按「{rangeLabel}」口径）
               </p>
             </div>
 

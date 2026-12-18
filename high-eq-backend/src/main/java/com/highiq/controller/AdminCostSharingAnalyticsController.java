@@ -48,7 +48,7 @@ public class AdminCostSharingAnalyticsController {
             @RequestParam(defaultValue = "14") int days,
             @RequestParam(defaultValue = "true") boolean excludeTest) {
         requireAdmin(authorization);
-        int safeDays = Math.max(1, Math.min(days, 90));
+        int safeDays = days == 0 ? 0 : Math.max(1, Math.min(days, 90));
         String target = normalizeBaseUrl() + "/internal/admin/analytics/dashboard?days=" + safeDays + "&excludeTest=" + excludeTest;
         return ApiResponse.success("获取成功", forward("GET", target));
     }
