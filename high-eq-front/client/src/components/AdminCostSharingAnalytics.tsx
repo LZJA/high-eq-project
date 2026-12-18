@@ -140,7 +140,7 @@ const SOURCE_COLORS: Record<string, string> = {
 };
 
 export function AdminCostSharingAnalytics() {
-  const [days, setDays] = useState<7 | 14 | 30>(14);
+  const [days, setDays] = useState<1 | 7 | 14 | 30>(14);
   const [excludeTest, setExcludeTest] = useState(true);
   const [userFilter, setUserFilter] = useState<"ALL" | "ACTIVE" | "UNACTIVATED">("ALL");
   const [loading, setLoading] = useState(true);
@@ -223,7 +223,7 @@ export function AdminCostSharingAnalytics() {
   const trendChartData = useMemo(() => {
     return (data?.dailyTrend || []).map((pt) => ({
       ...pt,
-      shortDate: pt.date.slice(5),
+      shortDate: pt.date.includes("时") ? pt.date : pt.date.slice(5),
     }));
   }, [data]);
 
@@ -306,19 +306,19 @@ export function AdminCostSharingAnalytics() {
       {/* 顶部控制栏 */}
       <div className="warm-card flex flex-col gap-3 p-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:p-4">
         <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2">
-          <div className="grid w-full grid-cols-3 items-center gap-1 rounded-xl border border-border bg-secondary/60 p-1 sm:inline-flex sm:w-auto">
-            {([7, 14, 30] as const).map((d) => (
+          <div className="grid w-full grid-cols-4 items-center gap-1 rounded-xl border border-border bg-secondary/60 p-1 sm:inline-flex sm:w-auto">
+            {([1, 7, 14, 30] as const).map((d) => (
               <button
                 key={d}
                 type="button"
                 onClick={() => setDays(d)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors sm:py-1 ${
+                className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors sm:px-3 sm:py-1 ${
                   days === d
                     ? "bg-card text-foreground shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                近 {d} 天
+                {d === 1 ? "今日" : `近 ${d} 天`}
               </button>
             ))}
           </div>
@@ -411,7 +411,9 @@ export function AdminCostSharingAnalytics() {
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 sm:mb-4">
           <div>
             <h2 className="text-base font-semibold text-foreground sm:text-lg">
-              每日活跃人数、打开频次与记账量趋势
+              {days === 1
+                ? "今日分时段活跃、打开频次与记账量（00时~23时）"
+                : "每日活跃人数、打开频次与记账量趋势"}
             </h2>
             <p className="mt-0.5 text-[11px] text-muted-foreground sm:text-xs">
               柱状为每日记账笔数与打开次数，折线为当日活跃人数（DAU）与人均打开次数
@@ -619,7 +621,7 @@ export function AdminCostSharingAnalytics() {
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-base font-semibold text-foreground sm:text-lg">
-              活跃用户明细与行为回溯
+              {days === 1 ? "今日活跃用户明细与行为回溯" : "活跃用户明细与行为回溯"}
             </h2>
             <p className="text-xs text-muted-foreground">
               共 {filteredUsers.length} 位用户 · 点击「查看轨迹」查看完整操作时间轴

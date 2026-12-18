@@ -63,7 +63,8 @@ public class AdminHighEqAnalyticsService {
     }
 
     public Map<String, Object> getDashboard(int days, boolean excludeAdmin) {
-        int safeDays = Math.max(7, Math.min(days, 90));
+        int safeDays = Math.max(1, Math.min(days, 90));
+        boolean todayMode = (safeDays == 1);
         LocalDate today = LocalDate.now(CHINA_ZONE);
         LocalDate startDate = today.minusDays(safeDays - 1L);
         LocalDate weekAgo = today.minusDays(6L);
@@ -129,7 +130,7 @@ public class AdminHighEqAnalyticsService {
             recordActivity(userLatestActive, userActiveDates, s.getUserId(), s.getUpdateTime());
         }
 
-        // 每日活跃集合与计数
+        // 每日活跃集合与计数 & 今日 24 小时分时段容器
         Map<LocalDate, Set<String>> dailyActiveActors = new HashMap<>();
         Map<LocalDate, Integer> dailyNewUsers = new HashMap<>();
         Map<LocalDate, Integer> dailyNewGuests = new HashMap<>();
@@ -138,11 +139,33 @@ public class AdminHighEqAnalyticsService {
         Map<LocalDate, Integer> dailyPaidOrders = new HashMap<>();
         Map<LocalDate, Long> dailyRevenueCents = new HashMap<>();
 
+        Map<Integer, Set<String>> hourlyActiveActors = new LinkedHashMap<>();
+        Map<Integer, Integer> hourlyNewUsers = new LinkedHashMap<>();
+        Map<Integer, Integer> hourlyNewGuests = new LinkedHashMap<>();
+        Map<Integer, Integer> hourlyReplies = new LinkedHashMap<>();
+        Map<Integer, Integer> hourlyTalkType = new LinkedHashMap<>();
+        Map<Integer, Integer> hourlyPaidOrders = new LinkedHashMap<>();
+        Map<Integer, Long> hourlyRevenueCents = new LinkedHashMap<>();
+        for (int h = 0; h < 24; h++) {
+            hourlyActiveActors.put(h, new HashSet<>());
+            hourlyNewUsers.put(h, 0);
+            hourlyNewGuests.put(h, 0);
+            hourlyReplies.put(h, 0);
+            hourlyTalkType.put(h, 0);
+            hourlyPaidOrders.put(h, 0);
+            hourlyRevenueCents.put(h, 0L);
+        }
+
         for (User u : users) {
             LocalDate d = toDate(u.getCreateTime());
             if (d != null) {
                 dailyNewUsers.merge(d, 1, Integer::sum);
                 dailyActiveActors.computeIfAbsent(d, k -> new HashSet<>()).add("U:" + u.getId());
+                if (d.equals(today)) {
+                    int hr = u.getCreateTime().getHour();
+                    hourlyNewUsers.merge(hr, 1, Integer::sum);
+                    hourlyActiveActors.get(hr).add("U:" + u.getId());
+                }
             }
         }
         for (GuestStatistics g : guests) {
@@ -150,10 +173,18 @@ public class AdminHighEqAnalyticsService {
             if (cd != null) {
                 dailyNewGuests.merge(cd, 1, Integer::sum);
                 dailyActiveActors.computeIfAbsent(cd, k -> new HashSet<>()).add("G:" + g.getId());
+                if (cd.equals(today)) {
+                    int hr = g.getCreateTime().getHour();
+                    hourlyNewGuests.merge(hr, 1, Integer::sum);
+                    hourlyActiveActors.get(hr).add("G:" + g.getId());
+                }
             }
             LocalDate ud = toDate(g.getUpdateTime());
             if (ud != null) {
                 dailyActiveActors.computeIfAbsent(ud, k -> new HashSet<>()).add("G:" + g.getId());
+                if (ud.equals(today)) {
+                    hourlyActiveActors.get(g.getUpdateTime().getHour()).add("G:" + g.getId());
+                }
             }
         }
 
@@ -163,7 +194,12 @@ public class AdminHighEqAnalyticsService {
                 userProfileCount.merge(p.getUserId(), 1, Integer::sum);
                 recordActivity(userLatestActive, userActiveDates, p.getUserId(), p.getCreateTime());
                 LocalDate d = toDate(p.getCreateTime());
-                if (d != null) dailyActiveActors.computeIfAbsent(d, k -> new HashSet<>()).add("U:" + p.getUserId());
+                if (d != null) {
+                    dailyActiveActors.computeIfAbsent(d, k -> new HashSet<>()).add("U:" + p.getUserId());
+                    if (d.equals(today)) {
+                        hourlyActiveActors.get(p.getCreateTime().getHour()).add("U:" + p.getUserId());
+                    }
+                }
             }
         }
 
@@ -176,11 +212,17 @@ public class AdminHighEqAnalyticsService {
             sessionsWithTurns++;
             if (s.getUserId() != null) {
                 userSessionCount.merge(s.getUserId(), 1, Integer::sum);
-                recordActivity(userLatestActive, userActiveDates, s.getUserId(), s.getUpdateTime() != null ? s.getUpdateTime() : s.getCreateTime());
+                LocalDateTime st = s.getUpdateTime() != null ? s.getUpdateTime() : s.getCreateTime();
+                recordActivity(userLatestActive, userActiveDates, s.getUserId(), st);
                 LocalDate d = toDate(s.getCreateTime());
                 if (d != null) {
                     dailyActiveActors.computeIfAbsent(d, k -> new HashSet<>()).add("U:" + s.getUserId());
                     dailyReplies.merge(d, 1, Integer::sum);
+                    if (d.equals(today)) {
+                        int hr = s.getCreateTime().getHour();
+                        hourlyActiveActors.get(hr).add("U:" + s.getUserId());
+                        hourlyReplies.merge(hr, 1, Integer::sum);
+                    }
                 }
             }
         }
@@ -195,6 +237,11 @@ public class AdminHighEqAnalyticsService {
                 if (h.getUserId() != null) {
                     dailyActiveActors.computeIfAbsent(d, k -> new HashSet<>()).add("U:" + h.getUserId());
                 }
+                if (d.equals(today)) {
+                    int hr = h.getCreateTime().getHour();
+                    hourlyReplies.merge(hr, 1, Integer::sum);
+                    if (h.getUserId() != null) hourlyActiveActors.get(hr).add("U:" + h.getUserId());
+                }
             }
         }
         for (ProfileChatHistory ph : profileHistories) {
@@ -207,6 +254,11 @@ public class AdminHighEqAnalyticsService {
                 if (ph.getUserId() != null) {
                     dailyActiveActors.computeIfAbsent(d, k -> new HashSet<>()).add("U:" + ph.getUserId());
                 }
+                if (d.equals(today)) {
+                    int hr = ph.getCreateTime().getHour();
+                    hourlyReplies.merge(hr, 1, Integer::sum);
+                    if (ph.getUserId() != null) hourlyActiveActors.get(hr).add("U:" + ph.getUserId());
+                }
             }
         }
         for (SavedPhrase sp : savedPhrases) {
@@ -218,6 +270,9 @@ public class AdminHighEqAnalyticsService {
             LocalDate d = toDate(r.getCreateTime());
             if (d != null) {
                 dailyTalkType.merge(d, 1, Integer::sum);
+                if (d.equals(today)) {
+                    hourlyTalkType.merge(r.getCreateTime().getHour(), 1, Integer::sum);
+                }
             }
         }
 
@@ -248,10 +303,16 @@ public class AdminHighEqAnalyticsService {
                     paidOrderUsers.add(o.getUserId());
                     userOrderCount.merge(o.getUserId(), 1, Integer::sum);
                 }
-                LocalDate payDate = toDate(o.getMailedTime() != null ? o.getMailedTime() : o.getIssuedTime());
+                LocalDateTime payDt = o.getMailedTime() != null ? o.getMailedTime() : o.getIssuedTime();
+                LocalDate payDate = toDate(payDt);
                 if (payDate != null) {
                     dailyPaidOrders.merge(payDate, 1, Integer::sum);
                     dailyRevenueCents.merge(payDate, cents, Long::sum);
+                    if (payDate.equals(today)) {
+                        int hr = payDt.getHour();
+                        hourlyPaidOrders.merge(hr, 1, Integer::sum);
+                        hourlyRevenueCents.merge(hr, cents, Long::sum);
+                    }
                     if (!payDate.isBefore(weekAgo)) {
                         revenue7dCents += cents;
                     }
@@ -334,20 +395,35 @@ public class AdminHighEqAnalyticsService {
         kpi.put("talkTypeReportCount", talkTypeReports.size());
         kpi.put("todayTalkTypeReports", dailyTalkType.getOrDefault(today, 0));
 
-        // 5. 每日趋势数组
+        // 5. 趋势数组（safeDays==1 时输出今日 00时~23时 分时段曲线）
         List<Map<String, Object>> dailyTrend = new ArrayList<>();
-        for (int i = 0; i < safeDays; i++) {
-            LocalDate d = startDate.plusDays(i);
-            Map<String, Object> pt = new LinkedHashMap<>();
-            pt.put("date", d.format(DATE_FMT));
-            pt.put("dau", dailyActiveActors.getOrDefault(d, Set.of()).size());
-            pt.put("newUsers", dailyNewUsers.getOrDefault(d, 0));
-            pt.put("newGuests", dailyNewGuests.getOrDefault(d, 0));
-            pt.put("replies", dailyReplies.getOrDefault(d, 0));
-            pt.put("talkTypeReports", dailyTalkType.getOrDefault(d, 0));
-            pt.put("paidOrders", dailyPaidOrders.getOrDefault(d, 0));
-            pt.put("revenueYuan", centsToYuan(dailyRevenueCents.getOrDefault(d, 0L)));
-            dailyTrend.add(pt);
+        if (todayMode) {
+            for (int h = 0; h < 24; h++) {
+                Map<String, Object> pt = new LinkedHashMap<>();
+                pt.put("date", String.format("%02d时", h));
+                pt.put("dau", hourlyActiveActors.getOrDefault(h, Set.of()).size());
+                pt.put("newUsers", hourlyNewUsers.getOrDefault(h, 0));
+                pt.put("newGuests", hourlyNewGuests.getOrDefault(h, 0));
+                pt.put("replies", hourlyReplies.getOrDefault(h, 0));
+                pt.put("talkTypeReports", hourlyTalkType.getOrDefault(h, 0));
+                pt.put("paidOrders", hourlyPaidOrders.getOrDefault(h, 0));
+                pt.put("revenueYuan", centsToYuan(hourlyRevenueCents.getOrDefault(h, 0L)));
+                dailyTrend.add(pt);
+            }
+        } else {
+            for (int i = 0; i < safeDays; i++) {
+                LocalDate d = startDate.plusDays(i);
+                Map<String, Object> pt = new LinkedHashMap<>();
+                pt.put("date", d.format(DATE_FMT));
+                pt.put("dau", dailyActiveActors.getOrDefault(d, Set.of()).size());
+                pt.put("newUsers", dailyNewUsers.getOrDefault(d, 0));
+                pt.put("newGuests", dailyNewGuests.getOrDefault(d, 0));
+                pt.put("replies", dailyReplies.getOrDefault(d, 0));
+                pt.put("talkTypeReports", dailyTalkType.getOrDefault(d, 0));
+                pt.put("paidOrders", dailyPaidOrders.getOrDefault(d, 0));
+                pt.put("revenueYuan", centsToYuan(dailyRevenueCents.getOrDefault(d, 0L)));
+                dailyTrend.add(pt);
+            }
         }
 
         // 6. 商业化转化漏斗
@@ -408,11 +484,14 @@ public class AdminHighEqAnalyticsService {
         featureUsage.add(featureItem("redemption", "兑换码激活", redeemedUsers.size(), redemptions.size()));
         featureUsage.sort((a, b) -> Integer.compare((int) b.get("count"), (int) a.get("count")));
 
-        // 8. 活跃与高意向用户列表（合并注册用户与游客，按最近活跃倒序，最多 300 条供前端瞬时筛选/搜索/排序）
+        // 8. 活跃与高意向用户列表（今日模式仅展示今日活跃/新增的用户与游客）
         List<Map<String, Object>> actorRows = new ArrayList<>();
         for (User u : users) {
             int[] arr = userStatAgg.getOrDefault(u.getId(), new int[5]);
             LocalDateTime lastAt = userLatestActive.getOrDefault(u.getId(), u.getCreateTime());
+            if (todayMode && (lastAt == null || !lastAt.toLocalDate().equals(today))) {
+                continue;
+            }
             String tier = u.getSubscriptionTier() == null ? "free" : u.getSubscriptionTier().toLowerCase();
             int upgradeClicks = Math.max(arr[2], arr[3] + arr[4]);
             boolean highIntent = "free".equals(tier) && upgradeClicks > 0;
@@ -440,6 +519,9 @@ public class AdminHighEqAnalyticsService {
         }
         for (GuestStatistics g : guests) {
             LocalDateTime lastAt = g.getUpdateTime() != null ? g.getUpdateTime() : g.getCreateTime();
+            if (todayMode && (lastAt == null || !lastAt.toLocalDate().equals(today))) {
+                continue;
+            }
             int upgradeClicks = Math.max(nvl(g.getUpgradeClickCount()), nvl(g.getLiteUpgradeClickCount()) + nvl(g.getProUpgradeClickCount()));
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("id", g.getId());

@@ -154,7 +154,7 @@ const formatYuan = (v: number | undefined) => {
 };
 
 export function AdminHighEqAnalytics() {
-  const [days, setDays] = useState<7 | 14 | 30>(14);
+  const [days, setDays] = useState<1 | 7 | 14 | 30>(14);
   const [excludeAdmin, setExcludeAdmin] = useState(true);
   const [chartTab, setChartTab] = useState<"growth" | "revenue">("growth");
   const [loading, setLoading] = useState(true);
@@ -252,7 +252,11 @@ export function AdminHighEqAnalytics() {
   );
 
   const trendChartData = useMemo(
-    () => (data?.dailyTrend || []).map((pt) => ({ ...pt, shortDate: pt.date.slice(5) })),
+    () =>
+      (data?.dailyTrend || []).map((pt) => ({
+        ...pt,
+        shortDate: pt.date.includes("时") ? pt.date : pt.date.slice(5),
+      })),
     [data]
   );
 
@@ -359,19 +363,19 @@ export function AdminHighEqAnalytics() {
       {/* 顶部控制栏 */}
       <div className="warm-card flex flex-col gap-3 p-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:p-4">
         <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2">
-          <div className="grid w-full grid-cols-3 items-center gap-1 rounded-xl border border-border bg-secondary/60 p-1 sm:inline-flex sm:w-auto">
-            {([7, 14, 30] as const).map((d) => (
+          <div className="grid w-full grid-cols-4 items-center gap-1 rounded-xl border border-border bg-secondary/60 p-1 sm:inline-flex sm:w-auto">
+            {([1, 7, 14, 30] as const).map((d) => (
               <button
                 key={d}
                 type="button"
                 onClick={() => setDays(d)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors sm:py-1 ${
+                className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors sm:px-3 sm:py-1 ${
                   days === d
                     ? "bg-card text-foreground shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                近 {d} 天
+                {d === 1 ? "今日" : `近 ${d} 天`}
               </button>
             ))}
           </div>
@@ -464,7 +468,7 @@ export function AdminHighEqAnalytics() {
         <div className="mb-3 flex flex-col gap-2.5 sm:mb-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-base font-semibold text-foreground sm:text-lg">
-              每日增长、活跃与变现趋势
+              {days === 1 ? "今日分时段活跃与变现趋势（00时~23时）" : "每日增长、活跃与变现趋势"}
             </h2>
             <p className="mt-0.5 text-[11px] text-muted-foreground sm:text-xs">
               {chartTab === "growth"
@@ -688,7 +692,7 @@ export function AdminHighEqAnalytics() {
           <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="text-base font-semibold text-foreground sm:text-lg">
-                用户活跃与高意向明细
+                {days === 1 ? "今日活跃用户明细" : "用户活跃与高意向明细"}
               </h2>
               <p className="text-xs text-muted-foreground">
                 当前命中 {filteredUsers.length} 条 · 高意向未付费 {highIntentCount} 人
