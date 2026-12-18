@@ -3,7 +3,6 @@ import axios from "axios";
 import {
   Activity,
   Ban,
-  BarChart3,
   Clock,
   Filter,
   Flame,
@@ -30,6 +29,30 @@ import {
 } from "recharts";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import ConversionFunnel, { type FunnelStepCopy } from "@/components/ConversionFunnel";
+
+const COST_SHARING_FUNNEL_COPY: Record<string, FunnelStepCopy> = {
+  visited: {
+    title: "进入小程序",
+    hint: "所选时间段内打开过或新访问的用户",
+  },
+  attempted: {
+    title: "开始尝试记账",
+    hint: "点过语音、打字或手动记账入口",
+  },
+  parsed: {
+    title: "识别 / 填写就绪",
+    hint: "AI 语音/文字解析成功，或手填完成待保存",
+  },
+  saved_1: {
+    title: "完成首笔入账",
+    hint: "成功保存至少 1 笔账单",
+  },
+  saved_2: {
+    title: "养成复记习惯（≥2 笔）",
+    hint: "在区间内连续记账 2 笔及以上",
+  },
+};
 
 interface KpiSummary {
   totalUsers: number;
@@ -508,13 +531,15 @@ export function AdminCostSharingAnalytics() {
                 yAxisId="left"
                 width={32}
                 allowDecimals={false}
+                domain={[0, (dataMax: number) => Math.max(1, Math.ceil(dataMax))]}
                 tick={{ fontSize: 10, fill: "#757068" }}
               />
               <YAxis
                 yAxisId="right"
-                width={28}
+                width={32}
                 orientation="right"
                 allowDecimals={true}
+                domain={[0, (dataMax: number) => Math.max(1, Math.ceil(dataMax))]}
                 tick={{ fontSize: 10, fill: "#757068" }}
               />
               <Tooltip
@@ -554,75 +579,43 @@ export function AdminCostSharingAnalytics() {
       {/* 转化漏斗 + 功能热力双栏 */}
       <div className="grid grid-cols-1 gap-5 sm:gap-6 lg:grid-cols-2">
         {/* 转化漏斗与异常诊断 */}
-        <section className="warm-card p-4 sm:p-6">
-          <div className="mb-4 flex items-center justify-between gap-2">
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-base font-semibold text-foreground sm:text-lg">
-                  新客激活转化漏斗
-                </h2>
-                <span className="rounded-full bg-[#EEF1FB] px-2 py-0.5 text-[10px] font-semibold text-[#3444B5]">
-                  {rangeLabel}
-                </span>
+        <ConversionFunnel
+          title="记账转化路径"
+          subtitle="看用户从进入小程序到养成记账习惯，卡在哪一步"
+          scopeLabel={rangeLabel}
+          steps={funnel?.steps || []}
+          stepCopyMap={COST_SHARING_FUNNEL_COPY}
+          theme="rose"
+          footer={
+            <div className="mt-4 grid grid-cols-3 gap-2 border-t border-border pt-4 sm:gap-3">
+              <div className="rounded-xl bg-secondary/50 p-2.5 text-center sm:p-3">
+                <p className="text-[10px] text-muted-foreground sm:text-[11px]">拒绝麦克风授权</p>
+                <p className="mt-1 text-base font-bold text-[#C4553A] sm:text-lg">
+                  {funnel?.voiceMicDeniedCount ?? 0}
+                </p>
+                <p className="text-[10px] text-muted-foreground sm:text-[11px]">
+                  触发录音 {funnel?.voiceStartCount ?? 0} 次
+                </p>
               </div>
-              <p className="text-[11px] text-muted-foreground sm:text-xs">
-                定位用户流失在访问、录音授权还是解析入库
-              </p>
-            </div>
-            <BarChart3 className="size-4 shrink-0 text-muted-foreground" />
-          </div>
-
-          <div className="space-y-3">
-            {(funnel?.steps || []).map((step, idx) => (
-              <div key={step.key} className="space-y-1">
-                <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-xs">
-                  <span className="font-medium text-foreground">
-                    {idx + 1}. {step.label}
-                  </span>
-                  <span className="text-[11px] text-muted-foreground sm:text-xs">
-                    <strong className="text-foreground">{step.users}</strong> 人 · {step.rateFromTop}%
-                    {idx > 0 ? `（上步 ${step.rateFromPrev}%）` : ""}
-                  </span>
-                </div>
-                <div className="h-2.5 w-full overflow-hidden rounded-full bg-secondary">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#E76F8B] to-[#F3A0B4] transition-all"
-                    style={{ width: `${Math.max(4, Math.min(100, step.rateFromTop))}%` }}
-                  />
-                </div>
+              <div className="rounded-xl bg-secondary/50 p-2.5 text-center sm:p-3">
+                <p className="text-[10px] text-muted-foreground sm:text-[11px]">AI 识别成功率</p>
+                <p className="mt-1 text-base font-bold text-[#2C6E4F] sm:text-lg">
+                  {parseSuccessRate === "-" ? "-" : `${parseSuccessRate}%`}
+                </p>
+                <p className="text-[10px] text-muted-foreground sm:text-[11px]">
+                  成功 {funnel?.parseSuccessCount ?? 0} / 失败 {funnel?.parseFailCount ?? 0}
+                </p>
               </div>
-            ))}
-          </div>
-
-          {/* 语音与解析健康度 */}
-          <div className="mt-5 grid grid-cols-3 gap-2 border-t border-border pt-4 sm:gap-3">
-            <div className="rounded-xl bg-secondary/50 p-2.5 text-center sm:p-3">
-              <p className="text-[10px] text-muted-foreground sm:text-[11px]">麦克风拒权</p>
-              <p className="mt-1 text-base font-bold text-[#C4553A] sm:text-lg">
-                {funnel?.voiceMicDeniedCount ?? 0}
-              </p>
-              <p className="text-[10px] text-muted-foreground sm:text-[11px]">
-                录音 {funnel?.voiceStartCount ?? 0} 次
-              </p>
+              <div className="rounded-xl bg-secondary/50 p-2.5 text-center sm:p-3">
+                <p className="text-[10px] text-muted-foreground sm:text-[11px]">AI 平均耗时</p>
+                <p className="mt-1 text-base font-bold text-[#3444B5] sm:text-lg">
+                  {funnel?.avgParseDurationMs ? `${(funnel.avgParseDurationMs / 1000).toFixed(1)}s` : "-"}
+                </p>
+                <p className="text-[10px] text-muted-foreground sm:text-[11px]">语音与文字解析</p>
+              </div>
             </div>
-            <div className="rounded-xl bg-secondary/50 p-2.5 text-center sm:p-3">
-              <p className="text-[10px] text-muted-foreground sm:text-[11px]">解析成功率</p>
-              <p className="mt-1 text-base font-bold text-[#2C6E4F] sm:text-lg">
-                {parseSuccessRate === "-" ? "-" : `${parseSuccessRate}%`}
-              </p>
-              <p className="text-[10px] text-muted-foreground sm:text-[11px]">
-                成 {funnel?.parseSuccessCount ?? 0} / 败 {funnel?.parseFailCount ?? 0}
-              </p>
-            </div>
-            <div className="rounded-xl bg-secondary/50 p-2.5 text-center sm:p-3">
-              <p className="text-[10px] text-muted-foreground sm:text-[11px]">平均耗时</p>
-              <p className="mt-1 text-base font-bold text-[#3444B5] sm:text-lg">
-                {funnel?.avgParseDurationMs ? `${(funnel.avgParseDurationMs / 1000).toFixed(1)}s` : "-"}
-              </p>
-              <p className="text-[10px] text-muted-foreground sm:text-[11px]">语音与文字</p>
-            </div>
-          </div>
-        </section>
+          }
+        />
 
         {/* 功能使用热力与记账来源占比 */}
         <section className="warm-card p-4 sm:p-6">

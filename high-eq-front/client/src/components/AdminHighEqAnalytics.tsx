@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import {
   Activity,
-  BarChart3,
   Clock,
   Coins,
   Filter,
@@ -29,6 +28,34 @@ import {
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { AdminPaymentOrders } from "@/components/AdminPaymentOrders";
+import ConversionFunnel, { type FunnelStepCopy } from "@/components/ConversionFunnel";
+
+const HIGH_EQ_FUNNEL_COPY: Record<string, FunnelStepCopy> = {
+  visitors: {
+    title: "进站访问",
+    hint: "所选时间段内的游客 + 活跃注册用户",
+  },
+  replied: {
+    title: "体验 AI 回复",
+    hint: "至少生成过 1 次高情商回复",
+  },
+  registered: {
+    title: "新注册账号",
+    hint: "在区间内完成注册（老客可直接跳过本步去升级）",
+  },
+  upgrade_click: {
+    title: "点击升级会员",
+    hint: "进入会员页或点击过 Lite / Pro 升级按钮",
+  },
+  order_submitted: {
+    title: "提交付款订单",
+    hint: "发起扫码付款并提交了核账订单",
+  },
+  paid_effective: {
+    title: "核账发码成交",
+    hint: "已审核通过并实际发放邀请码生效",
+  },
+};
 
 interface HighEqKpi {
   todayActiveUsers: number;
@@ -564,72 +591,41 @@ export function AdminHighEqAnalytics() {
       {/* 商业化漏斗 + 功能热力双栏 */}
       <div className="grid grid-cols-1 gap-5 sm:gap-6 lg:grid-cols-2">
         {/* 商业化转化漏斗 */}
-        <section className="warm-card p-4 sm:p-6">
-          <div className="mb-4 flex items-center justify-between gap-2">
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-base font-semibold text-foreground sm:text-lg">
-                  访问到付费商业化漏斗
-                </h2>
-                <span className="rounded-full bg-[#EEF1FB] px-2 py-0.5 text-[10px] font-semibold text-[#3444B5]">
-                  {rangeLabel}
-                </span>
+        <ConversionFunnel
+          title="访客到付费转化路径"
+          subtitle="看用户从进站体验到最终付费成交，卡在哪一步"
+          scopeLabel={rangeLabel}
+          steps={funnel?.steps || []}
+          stepCopyMap={HIGH_EQ_FUNNEL_COPY}
+          theme="indigo"
+          footer={
+            <div className="mt-4 grid grid-cols-3 gap-2 border-t border-border pt-4 sm:gap-3">
+              <div className="rounded-xl bg-secondary/50 p-2.5 text-center sm:p-3">
+                <p className="text-[10px] text-muted-foreground sm:text-[11px]">套餐点击对比</p>
+                <p className="mt-1 text-base font-bold text-[#3444B5] sm:text-lg">
+                  {funnel?.liteClickCount ?? 0} / {funnel?.proClickCount ?? 0}
+                </p>
+                <p className="text-[10px] text-muted-foreground sm:text-[11px]">Lite / Pro 意向</p>
               </div>
-              <p className="text-[11px] text-muted-foreground sm:text-xs">
-                定位转化瓶颈在体验回复、注册、升级意向还是核账支付
-              </p>
-            </div>
-            <BarChart3 className="size-4 shrink-0 text-muted-foreground" />
-          </div>
-
-          <div className="space-y-3">
-            {(funnel?.steps || []).map((step, idx) => (
-              <div key={step.key} className="space-y-1">
-                <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-xs">
-                  <span className="font-medium text-foreground">
-                    {idx + 1}. {step.label}
-                  </span>
-                  <span className="text-[11px] text-muted-foreground sm:text-xs">
-                    <strong className="text-foreground">{step.users}</strong> 人 · {step.rateFromTop}%
-                    {idx > 0 ? `（上步 ${step.rateFromPrev}%）` : ""}
-                  </span>
-                </div>
-                <div className="h-2.5 w-full overflow-hidden rounded-full bg-secondary">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#4A68D8] to-[#8AA0F5] transition-all"
-                    style={{ width: `${Math.max(4, Math.min(100, step.rateFromTop))}%` }}
-                  />
-                </div>
+              <div className="rounded-xl bg-secondary/50 p-2.5 text-center sm:p-3">
+                <p className="text-[10px] text-muted-foreground sm:text-[11px]">订单核账通过率</p>
+                <p className="mt-1 text-base font-bold text-[#2C6E4F] sm:text-lg">
+                  {funnel?.approvalRate != null ? `${funnel.approvalRate}%` : "-"}
+                </p>
+                <p className="text-[10px] text-muted-foreground sm:text-[11px]">
+                  当前待审 {kpi?.pendingOrderCount ?? 0} 单
+                </p>
               </div>
-            ))}
-          </div>
-
-          <div className="mt-5 grid grid-cols-3 gap-2 border-t border-border pt-4 sm:gap-3">
-            <div className="rounded-xl bg-secondary/50 p-2.5 text-center sm:p-3">
-              <p className="text-[10px] text-muted-foreground sm:text-[11px]">Lite / Pro 点击</p>
-              <p className="mt-1 text-base font-bold text-[#3444B5] sm:text-lg">
-                {funnel?.liteClickCount ?? 0} / {funnel?.proClickCount ?? 0}
-              </p>
-              <p className="text-[10px] text-muted-foreground sm:text-[11px]">套餐意向对比</p>
+              <div className="rounded-xl bg-secondary/50 p-2.5 text-center sm:p-3">
+                <p className="text-[10px] text-muted-foreground sm:text-[11px]">平均多轮对话</p>
+                <p className="mt-1 text-base font-bold text-[#A56312] sm:text-lg">
+                  {funnel?.avgSessionTurns ?? 0} 轮
+                </p>
+                <p className="text-[10px] text-muted-foreground sm:text-[11px]">每次会话深度</p>
+              </div>
             </div>
-            <div className="rounded-xl bg-secondary/50 p-2.5 text-center sm:p-3">
-              <p className="text-[10px] text-muted-foreground sm:text-[11px]">核账通过率</p>
-              <p className="mt-1 text-base font-bold text-[#2C6E4F] sm:text-lg">
-                {funnel?.approvalRate != null ? `${funnel.approvalRate}%` : "-"}
-              </p>
-              <p className="text-[10px] text-muted-foreground sm:text-[11px]">
-                待核 {kpi?.pendingOrderCount ?? 0} 单
-              </p>
-            </div>
-            <div className="rounded-xl bg-secondary/50 p-2.5 text-center sm:p-3">
-              <p className="text-[10px] text-muted-foreground sm:text-[11px]">对话平均轮数</p>
-              <p className="mt-1 text-base font-bold text-[#A56312] sm:text-lg">
-                {funnel?.avgSessionTurns ?? 0} 轮
-              </p>
-              <p className="text-[10px] text-muted-foreground sm:text-[11px]">多轮会话深度</p>
-            </div>
-          </div>
-        </section>
+          }
+        />
 
         {/* 会员结构 + 功能使用热力 */}
         <section className="warm-card p-4 sm:p-6">
