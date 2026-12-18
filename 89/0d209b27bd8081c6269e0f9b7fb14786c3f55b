@@ -1,0 +1,26 @@
+high-eq-front/client/src/components/AdminHighEqAnalytics.tsx
+  s_e982a31016bb88::t_b5948ea6f303a0 31-58,594-608,610-624,627-628
+high-eq-front/client/src/components/ConversionFunnel.tsx
+  s_e982a31016bb88::t_b54e8af28e6cee 1-205
+high-eq-front/client/src/components/AdminCostSharingAnalytics.tsx
+  s_e982a31016bb88::t_d5493a84866393 32-55,534,539,542,582-598,600-614,617-618
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.40",
+  "base_commit_sha": "890d209b27bd8081c6269e0f9b7fb14786c3f55b",
+  "prompts": {},
+  "sessions": {
+    "s_e982a31016bb88": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "9b9d0e12-4e96-4241-81e0-87773f23ce9e",
+        "model": "gemini-4-neon-high"
+      },
+      "human_author": "lizijian <lizijian@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,devops.console.sdtyun.com,sd"
+      }
+    }
+  }
+}
