@@ -2,11 +2,14 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import {
   Activity,
+  Ban,
   BarChart3,
   Clock,
   Filter,
   Flame,
   RefreshCw,
+  RotateCcw,
+  Search,
   Share2,
   Sparkles,
   TrendingUp,
@@ -99,12 +102,17 @@ interface ActiveUserRow {
   sharedBookCount: number;
   topFeature: string;
   testAccount: boolean;
+  botAccount?: boolean;
+  manuallyExcluded?: boolean;
+  excludeReason?: string;
 }
 
 interface DashboardData {
   days: number;
   excludeTestAccounts: boolean;
   testAccountIds: number[];
+  excludedBotCount?: number;
+  excludedTotalCount?: number;
   generatedAt: string;
   kpi: KpiSummary;
   dailyTrend: DailyTrendPoint[];
@@ -143,6 +151,10 @@ export function AdminCostSharingAnalytics() {
   const [days, setDays] = useState<1 | 7 | 14 | 30>(14);
   const [excludeTest, setExcludeTest] = useState(true);
   const [userFilter, setUserFilter] = useState<"ALL" | "ACTIVE" | "UNACTIVATED">("ALL");
+  const [keyword, setKeyword] = useState("");
+  const [page, setPage] = useState(1);
+  const [togglingAccountId, setTogglingAccountId] = useState<number | null>(null);
+  const pageSize = 10;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>("");
   const [data, setData] = useState<DashboardData | null>(null);
@@ -204,16 +216,60 @@ export function AdminCostSharingAnalytics() {
     }
   };
 
+  const toggleExcludeAccount = async (u: ActiveUserRow) => {
+    if (togglingAccountId !== null) return;
+    setTogglingAccountId(u.accountId);
+    try {
+      const token = localStorage.getItem("access_token");
+      if (u.manuallyExcluded) {
+        await axios.delete(`/api/admin/cost-sharing/analytics/exclusions/${u.accountId}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+      } else {
+        await axios.post(`/api/admin/cost-sharing/analytics/exclusions/${u.accountId}`, null, {
+          headers: { Authorization: `Bearer ${token}` },
+          params: { reason: "AUDIT_BOT" },
+        });
+      }
+      await fetchDashboard();
+    } catch (err: any) {
+      setError(err?.response?.data?.message || err?.message || "更新排除状态失败");
+    } finally {
+      setTogglingAccountId(null);
+    }
+  };
+
   const filteredUsers = useMemo(() => {
-    const list = data?.activeUsers || [];
-    if (userFilter === "ACTIVE") {
-      return list.filter((u) => u.entryCount > 0 || u.billCount > 0 || u.calculatorCount > 0);
-    }
-    if (userFilter === "UNACTIVATED") {
-      return list.filter((u) => u.entryCount === 0 && u.billCount === 0);
-    }
+    const q = keyword.trim().toLowerCase();
+    const list = (data?.activeUsers || []).filter((u) => {
+      if (userFilter === "ACTIVE" && !(u.entryCount > 0 || u.billCount > 0 || u.calculatorCount > 0)) {
+        return false;
+      }
+      if (userFilter === "UNACTIVATED" && !(u.entryCount === 0 && u.billCount === 0)) {
+        return false;
+      }
+      if (q) {
+        const hay = `${u.displayName || ""} #${u.accountId} ${u.accountId}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
     return list;
-  }, [data, userFilter]);
+  }, [data, userFilter, keyword]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredUsers.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const pagedUsers = useMemo(
+    () => filteredUsers.slice((safePage - 1) * pageSize, safePage * pageSize),
+    [filteredUsers, safePage]
+  );
+
+  const botBadgeLabel = (reason?: string) => {
+    if (reason === "TRIAL_BOT") return "审核沙箱";
+    if (reason === "BURST_BOT") return "疑似爬虫";
+    if (reason === "MANUAL_BOT") return "已排除";
+    return "审核号";
+  };
 
   const maxFeatureCount = useMemo(() => {
     const items = data?.featureUsage || [];
@@ -336,8 +392,8 @@ export function AdminCostSharingAnalytics() {
               <Filter className="size-3.5 shrink-0" />
               <span className="truncate">
                 {excludeTest
-                  ? `已排除自用号 (${(data?.testAccountIds || [1, 7]).join(", ")})`
-                  : "包含自用测试号"}
+                  ? `已排除自用/审核号 (${data?.excludedTotalCount ?? (data?.testAccountIds || [1, 7]).length}，含审核 ${data?.excludedBotCount ?? 0})`
+                  : "包含自用与审核号"}
               </span>
             </button>
 
@@ -618,42 +674,61 @@ export function AdminCostSharingAnalytics() {
 
       {/* 活跃用户明细表 */}
       <section className="warm-card p-4 sm:p-6">
-        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-base font-semibold text-foreground sm:text-lg">
-              {days === 1 ? "今日活跃用户明细与行为回溯" : "活跃用户明细与行为回溯"}
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              共 {filteredUsers.length} 位用户 · 点击「查看轨迹」查看完整操作时间轴
-            </p>
+        <div className="mb-4 flex flex-col gap-3">
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="text-base font-semibold text-foreground sm:text-lg">
+                {days === 1 ? "今日活跃用户明细与行为回溯" : "活跃用户明细与行为回溯"}
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                共 {filteredUsers.length} 位用户 · 支持分页查看、搜索与一键标记审核机器人
+              </p>
+            </div>
+            <div className="grid w-full grid-cols-3 items-center gap-1 rounded-xl border border-border bg-secondary/60 p-1 sm:inline-flex sm:w-auto">
+              {(
+                [
+                  { key: "ALL", label: "全部" },
+                  { key: "ACTIVE", label: "已产生数据" },
+                  { key: "UNACTIVATED", label: "未记账" },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => {
+                    setUserFilter(tab.key);
+                    setPage(1);
+                  }}
+                  className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors sm:px-3 sm:py-1 ${
+                    userFilter === tab.key
+                      ? "bg-card text-foreground shadow-xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="grid w-full grid-cols-3 items-center gap-1 rounded-xl border border-border bg-secondary/60 p-1 sm:inline-flex sm:w-auto">
-            {(
-              [
-                { key: "ALL", label: "全部" },
-                { key: "ACTIVE", label: "已产生数据" },
-                { key: "UNACTIVATED", label: "未记账" },
-              ] as const
-            ).map((tab) => (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => setUserFilter(tab.key)}
-                className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors sm:px-3 sm:py-1 ${
-                  userFilter === tab.key
-                    ? "bg-card text-foreground shadow-xs"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+
+          <div className="relative sm:max-w-xs">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+            <input
+              type="text"
+              value={keyword}
+              onChange={(e) => {
+                setKeyword(e.target.value);
+                setPage(1);
+              }}
+              placeholder="搜索用户昵称或 #ID…"
+              className="h-9 w-full rounded-xl border border-border bg-card pl-8 pr-3 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+            />
           </div>
         </div>
 
         {/* 移动端用户卡片列表 */}
         <div className="space-y-3 md:hidden">
-          {filteredUsers.map((u) => (
+          {pagedUsers.map((u) => (
             <div
               key={u.accountId}
               className="rounded-xl border border-border/80 bg-secondary/25 p-3.5"
@@ -670,6 +745,11 @@ export function AdminCostSharingAnalytics() {
                     {u.testAccount && (
                       <span className="rounded bg-[#FEF6E7] px-1.5 py-0.5 text-[10px] text-[#A56312]">
                         自用
+                      </span>
+                    )}
+                    {u.botAccount && (
+                      <span className="rounded bg-[#FDF2EE] px-1.5 py-0.5 text-[10px] font-medium text-[#C4553A]">
+                        {botBadgeLabel(u.excludeReason)}
                       </span>
                     )}
                     <span
@@ -723,15 +803,38 @@ export function AdminCostSharingAnalytics() {
                 </div>
               </div>
 
-              <div className="mt-2.5 flex items-center justify-between text-[11px]">
-                <span className="text-muted-foreground">最常用功能</span>
+              <div className="mt-2.5 flex items-center justify-between gap-2 text-[11px]">
                 <span className="rounded-lg border border-border bg-card px-2 py-0.5 font-medium text-foreground">
                   {u.topFeature}
                 </span>
+                {!u.testAccount && (
+                  <button
+                    type="button"
+                    disabled={togglingAccountId === u.accountId}
+                    onClick={() => toggleExcludeAccount(u)}
+                    className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                      u.manuallyExcluded
+                        ? "border-[#CCE5D6] bg-[#EEF6F1] text-[#2C6E4F]"
+                        : "border-border bg-card text-muted-foreground hover:text-[#C4553A]"
+                    }`}
+                  >
+                    {u.manuallyExcluded ? (
+                      <>
+                        <RotateCcw className="size-3" />
+                        恢复统计
+                      </>
+                    ) : (
+                      <>
+                        <Ban className="size-3" />
+                        标为审核号
+                      </>
+                    )}
+                  </button>
+                )}
               </div>
             </div>
           ))}
-          {filteredUsers.length === 0 && (
+          {pagedUsers.length === 0 && (
             <div className="py-10 text-center text-xs text-muted-foreground">
               当前筛选条件下暂无用户记录
             </div>
@@ -749,14 +852,14 @@ export function AdminCostSharingAnalytics() {
                 <th className="px-3 py-2.5 font-medium">分账/共享</th>
                 <th className="px-3 py-2.5 font-medium">最常用功能</th>
                 <th className="px-3 py-2.5 font-medium">最近活跃</th>
-                <th className="py-2.5 pl-3 text-right font-medium">轨迹</th>
+                <th className="py-2.5 pl-3 text-right font-medium">操作</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/70">
-              {filteredUsers.map((u) => (
+              {pagedUsers.map((u) => (
                 <tr key={u.accountId} className="hover:bg-secondary/35">
                   <td className="py-2.5 pr-3">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <span className="font-medium text-foreground">{u.displayName}</span>
                       <span className="rounded bg-secondary px-1.5 py-0.5 text-[11px] text-muted-foreground">
                         #{u.accountId}
@@ -764,6 +867,11 @@ export function AdminCostSharingAnalytics() {
                       {u.testAccount && (
                         <span className="rounded bg-[#FEF6E7] px-1.5 py-0.5 text-[11px] text-[#A56312]">
                           自用
+                        </span>
+                      )}
+                      {u.botAccount && (
+                        <span className="rounded bg-[#FDF2EE] px-1.5 py-0.5 text-[11px] text-[#C4553A]">
+                          {botBadgeLabel(u.excludeReason)}
                         </span>
                       )}
                     </div>
@@ -801,19 +909,36 @@ export function AdminCostSharingAnalytics() {
                   </td>
                   <td className="px-3 py-2.5 text-xs text-muted-foreground">{u.lastActiveAt}</td>
                   <td className="py-2.5 pl-3 text-right">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="h-7 px-2.5 text-xs text-[#3444B5]"
-                      onClick={() => openUserTimeline(u.accountId)}
-                    >
-                      <Clock className="mr-1 size-3.5" />
-                      查看轨迹
-                    </Button>
+                    <div className="inline-flex items-center gap-1">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-7 px-2 text-xs text-[#3444B5]"
+                        onClick={() => openUserTimeline(u.accountId)}
+                      >
+                        <Clock className="mr-1 size-3.5" />
+                        轨迹
+                      </Button>
+                      {!u.testAccount && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={togglingAccountId === u.accountId}
+                          className={`h-7 px-2 text-xs ${
+                            u.manuallyExcluded
+                              ? "text-[#2C6E4F]"
+                              : "text-muted-foreground hover:text-[#C4553A]"
+                          }`}
+                          onClick={() => toggleExcludeAccount(u)}
+                        >
+                          {u.manuallyExcluded ? "恢复" : "排除"}
+                        </Button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
-              {filteredUsers.length === 0 && (
+              {pagedUsers.length === 0 && (
                 <tr>
                   <td colSpan={8} className="py-10 text-center text-xs text-muted-foreground">
                     当前筛选条件下暂无用户记录
@@ -823,6 +948,32 @@ export function AdminCostSharingAnalytics() {
             </tbody>
           </table>
         </div>
+
+        {filteredUsers.length > pageSize && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 sm:justify-center sm:gap-3">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={safePage === 1}
+              className="h-8 rounded-lg border-border bg-card text-xs shadow-none"
+            >
+              上一页
+            </Button>
+            <span className="text-xs text-muted-foreground">
+              第 {safePage} / {totalPages} 页（共 {filteredUsers.length} 位）
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              disabled={safePage === totalPages}
+              className="h-8 rounded-lg border-border bg-card text-xs shadow-none"
+            >
+              下一页
+            </Button>
+          </div>
+        )}
       </section>
 
       {/* 单用户行为轨迹抽屉弹窗（移动端底部抽屉 / 桌面居中弹层） */}

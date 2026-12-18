@@ -50,7 +50,7 @@ public class AdminCostSharingAnalyticsController {
         requireAdmin(authorization);
         int safeDays = Math.max(1, Math.min(days, 90));
         String target = normalizeBaseUrl() + "/internal/admin/analytics/dashboard?days=" + safeDays + "&excludeTest=" + excludeTest;
-        return ApiResponse.success("获取成功", forwardGet(target));
+        return ApiResponse.success("获取成功", forward("GET", target));
     }
 
     @GetMapping("/users/{accountId}/timeline")
@@ -61,21 +61,46 @@ public class AdminCostSharingAnalyticsController {
         requireAdmin(authorization);
         int safeLimit = Math.max(10, Math.min(limit, 150));
         String target = normalizeBaseUrl() + "/internal/admin/analytics/users/" + accountId + "/timeline?limit=" + safeLimit;
-        return ApiResponse.success("获取成功", forwardGet(target));
+        return ApiResponse.success("获取成功", forward("GET", target));
     }
 
-    private JsonNode forwardGet(String url) {
+    @PostMapping("/exclusions/{accountId}")
+    public ApiResponse<JsonNode> excludeAccount(
+            @RequestHeader("Authorization") String authorization,
+            @PathVariable Long accountId,
+            @RequestParam(defaultValue = "AUDIT_BOT") String reason) {
+        requireAdmin(authorization);
+        String target = normalizeBaseUrl() + "/internal/admin/analytics/exclusions/" + accountId + "?reason=" + reason;
+        return ApiResponse.success("已标记排除", forward("POST", target));
+    }
+
+    @DeleteMapping("/exclusions/{accountId}")
+    public ApiResponse<JsonNode> unexcludeAccount(
+            @RequestHeader("Authorization") String authorization,
+            @PathVariable Long accountId) {
+        requireAdmin(authorization);
+        String target = normalizeBaseUrl() + "/internal/admin/analytics/exclusions/" + accountId;
+        return ApiResponse.success("已取消排除", forward("DELETE", target));
+    }
+
+    private JsonNode forward(String method, String url) {
         if (internalAdminKey == null || internalAdminKey.isBlank()) {
             throw new IllegalStateException("后端尚未配置 COST_SHARING_INTERNAL_ADMIN_KEY，请先在环境变量中配置共享密钥");
         }
         try {
-            HttpRequest request = HttpRequest.newBuilder()
+            HttpRequest.Builder builder = HttpRequest.newBuilder()
                     .uri(URI.create(url))
                     .timeout(Duration.ofSeconds(12))
                     .header("X-Internal-Admin-Key", internalAdminKey.trim())
-                    .header("Accept", "application/json")
-                    .GET()
-                    .build();
+                    .header("Accept", "application/json");
+            if ("POST".equals(method)) {
+                builder.POST(HttpRequest.BodyPublishers.noBody());
+            } else if ("DELETE".equals(method)) {
+                builder.DELETE();
+            } else {
+                builder.GET();
+            }
+            HttpRequest request = builder.build();
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
                 throw new IllegalStateException("记账分账统计服务返回异常状态: " + response.statusCode());
