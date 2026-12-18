@@ -1,0 +1,24 @@
+high-eq-backend/src/main/java/com/highiq/controller/AdminCostSharingAnalyticsController.java
+  s_e982a31016bb88::t_a2766b31ef021b 53,64,67-86,91,95-103
+high-eq-front/client/src/components/AdminCostSharingAnalytics.tsx
+  s_e982a31016bb88::t_408ed896b32f1e 5,11-12,105-107,114-115,154-157,219-238,240-256,258-272,395-396,677-711,713-725,731,750-754,806,810-833,837,855,859,862,872-876,912-937,941,951-976
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.40",
+  "base_commit_sha": "f44913280b1deea30d0a0444caa43204c3062227",
+  "prompts": {},
+  "sessions": {
+    "s_e982a31016bb88": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "9b9d0e12-4e96-4241-81e0-87773f23ce9e",
+        "model": "gemini-4-neon-high"
+      },
+      "human_author": "lizijian <lizijian@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,devops.console.sdtyun.com,sd"
+      }
+    }
+  }
+}
