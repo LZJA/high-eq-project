@@ -102,7 +102,76 @@ export function AdminPaymentOrders() {
         </Button>
       </div>
 
-      <div className="overflow-x-auto">
+      {/* 移动端卡片列表 */}
+      <div className="space-y-3 md:hidden">
+        {orders.length ? (
+          orders.map((order) => (
+            <div
+              key={order.id}
+              className="rounded-xl border border-border/80 bg-secondary/25 p-3.5"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+                        order.tier.toUpperCase() === "PRO"
+                          ? "border-[#F4DFB4] bg-[#FEF6E7] text-[#A56312]"
+                          : "border-[#D5DDF7] bg-[#EEF1FB] text-[#3444B5]"
+                      }`}
+                    >
+                      {order.tier.toUpperCase()}
+                    </span>
+                    <span className="truncate text-sm font-semibold text-foreground">
+                      {order.username || "-"}
+                    </span>
+                  </div>
+                  <p className="mt-1 break-all font-mono text-[11px] text-muted-foreground">
+                    {order.orderNo}
+                  </p>
+                </div>
+                <span className="shrink-0 text-base font-bold text-foreground">
+                  ¥{(order.amountCents / 100).toFixed(2)}
+                </span>
+              </div>
+              <div className="mt-2 space-y-0.5 text-xs text-muted-foreground">
+                <p className="break-all">邮箱：{order.email}</p>
+                <p>
+                  提交：
+                  {order.submittedTime
+                    ? new Date(order.submittedTime).toLocaleString("zh-CN")
+                    : "-"}
+                </p>
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setRejectTarget(order)}
+                  disabled={loadingId === order.id}
+                  className="h-9 rounded-lg border-border bg-card text-xs shadow-none hover:bg-[#FDF2EE] hover:text-[#C4553A]"
+                >
+                  未到账
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={() => issue(order.id)}
+                  disabled={loadingId === order.id}
+                  className="h-9 rounded-lg bg-primary text-xs text-primary-foreground hover:bg-primary/92"
+                >
+                  {loadingId === order.id ? "发送中..." : "确认并发码"}
+                </Button>
+              </div>
+            </div>
+          ))
+        ) : (
+          <div className="py-8 text-center text-sm text-muted-foreground">
+            暂无待核账订单
+          </div>
+        )}
+      </div>
+
+      <div className="hidden overflow-x-auto md:block">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border text-xs text-muted-foreground">

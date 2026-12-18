@@ -302,17 +302,17 @@ export function AdminCostSharingAnalytics() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       {/* 顶部控制栏 */}
-      <div className="warm-card flex flex-wrap items-center justify-between gap-3 p-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center gap-1 rounded-xl border border-border bg-secondary/60 p-1">
+      <div className="warm-card flex flex-col gap-3 p-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:p-4">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2">
+          <div className="grid w-full grid-cols-3 items-center gap-1 rounded-xl border border-border bg-secondary/60 p-1 sm:inline-flex sm:w-auto">
             {([7, 14, 30] as const).map((d) => (
               <button
                 key={d}
                 type="button"
                 onClick={() => setDays(d)}
-                className={`rounded-lg px-3 py-1 text-xs font-medium transition-colors ${
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors sm:py-1 ${
                   days === d
                     ? "bg-card text-foreground shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
@@ -323,27 +323,50 @@ export function AdminCostSharingAnalytics() {
             ))}
           </div>
 
-          <button
-            type="button"
-            onClick={() => setExcludeTest((v) => !v)}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
-              excludeTest
-                ? "border-[#CCE5D6] bg-[#EEF6F1] text-[#2C6E4F]"
-                : "border-border bg-card text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <Filter className="size-3.5" />
-            {excludeTest
-              ? `已排除自用号 (${(data?.testAccountIds || [1, 7]).join(", ")})`
-              : "包含自用测试号"}
-          </button>
+          <div className="flex items-center justify-between gap-2 sm:contents">
+            <button
+              type="button"
+              onClick={() => setExcludeTest((v) => !v)}
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
+                excludeTest
+                  ? "border-[#CCE5D6] bg-[#EEF6F1] text-[#2C6E4F]"
+                  : "border-border bg-card text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <Filter className="size-3.5 shrink-0" />
+              <span className="truncate">
+                {excludeTest
+                  ? `已排除自用号 (${(data?.testAccountIds || [1, 7]).join(", ")})`
+                  : "包含自用测试号"}
+              </span>
+            </button>
+
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={fetchDashboard}
+              disabled={loading}
+              className="h-8 shrink-0 sm:hidden"
+            >
+              <RefreshCw className={`mr-1 size-3.5 ${loading ? "animate-spin" : ""}`} />
+              刷新
+            </Button>
+          </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between gap-3 sm:justify-end">
           {data?.generatedAt && (
-            <span className="text-xs text-muted-foreground">更新于 {data.generatedAt}</span>
+            <span className="text-[11px] text-muted-foreground sm:text-xs">
+              更新于 {data.generatedAt}
+            </span>
           )}
-          <Button size="sm" variant="outline" onClick={fetchDashboard} disabled={loading}>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={fetchDashboard}
+            disabled={loading}
+            className="hidden sm:inline-flex"
+          >
             <RefreshCw className={`mr-1.5 size-3.5 ${loading ? "animate-spin" : ""}`} />
             刷新
           </Button>
@@ -357,49 +380,65 @@ export function AdminCostSharingAnalytics() {
       )}
 
       {/* 核心 KPI 卡 */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-6">
         {kpiCards.map((item) => {
           const Icon = item.icon;
           return (
-            <div key={item.label} className="warm-card p-4">
-              <div className="mb-2.5 flex items-center gap-2">
+            <div key={item.label} className="warm-card p-3.5 sm:p-4">
+              <div className="mb-2 flex items-center gap-2 sm:mb-2.5">
                 <span
-                  className={`flex size-8 items-center justify-center rounded-xl border ${item.box}`}
+                  className={`flex size-7 shrink-0 items-center justify-center rounded-lg border sm:size-8 sm:rounded-xl ${item.box}`}
                 >
-                  <Icon className="size-4" />
+                  <Icon className="size-3.5 sm:size-4" />
                 </span>
-                <span className="text-xs font-medium text-muted-foreground">{item.label}</span>
+                <span className="truncate text-[11px] font-medium text-muted-foreground sm:text-xs">
+                  {item.label}
+                </span>
               </div>
-              <p className="text-2xl font-bold tracking-tight text-foreground">{item.value}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{item.sub}</p>
+              <p className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                {item.value}
+              </p>
+              <p className="mt-1 truncate text-[11px] text-muted-foreground sm:text-xs">
+                {item.sub}
+              </p>
             </div>
           );
         })}
       </div>
 
       {/* 每日活跃与使用频率趋势图 */}
-      <section className="warm-card p-5 sm:p-6">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+      <section className="warm-card p-4 sm:p-6">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 sm:mb-4">
           <div>
             <h2 className="text-base font-semibold text-foreground sm:text-lg">
               每日活跃人数、打开频次与记账量趋势
             </h2>
-            <p className="text-xs text-muted-foreground">
+            <p className="mt-0.5 text-[11px] text-muted-foreground sm:text-xs">
               柱状为每日记账笔数与打开次数，折线为当日活跃人数（DAU）与人均打开次数
             </p>
           </div>
         </div>
-        <div className="h-72 w-full">
+        <div className="h-60 w-full sm:h-72">
           <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={trendChartData} margin={{ top: 10, right: 12, left: -12, bottom: 0 }}>
+            <ComposedChart data={trendChartData} margin={{ top: 8, right: 0, left: -16, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#E8E4DC" />
-              <XAxis dataKey="shortDate" tick={{ fontSize: 11, fill: "#757068" }} />
-              <YAxis yAxisId="left" allowDecimals={false} tick={{ fontSize: 11, fill: "#757068" }} />
+              <XAxis
+                dataKey="shortDate"
+                minTickGap={16}
+                tick={{ fontSize: 10, fill: "#757068" }}
+              />
+              <YAxis
+                yAxisId="left"
+                width={32}
+                allowDecimals={false}
+                tick={{ fontSize: 10, fill: "#757068" }}
+              />
               <YAxis
                 yAxisId="right"
+                width={28}
                 orientation="right"
                 allowDecimals={true}
-                tick={{ fontSize: 11, fill: "#757068" }}
+                tick={{ fontSize: 10, fill: "#757068" }}
               />
               <Tooltip
                 contentStyle={{
@@ -408,9 +447,9 @@ export function AdminCostSharingAnalytics() {
                   fontSize: 12,
                 }}
               />
-              <Legend wrapperStyle={{ fontSize: 12 }} />
-              <Bar yAxisId="left" dataKey="entries" name="记账笔数" fill="#E76F8B" radius={[4, 4, 0, 0]} maxBarSize={22} />
-              <Bar yAxisId="left" dataKey="opens" name="打开次数" fill="#9EB0F2" radius={[4, 4, 0, 0]} maxBarSize={22} />
+              <Legend wrapperStyle={{ fontSize: 11, paddingTop: 6 }} />
+              <Bar yAxisId="left" dataKey="entries" name="记账笔数" fill="#E76F8B" radius={[4, 4, 0, 0]} maxBarSize={20} />
+              <Bar yAxisId="left" dataKey="opens" name="打开次数" fill="#9EB0F2" radius={[4, 4, 0, 0]} maxBarSize={20} />
               <Line
                 yAxisId="right"
                 type="monotone"
@@ -418,7 +457,7 @@ export function AdminCostSharingAnalytics() {
                 name="日活 DAU"
                 stroke="#2C6E4F"
                 strokeWidth={2.5}
-                dot={{ r: 3 }}
+                dot={{ r: 2.5 }}
               />
               <Line
                 yAxisId="right"
@@ -436,28 +475,30 @@ export function AdminCostSharingAnalytics() {
       </section>
 
       {/* 转化漏斗 + 功能热力双栏 */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 sm:gap-6 lg:grid-cols-2">
         {/* 转化漏斗与异常诊断 */}
-        <section className="warm-card p-5 sm:p-6">
-          <div className="mb-4 flex items-center justify-between">
+        <section className="warm-card p-4 sm:p-6">
+          <div className="mb-4 flex items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-semibold text-foreground sm:text-lg">
                 新客激活转化漏斗
               </h2>
-              <p className="text-xs text-muted-foreground">定位用户流失在访问、录音授权还是解析入库</p>
+              <p className="text-[11px] text-muted-foreground sm:text-xs">
+                定位用户流失在访问、录音授权还是解析入库
+              </p>
             </div>
-            <BarChart3 className="size-4 text-muted-foreground" />
+            <BarChart3 className="size-4 shrink-0 text-muted-foreground" />
           </div>
 
           <div className="space-y-3">
             {(funnel?.steps || []).map((step, idx) => (
               <div key={step.key} className="space-y-1">
-                <div className="flex items-center justify-between text-xs">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-xs">
                   <span className="font-medium text-foreground">
                     {idx + 1}. {step.label}
                   </span>
-                  <span className="text-muted-foreground">
-                    <strong className="text-foreground">{step.users}</strong> 人 · 总体 {step.rateFromTop}%
+                  <span className="text-[11px] text-muted-foreground sm:text-xs">
+                    <strong className="text-foreground">{step.users}</strong> 人 · {step.rateFromTop}%
                     {idx > 0 ? `（上步 ${step.rateFromPrev}%）` : ""}
                   </span>
                 </div>
@@ -472,49 +513,51 @@ export function AdminCostSharingAnalytics() {
           </div>
 
           {/* 语音与解析健康度 */}
-          <div className="mt-5 grid grid-cols-3 gap-3 border-t border-border pt-4">
-            <div className="rounded-xl bg-secondary/50 p-3 text-center">
-              <p className="text-[11px] text-muted-foreground">麦克风拒权</p>
-              <p className="mt-1 text-lg font-bold text-[#C4553A]">
+          <div className="mt-5 grid grid-cols-3 gap-2 border-t border-border pt-4 sm:gap-3">
+            <div className="rounded-xl bg-secondary/50 p-2.5 text-center sm:p-3">
+              <p className="text-[10px] text-muted-foreground sm:text-[11px]">麦克风拒权</p>
+              <p className="mt-1 text-base font-bold text-[#C4553A] sm:text-lg">
                 {funnel?.voiceMicDeniedCount ?? 0}
               </p>
-              <p className="text-[11px] text-muted-foreground">
-                录音触发 {funnel?.voiceStartCount ?? 0} 次
+              <p className="text-[10px] text-muted-foreground sm:text-[11px]">
+                录音 {funnel?.voiceStartCount ?? 0} 次
               </p>
             </div>
-            <div className="rounded-xl bg-secondary/50 p-3 text-center">
-              <p className="text-[11px] text-muted-foreground">速记解析成功率</p>
-              <p className="mt-1 text-lg font-bold text-[#2C6E4F]">
+            <div className="rounded-xl bg-secondary/50 p-2.5 text-center sm:p-3">
+              <p className="text-[10px] text-muted-foreground sm:text-[11px]">解析成功率</p>
+              <p className="mt-1 text-base font-bold text-[#2C6E4F] sm:text-lg">
                 {parseSuccessRate === "-" ? "-" : `${parseSuccessRate}%`}
               </p>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-[10px] text-muted-foreground sm:text-[11px]">
                 成 {funnel?.parseSuccessCount ?? 0} / 败 {funnel?.parseFailCount ?? 0}
               </p>
             </div>
-            <div className="rounded-xl bg-secondary/50 p-3 text-center">
-              <p className="text-[11px] text-muted-foreground">平均解析耗时</p>
-              <p className="mt-1 text-lg font-bold text-[#3444B5]">
+            <div className="rounded-xl bg-secondary/50 p-2.5 text-center sm:p-3">
+              <p className="text-[10px] text-muted-foreground sm:text-[11px]">平均耗时</p>
+              <p className="mt-1 text-base font-bold text-[#3444B5] sm:text-lg">
                 {funnel?.avgParseDurationMs ? `${(funnel.avgParseDurationMs / 1000).toFixed(1)}s` : "-"}
               </p>
-              <p className="text-[11px] text-muted-foreground">语音与文字均值</p>
+              <p className="text-[10px] text-muted-foreground sm:text-[11px]">语音与文字</p>
             </div>
           </div>
         </section>
 
         {/* 功能使用热力与记账来源占比 */}
-        <section className="warm-card p-5 sm:p-6">
-          <div className="mb-4 flex items-center justify-between">
+        <section className="warm-card p-4 sm:p-6">
+          <div className="mb-4 flex items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-semibold text-foreground sm:text-lg">
                 功能使用热力与记账方式占比
               </h2>
-              <p className="text-xs text-muted-foreground">按触达人数与累计使用频次排序</p>
+              <p className="text-[11px] text-muted-foreground sm:text-xs">
+                按触达人数与累计使用频次排序
+              </p>
             </div>
-            <Sparkles className="size-4 text-muted-foreground" />
+            <Sparkles className="size-4 shrink-0 text-muted-foreground" />
           </div>
 
           {/* 记账来源条 */}
-          <div className="mb-5 rounded-xl border border-border bg-secondary/40 p-3.5">
+          <div className="mb-5 rounded-xl border border-border bg-secondary/40 p-3 sm:p-3.5">
             <div className="mb-2 flex items-center justify-between text-xs font-medium text-foreground">
               <span>记账方式分布</span>
               <span className="text-muted-foreground">共 {kpi?.totalEntries ?? 0} 笔</span>
@@ -529,7 +572,7 @@ export function AdminCostSharingAnalytics() {
                 />
               ))}
             </div>
-            <div className="mt-2.5 flex flex-wrap gap-4 text-xs text-muted-foreground">
+            <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1.5 text-[11px] text-muted-foreground sm:text-xs">
               {(data?.entrySourceBreakdown || []).map((s) => (
                 <span key={s.source} className="inline-flex items-center gap-1.5">
                   <span className={`size-2 rounded-full ${SOURCE_COLORS[s.source] || "bg-primary"}`} />
@@ -539,14 +582,22 @@ export function AdminCostSharingAnalytics() {
             </div>
           </div>
 
-          {/* 功能热力排行 */}
-          <div className="space-y-2.5">
+          {/* 功能热力排行（移动端上下排布让进度条 100% 展示） */}
+          <div className="space-y-3 sm:space-y-2.5">
             {(data?.featureUsage || []).slice(0, 8).map((feat) => (
-              <div key={feat.key} className="flex items-center gap-3 text-xs">
-                <span className="w-28 shrink-0 truncate font-medium text-foreground">
-                  {feat.label}
-                </span>
-                <div className="h-2 flex-1 overflow-hidden rounded-full bg-secondary">
+              <div
+                key={feat.key}
+                className="flex flex-col gap-1 text-xs sm:flex-row sm:items-center sm:gap-3"
+              >
+                <div className="flex items-center justify-between gap-2 sm:contents">
+                  <span className="truncate font-medium text-foreground sm:w-28 sm:shrink-0">
+                    {feat.label}
+                  </span>
+                  <span className="shrink-0 text-[11px] text-muted-foreground sm:hidden">
+                    <strong className="text-foreground">{feat.users}</strong>人 / {feat.count}次
+                  </span>
+                </div>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-secondary sm:flex-1">
                   <div
                     className="h-full rounded-full bg-[#4A68D8]"
                     style={{
@@ -554,7 +605,7 @@ export function AdminCostSharingAnalytics() {
                     }}
                   />
                 </div>
-                <span className="w-28 shrink-0 text-right text-muted-foreground">
+                <span className="hidden w-28 shrink-0 text-right text-muted-foreground sm:inline">
                   <strong className="text-foreground">{feat.users}</strong>人 / {feat.count}次
                 </span>
               </div>
@@ -564,29 +615,29 @@ export function AdminCostSharingAnalytics() {
       </div>
 
       {/* 活跃用户明细表 */}
-      <section className="warm-card p-5 sm:p-6">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <section className="warm-card p-4 sm:p-6">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-base font-semibold text-foreground sm:text-lg">
               活跃用户明细与行为回溯
             </h2>
             <p className="text-xs text-muted-foreground">
-              共 {filteredUsers.length} 位用户 · 点击「查看轨迹」查看该用户完整操作时间轴
+              共 {filteredUsers.length} 位用户 · 点击「查看轨迹」查看完整操作时间轴
             </p>
           </div>
-          <div className="inline-flex items-center gap-1 rounded-xl border border-border bg-secondary/60 p-1">
+          <div className="grid w-full grid-cols-3 items-center gap-1 rounded-xl border border-border bg-secondary/60 p-1 sm:inline-flex sm:w-auto">
             {(
               [
                 { key: "ALL", label: "全部" },
                 { key: "ACTIVE", label: "已产生数据" },
-                { key: "UNACTIVATED", label: "仅浏览未记账" },
+                { key: "UNACTIVATED", label: "未记账" },
               ] as const
             ).map((tab) => (
               <button
                 key={tab.key}
                 type="button"
                 onClick={() => setUserFilter(tab.key)}
-                className={`rounded-lg px-3 py-1 text-xs font-medium transition-colors ${
+                className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors sm:px-3 sm:py-1 ${
                   userFilter === tab.key
                     ? "bg-card text-foreground shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
@@ -598,7 +649,94 @@ export function AdminCostSharingAnalytics() {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* 移动端用户卡片列表 */}
+        <div className="space-y-3 md:hidden">
+          {filteredUsers.map((u) => (
+            <div
+              key={u.accountId}
+              className="rounded-xl border border-border/80 bg-secondary/25 p-3.5"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="truncate text-sm font-semibold text-foreground">
+                      {u.displayName}
+                    </span>
+                    <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                      #{u.accountId}
+                    </span>
+                    {u.testAccount && (
+                      <span className="rounded bg-[#FEF6E7] px-1.5 py-0.5 text-[10px] text-[#A56312]">
+                        自用
+                      </span>
+                    )}
+                    <span
+                      className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                        u.activeDays7d >= 3
+                          ? "bg-[#EEF6F1] text-[#2C6E4F]"
+                          : u.activeDays7d >= 1
+                            ? "bg-[#EEF1FB] text-[#3444B5]"
+                            : "bg-secondary text-muted-foreground"
+                      }`}
+                    >
+                      近7天 {u.activeDays7d}天
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    首访 {u.firstSeenAt} · 最近 {u.lastActiveAt}
+                  </p>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-8 shrink-0 rounded-lg border-[#D5DDF7] bg-[#EEF1FB]/60 px-2.5 text-xs text-[#3444B5] shadow-none"
+                  onClick={() => openUserTimeline(u.accountId)}
+                >
+                  <Clock className="mr-1 size-3" />
+                  轨迹
+                </Button>
+              </div>
+
+              <div className="mt-3 grid grid-cols-3 gap-2 rounded-lg bg-card/85 p-2.5 text-center">
+                <div>
+                  <p className="text-[10px] text-muted-foreground">记账(语/文/手)</p>
+                  <p className="mt-0.5 text-xs font-semibold text-foreground">
+                    {u.entryCount}
+                    <span className="ml-0.5 text-[10px] font-normal text-muted-foreground">
+                      ({u.voiceCount}/{u.textCount}/{u.manualCount})
+                    </span>
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[10px] text-muted-foreground">打开(区间/日均)</p>
+                  <p className="mt-0.5 text-xs font-semibold text-foreground">
+                    {u.totalOpensRange > 0 ? `${u.totalOpensRange}/${u.avgDailyOpens}` : "-"}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[10px] text-muted-foreground">算/账/共享</p>
+                  <p className="mt-0.5 text-xs font-semibold text-foreground">
+                    {u.calculatorCount}/{u.billCount}/{u.sharedBookCount}
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-2.5 flex items-center justify-between text-[11px]">
+                <span className="text-muted-foreground">最常用功能</span>
+                <span className="rounded-lg border border-border bg-card px-2 py-0.5 font-medium text-foreground">
+                  {u.topFeature}
+                </span>
+              </div>
+            </div>
+          ))}
+          {filteredUsers.length === 0 && (
+            <div className="py-10 text-center text-xs text-muted-foreground">
+              当前筛选条件下暂无用户记录
+            </div>
+          )}
+        </div>
+
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border text-left text-xs text-muted-foreground">
@@ -685,23 +823,23 @@ export function AdminCostSharingAnalytics() {
         </div>
       </section>
 
-      {/* 单用户行为轨迹抽屉弹窗 */}
+      {/* 单用户行为轨迹抽屉弹窗（移动端底部抽屉 / 桌面居中弹层） */}
       {selectedUserId !== null && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-0 sm:items-center sm:p-4"
           onClick={() => setSelectedUserId(null)}
         >
           <div
-            className="warm-card flex max-h-[82vh] w-full max-w-2xl flex-col overflow-hidden"
+            className="warm-card flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-b-none rounded-t-2xl sm:max-h-[82vh] sm:rounded-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-border px-5 py-4">
-              <div>
-                <h3 className="text-base font-semibold text-foreground">
+            <div className="flex items-start justify-between gap-3 border-b border-border px-4 py-3.5 sm:items-center sm:px-5 sm:py-4">
+              <div className="min-w-0">
+                <h3 className="truncate text-sm font-semibold text-foreground sm:text-base">
                   用户行为时间轴 · {timeline?.displayName || `用户 #${selectedUserId}`}
                 </h3>
                 {timeline && (
-                  <p className="mt-0.5 text-xs text-muted-foreground">
+                  <p className="mt-0.5 text-[11px] text-muted-foreground sm:text-xs">
                     记账 {timeline.entryCount} 笔 · 共享账本 {timeline.sharedBookCount} 个 · 分账计算器{" "}
                     {timeline.calculatorCount} 个 · 分账单 {timeline.billCount} 笔
                   </p>
@@ -709,14 +847,14 @@ export function AdminCostSharingAnalytics() {
               </div>
               <button
                 type="button"
-                className="rounded-lg p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground"
+                className="shrink-0 rounded-lg p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground"
                 onClick={() => setSelectedUserId(null)}
               >
                 <X className="size-4" />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-5">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-5">
               {timelineLoading ? (
                 <div className="flex justify-center py-12">
                   <Spinner />
@@ -732,10 +870,10 @@ export function AdminCostSharingAnalytics() {
                   {timeline.events.map((ev, idx) => (
                     <div
                       key={`${ev.time}-${ev.eventName}-${idx}`}
-                      className="flex items-start justify-between gap-3 rounded-xl border border-border/80 bg-secondary/35 px-3.5 py-2.5 text-xs"
+                      className="flex flex-col gap-1 rounded-xl border border-border/80 bg-secondary/35 px-3 py-2.5 text-xs sm:flex-row sm:items-start sm:justify-between sm:gap-3 sm:px-3.5"
                     >
                       <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                           <span
                             className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
                               ev.source === "LEDGER"
@@ -756,7 +894,7 @@ export function AdminCostSharingAnalytics() {
                           </p>
                         )}
                       </div>
-                      <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
+                      <span className="shrink-0 font-mono text-[10px] text-muted-foreground sm:text-[11px]">
                         {ev.time}
                       </span>
                     </div>

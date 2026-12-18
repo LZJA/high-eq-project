@@ -1,0 +1,642 @@
+package com.highiq.service;
+
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.highiq.entity.*;
+import com.highiq.mapper.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+/**
+ * 高情商回复管理后台聚合分析服务：
+ * 复用现有业务表输出 KPI、每日趋势、商业化转化漏斗、功能热力、高意向用户排行与单用户脱敏行为时间轴。
+ */
+@Service
+@RequiredArgsConstructor
+public class AdminHighEqAnalyticsService {
+
+    private static final ZoneId CHINA_ZONE = ZoneId.of("Asia/Shanghai");
+    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+    private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+
+    private final UserMapper userMapper;
+    private final GuestStatisticsMapper guestMapper;
+    private final UserStatisticsMapper userStatsMapper;
+    private final HistoryMapper historyMapper;
+    private final ProfileChatHistoryMapper profileChatHistoryMapper;
+    private final ReplyChatSessionMapper replyChatSessionMapper;
+    private final PersonProfileMapper personProfileMapper;
+    private final SavedPhraseMapper savedPhraseMapper;
+    private final TalkTypeShareReportMapper talkTypeReportMapper;
+    private final ManualPaymentOrderMapper orderMapper;
+    private final ActivationCodeRedemptionMapper redemptionMapper;
+
+    public Map<String, Object> getDashboard(int days, boolean excludeAdmin) {
+        int safeDays = Math.max(7, Math.min(days, 90));
+        LocalDate today = LocalDate.now(CHINA_ZONE);
+        LocalDate startDate = today.minusDays(safeDays - 1L);
+        LocalDate weekAgo = today.minusDays(6L);
+
+        List<User> rawUsers = safeList(userMapper.selectList(null));
+        Set<String> excludedUserIds = rawUsers.stream()
+                .filter(u -> excludeAdmin && "ADMIN".equalsIgnoreCase(u.getRole()))
+                .map(User::getId)
+                .collect(Collectors.toSet());
+
+        List<User> users = rawUsers.stream()
+                .filter(u -> !excludedUserIds.contains(u.getId()))
+                .toList();
+        Map<String, User> usersById = users.stream()
+                .collect(Collectors.toMap(User::getId, Function.identity(), (a, b) -> a));
+
+        List<GuestStatistics> guests = safeList(guestMapper.selectList(null));
+        List<UserStatistics> userStats = safeList(userStatsMapper.selectList(null)).stream()
+                .filter(s -> s.getUserId() != null && !excludedUserIds.contains(s.getUserId()))
+                .toList();
+        List<History> histories = safeList(historyMapper.selectList(null)).stream()
+                .filter(h -> h.getUserId() == null || !excludedUserIds.contains(h.getUserId()))
+                .toList();
+        List<ProfileChatHistory> profileHistories = safeList(profileChatHistoryMapper.selectList(null)).stream()
+                .filter(h -> h.getUserId() == null || !excludedUserIds.contains(h.getUserId()))
+                .toList();
+        List<ReplyChatSession> sessions = safeList(replyChatSessionMapper.selectList(null)).stream()
+                .filter(s -> s.getUserId() == null || !excludedUserIds.contains(s.getUserId()))
+                .toList();
+        List<PersonProfile> profiles = safeList(personProfileMapper.selectList(null)).stream()
+                .filter(p -> p.getUserId() == null || !excludedUserIds.contains(p.getUserId()))
+                .toList();
+        List<SavedPhrase> savedPhrases = safeList(savedPhraseMapper.selectList(null)).stream()
+                .filter(p -> p.getUserId() == null || !excludedUserIds.contains(p.getUserId()))
+                .toList();
+        List<TalkTypeShareReport> talkTypeReports = safeList(talkTypeReportMapper.selectList(null));
+        List<ManualPaymentOrder> orders = safeList(orderMapper.selectList(null)).stream()
+                .filter(o -> o.getUserId() == null || !excludedUserIds.contains(o.getUserId()))
+                .toList();
+        List<ActivationCodeRedemption> redemptions = safeList(redemptionMapper.selectList(null)).stream()
+                .filter(r -> r.getUserId() == null || !excludedUserIds.contains(r.getUserId()))
+                .toList();
+
+        // 1. 按用户聚合统计
+        Map<String, int[]> userStatAgg = new HashMap<>(); // [reply, profileReply, upgrade, lite, pro]
+        Map<String, LocalDateTime> userLatestActive = new HashMap<>();
+        Map<String, Set<LocalDate>> userActiveDates = new HashMap<>();
+
+        for (User u : users) {
+            if (u.getCreateTime() != null) {
+                userLatestActive.put(u.getId(), u.getCreateTime());
+                userActiveDates.computeIfAbsent(u.getId(), k -> new HashSet<>()).add(u.getCreateTime().toLocalDate());
+            }
+        }
+        for (UserStatistics s : userStats) {
+            int[] arr = userStatAgg.computeIfAbsent(s.getUserId(), k -> new int[5]);
+            arr[0] += nvl(s.getReplyCount());
+            arr[1] += nvl(s.getProfileReplyCount());
+            arr[2] += nvl(s.getUpgradeClickCount());
+            arr[3] += nvl(s.getLiteUpgradeClickCount());
+            arr[4] += nvl(s.getProUpgradeClickCount());
+            recordActivity(userLatestActive, userActiveDates, s.getUserId(), s.getUpdateTime());
+        }
+
+        // 每日活跃集合与计数
+        Map<LocalDate, Set<String>> dailyActiveActors = new HashMap<>();
+        Map<LocalDate, Integer> dailyNewUsers = new HashMap<>();
+        Map<LocalDate, Integer> dailyNewGuests = new HashMap<>();
+        Map<LocalDate, Integer> dailyReplies = new HashMap<>();
+        Map<LocalDate, Integer> dailyTalkType = new HashMap<>();
+        Map<LocalDate, Integer> dailyPaidOrders = new HashMap<>();
+        Map<LocalDate, Long> dailyRevenueCents = new HashMap<>();
+
+        for (User u : users) {
+            LocalDate d = toDate(u.getCreateTime());
+            if (d != null) {
+                dailyNewUsers.merge(d, 1, Integer::sum);
+                dailyActiveActors.computeIfAbsent(d, k -> new HashSet<>()).add("U:" + u.getId());
+            }
+        }
+        for (GuestStatistics g : guests) {
+            LocalDate cd = toDate(g.getCreateTime());
+            if (cd != null) {
+                dailyNewGuests.merge(cd, 1, Integer::sum);
+                dailyActiveActors.computeIfAbsent(cd, k -> new HashSet<>()).add("G:" + g.getId());
+            }
+            LocalDate ud = toDate(g.getUpdateTime());
+            if (ud != null) {
+                dailyActiveActors.computeIfAbsent(ud, k -> new HashSet<>()).add("G:" + g.getId());
+            }
+        }
+
+        Map<String, Integer> userProfileCount = new HashMap<>();
+        for (PersonProfile p : profiles) {
+            if (p.getUserId() != null) {
+                userProfileCount.merge(p.getUserId(), 1, Integer::sum);
+                recordActivity(userLatestActive, userActiveDates, p.getUserId(), p.getCreateTime());
+                LocalDate d = toDate(p.getCreateTime());
+                if (d != null) dailyActiveActors.computeIfAbsent(d, k -> new HashSet<>()).add("U:" + p.getUserId());
+            }
+        }
+
+        Map<String, Integer> userSessionCount = new HashMap<>();
+        int totalSessionTurns = 0;
+        int sessionsWithTurns = 0;
+        for (ReplyChatSession s : sessions) {
+            int turns = Math.max(1, nvl(s.getTurnCount()));
+            totalSessionTurns += turns;
+            sessionsWithTurns++;
+            if (s.getUserId() != null) {
+                userSessionCount.merge(s.getUserId(), 1, Integer::sum);
+                recordActivity(userLatestActive, userActiveDates, s.getUserId(), s.getUpdateTime() != null ? s.getUpdateTime() : s.getCreateTime());
+                LocalDate d = toDate(s.getCreateTime());
+                if (d != null) {
+                    dailyActiveActors.computeIfAbsent(d, k -> new HashSet<>()).add("U:" + s.getUserId());
+                    dailyReplies.merge(d, 1, Integer::sum);
+                }
+            }
+        }
+
+        for (History h : histories) {
+            if (h.getUserId() != null) {
+                recordActivity(userLatestActive, userActiveDates, h.getUserId(), h.getCreateTime());
+            }
+            LocalDate d = toDate(h.getCreateTime());
+            if (d != null) {
+                dailyReplies.merge(d, 1, Integer::sum);
+                if (h.getUserId() != null) {
+                    dailyActiveActors.computeIfAbsent(d, k -> new HashSet<>()).add("U:" + h.getUserId());
+                }
+            }
+        }
+        for (ProfileChatHistory ph : profileHistories) {
+            if (ph.getUserId() != null) {
+                recordActivity(userLatestActive, userActiveDates, ph.getUserId(), ph.getCreateTime());
+            }
+            LocalDate d = toDate(ph.getCreateTime());
+            if (d != null) {
+                dailyReplies.merge(d, 1, Integer::sum);
+                if (ph.getUserId() != null) {
+                    dailyActiveActors.computeIfAbsent(d, k -> new HashSet<>()).add("U:" + ph.getUserId());
+                }
+            }
+        }
+        for (SavedPhrase sp : savedPhrases) {
+            if (sp.getUserId() != null) {
+                recordActivity(userLatestActive, userActiveDates, sp.getUserId(), sp.getCreateTime());
+            }
+        }
+        for (TalkTypeShareReport r : talkTypeReports) {
+            LocalDate d = toDate(r.getCreateTime());
+            if (d != null) {
+                dailyTalkType.merge(d, 1, Integer::sum);
+            }
+        }
+
+        // 2. 订单与变现统计
+        long totalRevenueCents = 0L;
+        long revenue7dCents = 0L;
+        int paidOrderCount = 0;
+        int pendingOrderCount = 0;
+        int rejectedOrderCount = 0;
+        Set<String> orderSubmittedUsers = new HashSet<>();
+        Set<String> paidOrderUsers = new HashSet<>();
+        Map<String, Integer> userOrderCount = new HashMap<>();
+
+        for (ManualPaymentOrder o : orders) {
+            String st = o.getStatus() == null ? "" : o.getStatus().toUpperCase();
+            if ("SUBMITTED".equals(st)) {
+                pendingOrderCount++;
+                if (o.getUserId() != null) orderSubmittedUsers.add(o.getUserId());
+            } else if ("MAILED".equals(st) || "ISSUED".equals(st) || "COMPLETED".equals(st)) {
+                paidOrderCount++;
+                long cents = nvl(o.getAmountCents());
+                totalRevenueCents += cents;
+                if (o.getUserId() != null) {
+                    orderSubmittedUsers.add(o.getUserId());
+                    paidOrderUsers.add(o.getUserId());
+                    userOrderCount.merge(o.getUserId(), 1, Integer::sum);
+                }
+                LocalDate payDate = toDate(o.getIssuedTime() != null ? o.getIssuedTime() : o.getSubmittedTime());
+                if (payDate != null) {
+                    dailyPaidOrders.merge(payDate, 1, Integer::sum);
+                    dailyRevenueCents.merge(payDate, cents, Long::sum);
+                    if (!payDate.isBefore(weekAgo)) {
+                        revenue7dCents += cents;
+                    }
+                }
+            } else if ("REJECTED".equals(st)) {
+                rejectedOrderCount++;
+                if (o.getUserId() != null) orderSubmittedUsers.add(o.getUserId());
+            }
+        }
+        Set<String> redeemedUsers = redemptions.stream()
+                .map(ActivationCodeRedemption::getUserId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        // 3. 订阅分层与留存率
+        int freeUsers = 0, liteUsers = 0, proUsers = 0;
+        int d1Cohort = 0, d1Retained = 0;
+        int d7Cohort = 0, d7Retained = 0;
+        Set<String> paidUsersSet = new HashSet<>(paidOrderUsers);
+        paidUsersSet.addAll(redeemedUsers);
+
+        for (User u : users) {
+            String tier = u.getSubscriptionTier() == null ? "free" : u.getSubscriptionTier().toLowerCase();
+            if ("pro".equals(tier)) {
+                proUsers++;
+                paidUsersSet.add(u.getId());
+            } else if ("lite".equals(tier)) {
+                liteUsers++;
+                paidUsersSet.add(u.getId());
+            } else {
+                freeUsers++;
+            }
+
+            LocalDate regDate = toDate(u.getCreateTime());
+            if (regDate != null) {
+                Set<LocalDate> activeSet = userActiveDates.getOrDefault(u.getId(), Set.of());
+                if (!regDate.isAfter(today.minusDays(1))) {
+                    d1Cohort++;
+                    boolean retained = activeSet.stream().anyMatch(d -> d.isAfter(regDate));
+                    if (retained) d1Retained++;
+                }
+                if (!regDate.isAfter(today.minusDays(7))) {
+                    d7Cohort++;
+                    boolean retained7 = activeSet.stream().anyMatch(d -> !d.isBefore(regDate.plusDays(7)));
+                    if (retained7) d7Retained++;
+                }
+            }
+        }
+
+        // 4. DAU / WAU / 总回复量
+        Set<String> wauSet = new HashSet<>();
+        for (int i = 0; i < 7; i++) {
+            wauSet.addAll(dailyActiveActors.getOrDefault(today.minusDays(i), Set.of()));
+        }
+        int todayActiveUsers = dailyActiveActors.getOrDefault(today, Set.of()).size();
+        int totalUserReplies = userStatAgg.values().stream().mapToInt(a -> a[0] + a[1]).sum();
+        int totalGuestReplies = guests.stream().mapToInt(g -> nvl(g.getReplyCount())).sum();
+        int totalReplies = Math.max(totalUserReplies + totalGuestReplies, histories.size() + profileHistories.size());
+
+        Map<String, Object> kpi = new LinkedHashMap<>();
+        kpi.put("todayActiveUsers", todayActiveUsers);
+        kpi.put("wau7d", wauSet.size());
+        kpi.put("totalUsers", users.size());
+        kpi.put("todayNewUsers", dailyNewUsers.getOrDefault(today, 0));
+        kpi.put("totalGuests", guests.size());
+        kpi.put("todayNewGuests", dailyNewGuests.getOrDefault(today, 0));
+        kpi.put("totalReplies", totalReplies);
+        kpi.put("todayReplies", dailyReplies.getOrDefault(today, 0));
+        kpi.put("freeUsers", freeUsers);
+        kpi.put("liteUsers", liteUsers);
+        kpi.put("proUsers", proUsers);
+        kpi.put("paidUsers", paidUsersSet.size());
+        kpi.put("paidConversionRate", pct(paidUsersSet.size(), users.size()));
+        kpi.put("totalRevenueYuan", centsToYuan(totalRevenueCents));
+        kpi.put("revenue7dYuan", centsToYuan(revenue7dCents));
+        kpi.put("paidOrderCount", paidOrderCount);
+        kpi.put("pendingOrderCount", pendingOrderCount);
+        kpi.put("day1RetentionRate", pct(d1Retained, d1Cohort));
+        kpi.put("day7RetentionRate", pct(d7Retained, d7Cohort));
+        kpi.put("talkTypeReportCount", talkTypeReports.size());
+        kpi.put("todayTalkTypeReports", dailyTalkType.getOrDefault(today, 0));
+
+        // 5. 每日趋势数组
+        List<Map<String, Object>> dailyTrend = new ArrayList<>();
+        for (int i = 0; i < safeDays; i++) {
+            LocalDate d = startDate.plusDays(i);
+            Map<String, Object> pt = new LinkedHashMap<>();
+            pt.put("date", d.format(DATE_FMT));
+            pt.put("dau", dailyActiveActors.getOrDefault(d, Set.of()).size());
+            pt.put("newUsers", dailyNewUsers.getOrDefault(d, 0));
+            pt.put("newGuests", dailyNewGuests.getOrDefault(d, 0));
+            pt.put("replies", dailyReplies.getOrDefault(d, 0));
+            pt.put("talkTypeReports", dailyTalkType.getOrDefault(d, 0));
+            pt.put("paidOrders", dailyPaidOrders.getOrDefault(d, 0));
+            pt.put("revenueYuan", centsToYuan(dailyRevenueCents.getOrDefault(d, 0L)));
+            dailyTrend.add(pt);
+        }
+
+        // 6. 商业化转化漏斗
+        int totalVisitors = guests.size() + users.size();
+        int activeGuests = (int) guests.stream().filter(g -> nvl(g.getReplyCount()) > 0).count();
+        int activeRegUsers = (int) users.stream().filter(u -> {
+            int[] arr = userStatAgg.getOrDefault(u.getId(), new int[5]);
+            return arr[0] + arr[1] > 0 || userSessionCount.getOrDefault(u.getId(), 0) > 0;
+        }).count();
+        int triedReplyCount = activeGuests + activeRegUsers;
+
+        int guestUpgradeClickers = (int) guests.stream().filter(g -> nvl(g.getUpgradeClickCount()) > 0).count();
+        int userUpgradeClickers = (int) users.stream().filter(u -> {
+            int[] arr = userStatAgg.getOrDefault(u.getId(), new int[5]);
+            return arr[2] > 0 || arr[3] > 0 || arr[4] > 0;
+        }).count();
+        int totalUpgradeClickers = guestUpgradeClickers + userUpgradeClickers;
+
+        int totalLiteClicks = guests.stream().mapToInt(g -> nvl(g.getLiteUpgradeClickCount())).sum()
+                + userStatAgg.values().stream().mapToInt(a -> a[3]).sum();
+        int totalProClicks = guests.stream().mapToInt(g -> nvl(g.getProUpgradeClickCount())).sum()
+                + userStatAgg.values().stream().mapToInt(a -> a[4]).sum();
+
+        List<Map<String, Object>> funnelSteps = buildFunnelSteps(List.of(
+                new FunnelRaw("visitors", "全站访问（游客+注册）", totalVisitors),
+                new FunnelRaw("replied", "体验过 AI 回复生成", triedReplyCount),
+                new FunnelRaw("registered", "完成账号注册", users.size()),
+                new FunnelRaw("upgrade_click", "点击过会员升级", totalUpgradeClickers),
+                new FunnelRaw("order_submitted", "提交过付费订单", orderSubmittedUsers.size()),
+                new FunnelRaw("paid_effective", "审核通过 / 会员生效", paidUsersSet.size())
+        ));
+
+        int reviewedTotal = paidOrderCount + rejectedOrderCount;
+        Map<String, Object> funnel = new LinkedHashMap<>();
+        funnel.put("steps", funnelSteps);
+        funnel.put("liteClickCount", totalLiteClicks);
+        funnel.put("proClickCount", totalProClicks);
+        funnel.put("approvalRate", reviewedTotal > 0 ? pct(paidOrderCount, reviewedTotal) : null);
+        funnel.put("avgSessionTurns", sessionsWithTurns > 0
+                ? BigDecimal.valueOf((double) totalSessionTurns / sessionsWithTurns).setScale(1, RoundingMode.HALF_UP).doubleValue()
+                : 0.0);
+
+        // 7. 功能热力排行
+        long historyUsers = histories.stream().map(History::getUserId).filter(Objects::nonNull).distinct().count();
+        long profileReplyUsers = profileHistories.stream().map(ProfileChatHistory::getUserId).filter(Objects::nonNull).distinct().count();
+        long sessionUsers = sessions.stream().map(ReplyChatSession::getUserId).filter(Objects::nonNull).distinct().count();
+        long profileUsers = profiles.stream().map(PersonProfile::getUserId).filter(Objects::nonNull).distinct().count();
+        long savedPhraseUsers = savedPhrases.stream().map(SavedPhrase::getUserId).filter(Objects::nonNull).distinct().count();
+
+        List<Map<String, Object>> featureUsage = new ArrayList<>();
+        featureUsage.add(featureItem("reply", "普通高情商回复", (int) historyUsers + activeGuests, histories.size() + totalGuestReplies));
+        featureUsage.add(featureItem("chat_session", "多轮继续对话", (int) sessionUsers, sessions.size()));
+        featureUsage.add(featureItem("profile_reply", "关系档案回复", (int) profileReplyUsers, profileHistories.size()));
+        featureUsage.add(featureItem("person_profile", "新建人物档案", (int) profileUsers, profiles.size()));
+        featureUsage.add(featureItem("talktype", "TalkType 测评报告", talkTypeReports.size(), talkTypeReports.size()));
+        featureUsage.add(featureItem("saved_phrase", "金句收藏夹", (int) savedPhraseUsers, savedPhrases.size()));
+        featureUsage.add(featureItem("upgrade_click", "点击会员升级", totalUpgradeClickers, totalLiteClicks + totalProClicks));
+        featureUsage.add(featureItem("redemption", "兑换码激活", redeemedUsers.size(), redemptions.size()));
+        featureUsage.sort((a, b) -> Integer.compare((int) b.get("count"), (int) a.get("count")));
+
+        // 8. 活跃与高意向用户列表（合并注册用户与游客，按最近活跃倒序，最多 300 条供前端瞬时筛选/搜索/排序）
+        List<Map<String, Object>> actorRows = new ArrayList<>();
+        for (User u : users) {
+            int[] arr = userStatAgg.getOrDefault(u.getId(), new int[5]);
+            LocalDateTime lastAt = userLatestActive.getOrDefault(u.getId(), u.getCreateTime());
+            String tier = u.getSubscriptionTier() == null ? "free" : u.getSubscriptionTier().toLowerCase();
+            int upgradeClicks = Math.max(arr[2], arr[3] + arr[4]);
+            boolean highIntent = "free".equals(tier) && upgradeClicks > 0;
+
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("id", u.getId());
+            row.put("userId", u.getId());
+            row.put("userType", "REGISTERED");
+            row.put("identifier", u.getUsername() != null && !u.getUsername().isBlank() ? u.getUsername() : u.getEmail());
+            row.put("email", u.getEmail());
+            row.put("subscriptionTier", tier);
+            row.put("replyCount", arr[0]);
+            row.put("profileReplyCount", arr[1]);
+            row.put("sessionCount", userSessionCount.getOrDefault(u.getId(), 0));
+            row.put("profileCount", userProfileCount.getOrDefault(u.getId(), 0));
+            row.put("liteUpgradeClickCount", arr[3]);
+            row.put("proUpgradeClickCount", arr[4]);
+            row.put("upgradeClickCount", upgradeClicks);
+            row.put("paidOrderCount", userOrderCount.getOrDefault(u.getId(), 0));
+            row.put("highIntent", highIntent);
+            row.put("createTime", formatTime(u.getCreateTime()));
+            row.put("lastActiveAt", formatTime(lastAt));
+            row.put("lastActiveEpoch", lastAt != null ? lastAt.atZone(CHINA_ZONE).toEpochSecond() : 0L);
+            actorRows.add(row);
+        }
+        for (GuestStatistics g : guests) {
+            LocalDateTime lastAt = g.getUpdateTime() != null ? g.getUpdateTime() : g.getCreateTime();
+            int upgradeClicks = Math.max(nvl(g.getUpgradeClickCount()), nvl(g.getLiteUpgradeClickCount()) + nvl(g.getProUpgradeClickCount()));
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("id", g.getId());
+            row.put("userId", null);
+            row.put("userType", "GUEST");
+            row.put("identifier", formatGuestIp(g.getClientIp()));
+            row.put("email", null);
+            row.put("subscriptionTier", "guest");
+            row.put("replyCount", nvl(g.getReplyCount()));
+            row.put("profileReplyCount", 0);
+            row.put("sessionCount", 0);
+            row.put("profileCount", 0);
+            row.put("liteUpgradeClickCount", nvl(g.getLiteUpgradeClickCount()));
+            row.put("proUpgradeClickCount", nvl(g.getProUpgradeClickCount()));
+            row.put("upgradeClickCount", upgradeClicks);
+            row.put("paidOrderCount", 0);
+            row.put("highIntent", upgradeClicks > 0);
+            row.put("createTime", formatTime(g.getCreateTime()));
+            row.put("lastActiveAt", formatTime(lastAt));
+            row.put("lastActiveEpoch", lastAt != null ? lastAt.atZone(CHINA_ZONE).toEpochSecond() : 0L);
+            actorRows.add(row);
+        }
+        actorRows.sort((a, b) -> Long.compare((long) b.get("lastActiveEpoch"), (long) a.get("lastActiveEpoch")));
+        if (actorRows.size() > 300) {
+            actorRows = actorRows.subList(0, 300);
+        }
+
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("days", safeDays);
+        resp.put("excludeAdmin", excludeAdmin);
+        resp.put("excludedAdminCount", excludedUserIds.size());
+        resp.put("generatedAt", LocalDateTime.now(CHINA_ZONE).format(TIME_FMT));
+        resp.put("kpi", kpi);
+        resp.put("dailyTrend", dailyTrend);
+        resp.put("funnel", funnel);
+        resp.put("featureUsage", featureUsage);
+        resp.put("users", actorRows);
+        return resp;
+    }
+
+    /**
+     * 单用户脱敏行为时间轴：只输出动作类型、模型/标签/订单状态与时间，不暴露任何聊天隐私原文。
+     */
+    public Map<String, Object> getUserTimeline(String userId, int limit) {
+        int safeLimit = Math.max(10, Math.min(limit, 150));
+        User user = userMapper.selectById(userId);
+        if (user == null) {
+            throw new IllegalArgumentException("用户不存在");
+        }
+
+        List<History> histories = safeList(historyMapper.selectList(
+                new QueryWrapper<History>().eq("user_id", userId).orderByDesc("create_time").last("LIMIT " + safeLimit)));
+        List<ProfileChatHistory> profileChats = safeList(profileChatHistoryMapper.selectList(
+                new QueryWrapper<ProfileChatHistory>().eq("user_id", userId).orderByDesc("create_time").last("LIMIT " + safeLimit)));
+        List<ReplyChatSession> sessions = safeList(replyChatSessionMapper.selectList(
+                new QueryWrapper<ReplyChatSession>().eq("user_id", userId).orderByDesc("create_time").last("LIMIT " + safeLimit)));
+        List<PersonProfile> profiles = safeList(personProfileMapper.selectList(
+                new QueryWrapper<PersonProfile>().eq("user_id", userId).orderByDesc("create_time").last("LIMIT 50")));
+        List<SavedPhrase> phrases = safeList(savedPhraseMapper.selectList(
+                new QueryWrapper<SavedPhrase>().eq("user_id", userId).orderByDesc("create_time").last("LIMIT 50")));
+        List<ManualPaymentOrder> orders = safeList(orderMapper.selectList(
+                new QueryWrapper<ManualPaymentOrder>().eq("user_id", userId).orderByDesc("create_time").last("LIMIT 50")));
+        List<ActivationCodeRedemption> redemptions = safeList(redemptionMapper.selectList(
+                new QueryWrapper<ActivationCodeRedemption>().eq("user_id", userId).orderByDesc("redeemed_time").last("LIMIT 30")));
+
+        List<TimelineRow> events = new ArrayList<>();
+        if (user.getCreateTime() != null) {
+            events.add(new TimelineRow(user.getCreateTime(), "ACCOUNT", "注册账号",
+                    "初始等级：" + (user.getSubscriptionTier() == null ? "free" : user.getSubscriptionTier())));
+        }
+        for (PersonProfile p : profiles) {
+            String rel = p.getRelationship() != null && !p.getRelationship().isBlank() ? "关系：" + p.getRelationship() : "自定义人物档案";
+            events.add(new TimelineRow(p.getCreateTime(), "FEATURE", "新建人物关系档案", rel));
+        }
+        for (History h : histories) {
+            StringBuilder detail = new StringBuilder();
+            if (h.getModelUsed() != null && !h.getModelUsed().isBlank()) detail.append("模型 ").append(h.getModelUsed());
+            if (h.getChatImage() != null && !h.getChatImage().isBlank()) detail.append(detail.length() > 0 ? " · 含截图" : "含截图");
+            if (h.getRoleBackground() != null && !h.getRoleBackground().isBlank()) {
+                detail.append(detail.length() > 0 ? " · " : "").append(trim(h.getRoleBackground(), 18));
+            }
+            events.add(new TimelineRow(h.getCreateTime(), "REPLY", "生成高情商回复", detail.toString()));
+        }
+        for (ProfileChatHistory ph : profileChats) {
+            String detail = ph.getModelUsed() != null && !ph.getModelUsed().isBlank() ? "模型 " + ph.getModelUsed() : "档案定向回复";
+            events.add(new TimelineRow(ph.getCreateTime(), "REPLY", "关系档案回复", detail));
+        }
+        for (ReplyChatSession s : sessions) {
+            String detail = String.format("对话 %d 轮 · 模式 %s",
+                    Math.max(1, nvl(s.getTurnCount())),
+                    s.getMode() == null ? "默认" : s.getMode());
+            events.add(new TimelineRow(s.getCreateTime(), "REPLY", "开启多轮继续对话", detail));
+        }
+        for (SavedPhrase sp : phrases) {
+            String detail = sp.getStyleLabel() != null && !sp.getStyleLabel().isBlank() ? "风格：" + sp.getStyleLabel() : "收藏至金句库";
+            events.add(new TimelineRow(sp.getCreateTime(), "FEATURE", "收藏回复金句", detail));
+        }
+        for (ManualPaymentOrder o : orders) {
+            LocalDateTime t = o.getIssuedTime() != null ? o.getIssuedTime()
+                    : (o.getSubmittedTime() != null ? o.getSubmittedTime() : o.getCreateTime());
+            String detail = String.format("%s 套餐 · ¥%.2f · 状态 %s",
+                    o.getTier() == null ? "-" : o.getTier().toUpperCase(),
+                    centsToYuan(nvl(o.getAmountCents())),
+                    o.getStatus());
+            events.add(new TimelineRow(t, "PAYMENT", "付费订单 " + o.getOrderNo(), detail));
+        }
+        for (ActivationCodeRedemption r : redemptions) {
+            events.add(new TimelineRow(r.getRedeemedTime(), "PAYMENT", "兑换激活码生效", "已成功激活会员权益"));
+        }
+
+        events.sort((a, b) -> {
+            if (a.time == null && b.time == null) return 0;
+            if (a.time == null) return 1;
+            if (b.time == null) return -1;
+            return b.time.compareTo(a.time);
+        });
+        if (events.size() > safeLimit) {
+            events = events.subList(0, safeLimit);
+        }
+
+        List<Map<String, Object>> eventDtos = events.stream().map(e -> {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("time", formatTime(e.time));
+            m.put("category", e.category);
+            m.put("label", e.label);
+            m.put("detail", e.detail);
+            return m;
+        }).toList();
+
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("userId", user.getId());
+        resp.put("username", user.getUsername());
+        resp.put("email", user.getEmail());
+        resp.put("subscriptionTier", user.getSubscriptionTier() == null ? "free" : user.getSubscriptionTier().toLowerCase());
+        resp.put("replyCount", histories.size() + profileChats.size());
+        resp.put("sessionCount", sessions.size());
+        resp.put("profileCount", profiles.size());
+        resp.put("savedPhraseCount", phrases.size());
+        resp.put("orderCount", orders.size());
+        resp.put("events", eventDtos);
+        return resp;
+    }
+
+    private record FunnelRaw(String key, String label, int users) {}
+    private record TimelineRow(LocalDateTime time, String category, String label, String detail) {}
+
+    private List<Map<String, Object>> buildFunnelSteps(List<FunnelRaw> raw) {
+        List<Map<String, Object>> list = new ArrayList<>();
+        int top = raw.isEmpty() ? 0 : raw.get(0).users();
+        int prev = top;
+        for (int i = 0; i < raw.size(); i++) {
+            FunnelRaw r = raw.get(i);
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("key", r.key());
+            m.put("label", r.label());
+            m.put("users", r.users());
+            m.put("rateFromTop", pct(r.users(), top));
+            m.put("rateFromPrev", i == 0 ? 100.0 : pct(r.users(), prev));
+            list.add(m);
+            prev = r.users();
+        }
+        return list;
+    }
+
+    private Map<String, Object> featureItem(String key, String label, int users, int count) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("key", key);
+        m.put("label", label);
+        m.put("users", users);
+        m.put("count", count);
+        return m;
+    }
+
+    private void recordActivity(Map<String, LocalDateTime> latestMap, Map<String, Set<LocalDate>> datesMap,
+                                String userId, LocalDateTime time) {
+        if (userId == null || time == null) return;
+        latestMap.merge(userId, time, (a, b) -> b.isAfter(a) ? b : a);
+        datesMap.computeIfAbsent(userId, k -> new HashSet<>()).add(time.toLocalDate());
+    }
+
+    private static <T> List<T> safeList(List<T> list) {
+        return list == null ? List.of() : list;
+    }
+
+    private static int nvl(Integer v) {
+        return v == null ? 0 : v;
+    }
+
+    private static LocalDate toDate(LocalDateTime dt) {
+        return dt == null ? null : dt.toLocalDate();
+    }
+
+    private static String formatTime(LocalDateTime dt) {
+        return dt == null ? "-" : dt.format(TIME_FMT);
+    }
+
+    private static double pct(int num, int den) {
+        if (den <= 0) return 0.0;
+        return BigDecimal.valueOf(num * 100.0 / den).setScale(1, RoundingMode.HALF_UP).doubleValue();
+    }
+
+    private static double centsToYuan(long cents) {
+        return BigDecimal.valueOf(cents, 2).doubleValue();
+    }
+
+    private static String trim(String text, int max) {
+        if (text == null) return "";
+        String clean = text.replaceAll("\\s+", " ").trim();
+        return clean.length() <= max ? clean : clean.substring(0, max - 1) + "…";
+    }
+
+    private static String formatGuestIp(String clientIp) {
+        if (clientIp == null || clientIp.isBlank()) return "未知游客";
+        int idx = clientIp.lastIndexOf(':');
+        if (idx > -1) {
+            String tail = clientIp.substring(idx + 1);
+            if ("anonymous".equals(tail) || tail.contains("-") || tail.contains("_") || tail.matches("^[a-zA-Z0-9]{16,}$")) {
+                clientIp = clientIp.substring(0, idx);
+            }
+        }
+        if ("0:0:0:0:0:0:0:1".equals(clientIp) || "127.0.0.1".equals(clientIp)) {
+            return "localhost";
+        }
+        return clientIp;
+    }
+}
