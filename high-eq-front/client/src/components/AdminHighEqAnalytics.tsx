@@ -1008,13 +1008,13 @@ export function AdminHighEqAnalytics() {
             className="warm-card flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-b-none rounded-t-2xl sm:max-h-[82vh] sm:rounded-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-3 border-b border-border px-4 py-3.5 sm:items-center sm:px-5 sm:py-4">
-              <div className="min-w-0">
+            <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border bg-card px-4 py-3.5 sm:items-center sm:px-5 sm:py-4">
+              <div className="min-w-0 flex-1">
                 <h3 className="truncate text-sm font-semibold text-foreground sm:text-base">
                   用户行为时间轴 · {timeline?.username || "加载中…"}
                 </h3>
                 {timeline && (
-                  <p className="mt-0.5 text-[11px] text-muted-foreground sm:text-xs">
+                  <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground sm:text-xs">
                     回复 {timeline.replyCount} 次 · 对话 {timeline.sessionCount} 场 · 档案{" "}
                     {timeline.profileCount} 个 · 金句 {timeline.savedPhraseCount} 条 · 订单{" "}
                     {timeline.orderCount} 笔
@@ -1030,7 +1030,7 @@ export function AdminHighEqAnalytics() {
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 sm:p-5">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
               {timelineLoading ? (
                 <div className="flex justify-center py-12">
                   <Spinner />
