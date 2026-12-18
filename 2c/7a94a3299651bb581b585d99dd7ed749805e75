@@ -1,0 +1,29 @@
+high-eq-front/client/src/components/AdminCostSharingAnalytics.tsx
+  s_e982a31016bb88::t_6e614a01d3aefb 46-51,157,321-323,326-328,333-335,340-341,347-349,354,361-363,374-375,379-383,389,481-492,560-567,631-638,640,649-650,709-716,718
+high-eq-backend/src/main/java/com/highiq/service/AdminHighEqAnalyticsService.java
+  s_e982a31016bb88::t_67313214cdfed1 66-67,69,71-72,368,373-380,386-463,467,470,473,476,481,483-485,488,490,492-493,496,498,514-515,529-551,553,555,561-566,569,571,573-574,577-578,583-585,588-593,596-601,603,606-613,618,632-634,648,839-843
+  s_e982a31016bb88::t_9495df19b4addb 844-845
+high-eq-backend/src/main/java/com/highiq/controller/AdminCostSharingAnalyticsController.java
+  s_e982a31016bb88::t_ac6154ad76a84c 51
+high-eq-front/client/src/components/AdminHighEqAnalytics.tsx
+  s_e982a31016bb88::t_c793fda7214d31 36,39,42,45,50,52,55,57,63,166,301-303,306-308,313-318,323-325,330-332,337-339,344,381-382,386-390,396,488-499,570-577,638-645,647,656-661,736-743,745
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.40",
+  "base_commit_sha": "2c7a94a3299651bb581b585d99dd7ed749805e75",
+  "prompts": {},
+  "sessions": {
+    "s_e982a31016bb88": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "9b9d0e12-4e96-4241-81e0-87773f23ce9e",
+        "model": "gemini-4-neon-high"
+      },
+      "human_author": "lizijian <lizijian@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,devops.console.sdtyun.com,sd"
+      }
+    }
+  }
+}
