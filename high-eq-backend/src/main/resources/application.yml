@@ -122,3 +122,7 @@ payment:
     pro-qr-url: ${PAYMENT_ALIPAY_PRO_QR_URL:/images/payment/alipay-pro.jpg}
   mail-from: ${PAYMENT_MAIL_FROM:}
   admin-notify-email: ${PAYMENT_ADMIN_NOTIFY_EMAIL:${PAYMENT_MAIL_FROM:}}
+
+cost-sharing:
+  admin-base-url: ${COST_SHARING_ADMIN_BASE_URL:https://cost.higheq.top/api}
+  internal-admin-key: ${COST_SHARING_INTERNAL_ADMIN_KEY:}

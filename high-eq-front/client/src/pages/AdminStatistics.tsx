@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Users, UserCheck, TrendingUp, Activity } from "lucide-react";
 import { AdminPaymentOrders } from "@/components/AdminPaymentOrders";
+import { AdminCostSharingAnalytics } from "@/components/AdminCostSharingAnalytics";
 
 interface OverviewData {
   todayNewGuests: number;
@@ -71,6 +72,7 @@ export default function AdminStatistics() {
   const [overview, setOverview] = useState<OverviewData | null>(null);
   const [stats, setStats] = useState<StatisticsData[]>([]);
   const [loading, setLoading] = useState(true);
+  const [productTab, setProductTab] = useState<"higheq" | "costSharing">("higheq");
   const [filter, setFilter] = useState<"ALL" | "GUEST" | "REGISTERED">("ALL");
   const [page, setPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
@@ -154,14 +156,47 @@ export default function AdminStatistics() {
   return (
     <PageShell activePage="admin" maxWidthClass="max-w-7xl">
       <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            管理后台 · 数据统计
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            查看全站增长趋势、会员分布与待核账订单
-          </p>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">
+              管理后台 · 数据统计
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {productTab === "higheq"
+                ? "查看高情商回复全站增长趋势、会员分布与待核账订单"
+                : "查看小脑瓜共享记账分账 DAU、活跃频次、转化漏斗、功能热力与用户轨迹"}
+            </p>
+          </div>
+          <div className="inline-flex items-center gap-1 rounded-xl border border-border bg-secondary/70 p-1">
+            <button
+              type="button"
+              onClick={() => setProductTab("higheq")}
+              className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                productTab === "higheq"
+                  ? "bg-card text-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              高情商回复
+            </button>
+            <button
+              type="button"
+              onClick={() => setProductTab("costSharing")}
+              className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                productTab === "costSharing"
+                  ? "bg-card text-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              小脑瓜记账分账
+            </button>
+          </div>
         </div>
+
+        {productTab === "costSharing" ? (
+          <AdminCostSharingAnalytics />
+        ) : (
+          <>
 
         {/* KPI 指标 */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -363,6 +398,8 @@ export default function AdminStatistics() {
             </div>
           )}
         </section>
+          </>
+        )}
       </div>
     </PageShell>
   );
