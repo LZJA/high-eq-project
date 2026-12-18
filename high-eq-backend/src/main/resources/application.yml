@@ -126,3 +126,6 @@ payment:
 cost-sharing:
   admin-base-url: ${COST_SHARING_ADMIN_BASE_URL:https://cost.higheq.top/api}
   internal-admin-key: ${COST_SHARING_INTERNAL_ADMIN_KEY:}
+
+analytics:
+  test-usernames: ${ANALYTICS_TEST_USERNAMES:ceshi,ceshi3,ceshi4,231519}

@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.highiq.entity.*;
 import com.highiq.mapper.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -40,15 +41,37 @@ public class AdminHighEqAnalyticsService {
     private final ManualPaymentOrderMapper orderMapper;
     private final ActivationCodeRedemptionMapper redemptionMapper;
 
+    @Value("${analytics.test-usernames:ceshi,ceshi3,ceshi4,231519}")
+    private String testUsernamesConfig;
+
+    private Set<String> parseTestUsernames() {
+        if (testUsernamesConfig == null || testUsernamesConfig.isBlank()) {
+            return Set.of();
+        }
+        return Arrays.stream(testUsernamesConfig.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .map(String::toLowerCase)
+                .collect(Collectors.toSet());
+    }
+
+    private boolean isTestOrAdminUser(User u, Set<String> testUsernames) {
+        if (u == null) return false;
+        if ("ADMIN".equalsIgnoreCase(u.getRole())) return true;
+        String uname = u.getUsername() == null ? "" : u.getUsername().trim().toLowerCase();
+        return !uname.isEmpty() && testUsernames.contains(uname);
+    }
+
     public Map<String, Object> getDashboard(int days, boolean excludeAdmin) {
         int safeDays = Math.max(7, Math.min(days, 90));
         LocalDate today = LocalDate.now(CHINA_ZONE);
         LocalDate startDate = today.minusDays(safeDays - 1L);
         LocalDate weekAgo = today.minusDays(6L);
 
+        Set<String> testUsernames = parseTestUsernames();
         List<User> rawUsers = safeList(userMapper.selectList(null));
         Set<String> excludedUserIds = rawUsers.stream()
-                .filter(u -> excludeAdmin && "ADMIN".equalsIgnoreCase(u.getRole()))
+                .filter(u -> excludeAdmin && isTestOrAdminUser(u, testUsernames))
                 .map(User::getId)
                 .collect(Collectors.toSet());
 
@@ -210,10 +233,13 @@ public class AdminHighEqAnalyticsService {
 
         for (ManualPaymentOrder o : orders) {
             String st = o.getStatus() == null ? "" : o.getStatus().toUpperCase();
+            boolean actuallyIssuedCode = "MAILED".equals(st)
+                    && o.getActivationCodeId() != null && !o.getActivationCodeId().isBlank()
+                    && o.getMailedTime() != null;
             if ("SUBMITTED".equals(st)) {
                 pendingOrderCount++;
                 if (o.getUserId() != null) orderSubmittedUsers.add(o.getUserId());
-            } else if ("MAILED".equals(st) || "ISSUED".equals(st) || "COMPLETED".equals(st)) {
+            } else if (actuallyIssuedCode) {
                 paidOrderCount++;
                 long cents = nvl(o.getAmountCents());
                 totalRevenueCents += cents;
@@ -222,7 +248,7 @@ public class AdminHighEqAnalyticsService {
                     paidOrderUsers.add(o.getUserId());
                     userOrderCount.merge(o.getUserId(), 1, Integer::sum);
                 }
-                LocalDate payDate = toDate(o.getIssuedTime() != null ? o.getIssuedTime() : o.getSubmittedTime());
+                LocalDate payDate = toDate(o.getMailedTime() != null ? o.getMailedTime() : o.getIssuedTime());
                 if (payDate != null) {
                     dailyPaidOrders.merge(payDate, 1, Integer::sum);
                     dailyRevenueCents.merge(payDate, cents, Long::sum);

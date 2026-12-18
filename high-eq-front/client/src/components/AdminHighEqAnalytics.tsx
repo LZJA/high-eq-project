@@ -308,7 +308,7 @@ export function AdminHighEqAnalytics() {
       box: "border-[#CCE5D6] bg-[#EEF6F1] text-[#2C6E4F]",
     },
     {
-      label: "累计实收 GMV",
+      label: "已发码实收 GMV",
       value: `¥${formatYuan(kpi?.totalRevenueYuan)}`,
       sub: `近7日 ¥${formatYuan(kpi?.revenue7dYuan)} · ${kpi?.paidOrderCount ?? 0} 单`,
       icon: Coins,
@@ -389,8 +389,8 @@ export function AdminHighEqAnalytics() {
               <Filter className="size-3.5 shrink-0" />
               <span className="truncate">
                 {excludeAdmin
-                  ? `已排除管理员 (${data?.excludedAdminCount ?? 0})`
-                  : "包含管理员测试数据"}
+                  ? `已排除测试/管理员 (${data?.excludedAdminCount ?? 0})`
+                  : "包含测试/管理员数据"}
               </span>
             </button>
 
