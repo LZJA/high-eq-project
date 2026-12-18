@@ -1,0 +1,30 @@
+high-eq-front/client/src/pages/AdminStatistics.tsx
+  s_e982a31016bb88::t_483dab2bf41535 401-402
+  s_e982a31016bb88::t_565e577dfb553d 10,75,159-193,196-199
+  s_e982a31016bb88::t_f84c13881760a9 200
+high-eq-backend/src/main/resources/application.yml
+  s_e982a31016bb88::t_7985abff06da5e 125-128
+high-eq-backend/src/main/java/com/highiq/controller/AdminCostSharingAnalyticsController.java
+  s_e982a31016bb88::t_9c6af2db597861 1-110
+high-eq-front/client/src/components/AdminCostSharingAnalytics.tsx
+  s_e982a31016bb88::t_c21b0148bcd2e8 1-772
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.40",
+  "base_commit_sha": "da16f4cfe5f14e7792fc6483a1d0b8c5da19e79d",
+  "prompts": {},
+  "sessions": {
+    "s_e982a31016bb88": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "9b9d0e12-4e96-4241-81e0-87773f23ce9e",
+        "model": "gemini-4-neon-high"
+      },
+      "human_author": "lizijian <lizijian@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,devops.console.sdtyun.com,sd"
+      }
+    }
+  }
+}
