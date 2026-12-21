@@ -33,6 +33,7 @@ import {
 import { AI_MODELS, type PersonProfile } from "@/types";
 import { useQuota } from "@/hooks/useQuota";
 import { useAuth } from "@/contexts/AuthContext";
+import { usePwaInstall } from "@/contexts/PwaInstallContext";
 import { assistantAPI, type Memory } from "@/lib/api";
 import {
   readLocal,
@@ -74,6 +75,7 @@ import {
   type SuggestionCardData,
 } from "@/components/ReplySuggestionCard";
 import {
+  BrandMark,
   IconCompose,
   IconProfileCard,
   IconScreenshot,
@@ -233,6 +235,7 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
   const uid = useAuth().user!.id;
   const { isLoading: isQuotaLoading } = useQuota();
   const { remainingQuota: hookRemainingQuota, isUnlimited, tier, refresh: refreshQuota } = useQuota();
+  const { showBanner: showPwaBanner, dismissBanner: dismissPwaBanner, triggerInstall: triggerPwaInstall } = usePwaInstall();
 
   // Sidebar & directory state
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
@@ -1513,6 +1516,36 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
 
         {/* Main Copilot Canvas */}
         <main className="min-w-0 flex-1 px-4 py-4 sm:px-6 lg:px-8 lg:py-6">
+          {/* Mobile PWA Add-to-Home-Screen Banner */}
+          {showPwaBanner && (
+            <div className="mb-3.5 flex items-center gap-2.5 rounded-2xl border border-primary/20 bg-card/95 px-3 py-2.5 shadow-xs lg:hidden">
+              <BrandMark className="size-8 shrink-0 rounded-lg shadow-xs" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[13px] font-semibold leading-tight text-foreground">
+                  添加到桌面，像 App 一样秒开
+                </p>
+                <p className="mt-0.5 truncate text-[12px] leading-tight text-muted-foreground">
+                  全屏无地址栏 · 自动同步最新版
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void triggerPwaInstall()}
+                className="inline-flex h-8 shrink-0 items-center justify-center rounded-full bg-primary px-3 text-[12px] font-medium text-primary-foreground shadow-xs transition-colors hover:bg-primary/90 active:scale-[0.98]"
+              >
+                立即添加
+              </button>
+              <button
+                type="button"
+                onClick={dismissPwaBanner}
+                aria-label="暂时关闭桌面添加提示"
+                className="-mr-1 inline-flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+              >
+                <X className="size-3.5" />
+              </button>
+            </div>
+          )}
+
           {/* Top Context Header Bar */}
           <div className="mb-4 flex items-center justify-between gap-2.5">
             <div className="flex min-w-0 flex-1 items-center gap-2.5">

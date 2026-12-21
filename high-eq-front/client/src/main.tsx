@@ -10,3 +10,9 @@ if (publicRoute && rootElement.hasChildNodes()) {
 } else {
   createRoot(rootElement).render(<App />);
 }
+
+if (typeof window !== "undefined" && "serviceWorker" in navigator && import.meta.env.PROD) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  });
+}

@@ -6,6 +6,8 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { QuotaProvider } from "./contexts/QuotaContext";
+import { PwaInstallProvider } from "./contexts/PwaInstallContext";
+import { PwaInstallDialog } from "./components/PwaInstallDialog";
 import { HelmetProvider } from "react-helmet-async";
 import Home from "./pages/Home";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -175,10 +177,13 @@ function App() {
         <AuthProvider>
           <QuotaProvider>
             <ThemeProvider switchable>
-              <TooltipProvider>
-                <Toaster />
-                <Router />
-              </TooltipProvider>
+              <PwaInstallProvider>
+                <TooltipProvider>
+                  <Toaster />
+                  <PwaInstallDialog />
+                  <Router />
+                </TooltipProvider>
+              </PwaInstallProvider>
             </ThemeProvider>
           </QuotaProvider>
         </AuthProvider>

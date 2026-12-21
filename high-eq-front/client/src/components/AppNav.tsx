@@ -1,8 +1,9 @@
 import { useTheme } from "@/contexts/ThemeContext";
 import { useAuth } from "@/contexts/AuthContext";
+import { usePwaInstall } from "@/contexts/PwaInstallContext";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
-import { ChevronDown, LogOut, ShieldCheck, Compass, Sun, Moon, Monitor, Clock } from "lucide-react";
+import { ChevronDown, LogOut, ShieldCheck, Compass, Sun, Moon, Monitor, Clock, Smartphone } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -81,13 +82,14 @@ const PRIMARY_NAV_ITEMS: PrimaryNavItem[] = [
 export function AppNav({ activePage }: AppNavProps) {
   const { user, logout } = useAuth();
   const { preference, theme, schedule, setPreference, setSchedule } = useTheme();
+  const { isStandalone, triggerInstall } = usePwaInstall();
   const formatHour = (h: number) => `${String(h).padStart(2, "0")}:00`;
   const isAdmin = user?.role?.toUpperCase() === "ADMIN";
   const initial = (user?.username || "U").slice(0, 1).toUpperCase();
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-border/90 bg-card/90 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-border/90 bg-card/90 backdrop-blur-md pt-[env(safe-area-inset-top)]">
         <div className="container mx-auto flex h-15 items-center justify-between gap-3">
           {/* 品牌标识 */}
           <Link
@@ -248,6 +250,20 @@ export function AppNav({ activePage }: AppNavProps) {
                   )}
                 </div>
                 <DropdownMenuSeparator />
+                {!isStandalone && (
+                  <DropdownMenuItem
+                    onClick={() => void triggerInstall()}
+                    className="rounded-lg flex items-center justify-between gap-2"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Smartphone className="size-4 text-primary" />
+                      <span>添加到桌面</span>
+                    </span>
+                    <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                      像 App
+                    </span>
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem asChild className="rounded-lg">
                   <Link href="/orders" className="flex items-center gap-2">
                     <IconMembership className="size-4 text-[#C4553A]" />
