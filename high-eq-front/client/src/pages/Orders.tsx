@@ -1,6 +1,7 @@
 import { useLocation } from "wouter";
 import { useEffect, useState } from "react";
 import { paymentAPI, redemptionAPI } from "@/lib/api";
+import { analytics } from "@/lib/analytics";
 import { useQuota } from "@/contexts/QuotaContext";
 import { PageShell } from "@/components/PageShell";
 import { QuotaIndicator } from "@/components/QuotaIndicator";
@@ -71,6 +72,11 @@ export default function Orders() {
   const [submitting, setSubmitting] = useState(false);
   const [paymentTier, setPaymentTier] = useState<"lite" | "pro" | null>(null);
   const { quota, refresh } = useQuota();
+
+  const handleOpenPayment = (targetTier: "lite" | "pro") => {
+    void analytics.trackUpgradeClick(targetTier);
+    setPaymentTier(targetTier);
+  };
 
   const loadOrders = () => {
     setIsLoadingOrders(true);
@@ -155,7 +161,7 @@ export default function Orders() {
               {quota?.tier !== "lite" && quota?.tier !== "pro" && (
                 <Button
                   variant="outline"
-                  onClick={() => setPaymentTier("lite")}
+                  onClick={() => handleOpenPayment("lite")}
                   className="rounded-xl border-border bg-card shadow-none hover:bg-secondary"
                 >
                   升级 Lite
@@ -163,7 +169,7 @@ export default function Orders() {
               )}
               {quota?.tier !== "pro" && (
                 <Button
-                  onClick={() => setPaymentTier("pro")}
+                  onClick={() => handleOpenPayment("pro")}
                   className="rounded-xl bg-primary text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/92"
                 >
                   <Crown className="mr-1.5 size-4" />
@@ -205,7 +211,7 @@ export default function Orders() {
                   <Button
                     size="sm"
                     variant={plan.emphasis ? "default" : "outline"}
-                    onClick={() => setPaymentTier(targetTier)}
+                    onClick={() => handleOpenPayment(targetTier)}
                     className={`mt-4 w-full rounded-lg ${
                       plan.emphasis
                         ? "bg-primary text-primary-foreground hover:bg-primary/92"

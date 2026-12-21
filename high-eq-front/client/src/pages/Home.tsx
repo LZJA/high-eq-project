@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import SEO from "@/components/SEO";
 import { ArrowRight, Check, ChevronRight, Copy } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { PRICING_PLANS } from "@/data/pricingPlans";
 import { analytics } from "@/lib/analytics";
@@ -216,13 +216,18 @@ export default function Home() {
   const [copiedHero, setCopiedHero] = useState(false);
   const [activePersonaIdx, setActivePersonaIdx] = useState(1);
   const [paymentTier, setPaymentTier] = useState<"lite" | "pro" | null>(null);
+  const trackedRecoveredRef = useRef(false);
   const { isAuthenticated } = useAuth();
 
   useEffect(() => {
     if (!isAuthenticated) return;
-    setPaymentTier(
-      (currentTier) => currentTier || getRecoverablePaymentTier(sessionStorage)
-    );
+    const recoveredTier = getRecoverablePaymentTier(sessionStorage);
+    if (!recoveredTier) return;
+    if (!trackedRecoveredRef.current) {
+      trackedRecoveredRef.current = true;
+      void analytics.trackUpgradeClick(recoveredTier);
+    }
+    setPaymentTier((currentTier) => currentTier || recoveredTier);
   }, [isAuthenticated]);
 
   const homeStructuredData = {
