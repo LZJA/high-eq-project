@@ -47,7 +47,7 @@ public class ReplyChatSessionService extends ServiceImpl<ReplyChatSessionMapper,
     private static final int WARN_TURN_COUNT = 85;
     private static final int MAX_CONTEXT_MESSAGES = 16;
     private static final int MAX_MESSAGE_LENGTH = 5000;
-    private static final int MAX_INTENT_LENGTH = 300;
+    private static final int MAX_INTENT_LENGTH = 600;
     private static final int MAX_TITLE_LENGTH = 80;
     private static final int MAX_SUMMARY_LENGTH = 1200;
 
@@ -357,7 +357,11 @@ public class ReplyChatSessionService extends ServiceImpl<ReplyChatSessionMapper,
             throw new RuntimeException("暂无可换一批的对话内容");
         }
 
-        String userIntent = request == null ? null : trimAndLimit(request.getUserIntent(), MAX_INTENT_LENGTH, "真实想法");
+        String requestedIntent = request == null ? null : trimAndLimit(request.getUserIntent(), MAX_INTENT_LENGTH, "补充想法");
+        String userIntent = requestedIntent != null ? requestedIntent : session.getLastIntent();
+        if (requestedIntent != null) {
+            session.setLastIntent(requestedIntent);
+        }
         String mode = normalizeMode(session.getMode());
         String draftReply = request == null ? null : trimAndLimit(request.getDraftReply(), MAX_MESSAGE_LENGTH, "待润色草稿");
         String requestedModel = request != null && request.getModelPreference() != null && !request.getModelPreference().isBlank()
@@ -367,8 +371,7 @@ public class ReplyChatSessionService extends ServiceImpl<ReplyChatSessionMapper,
             draftReply = trimToNull(session.getLastDraft()) != null ? session.getLastDraft() : draftReply;
             if (draftReply == null) throw new IllegalArgumentException("请重新输入原稿再润色");
         }
-        if (userIntent == null) userIntent = session.getLastIntent();
-        checkModelAndQuota(userId, requestedModel, "换一批");
+        checkModelAndQuota(userId, requestedModel, requestedIntent != null ? "补充重写" : "换一批");
 
         List<String> excludeContents = collectExcludedContents(sessionId, request == null ? null : request.getExcludeSuggestionIds());
         AiGenerationResult generationResult = generateStructuredForSession(

@@ -736,6 +736,15 @@ function checked<T>(response:{data:{code:number;message:string;data:T}}):T {
  return response.data.data
 }
 export const assistantAPI = {
+ transcribe:async (audio:File):Promise<string> => {
+   const formData = new FormData();
+   formData.append("audio", audio);
+   const data = checked<{ text: string }>(await apiClient.post("/copilot/transcribe", formData, {
+     headers: { "Content-Type": "multipart/form-data" },
+     timeout: 60000,
+   }));
+   return data.text;
+ },
  analyze:async (task:"memory"|"style"|"summary"|"risk"|"read"|"sample",text:string,model?:string,images?:string[]) =>
  checked<string>(await apiClient.post("/copilot/analyze",{task,text,model,images},{timeout:120000})),
  usage:async(page:number)=>checked<Usage[]>(await apiClient.get("/copilot/usage",{params:{page}})),

@@ -150,7 +150,7 @@ public class AiService {
         try {
             String prompt = "rewrite".equalsIgnoreCase(mode) && draftReply != null && !draftReply.isBlank()
                     ? buildContinueRewritePrompt(roleBackground, sessionSummary, recentMessages, opponentMessage,
-                    draftReply, rewriteGoals, talkTypeContext, excludeContents)
+                    draftReply, rewriteGoals, userIntent, talkTypeContext, excludeContents)
                     : buildContinueChatPrompt(roleBackground, initialChatContent, initialUserIntent,
                     sessionSummary, recentMessages, opponentMessage, userIntent, talkTypeContext, excludeContents);
             return callAndParseStructured(prompt, requestedModel, DEFAULT_REPLY_COUNT);
@@ -363,10 +363,13 @@ public class AiService {
 
     private String buildContinueRewritePrompt(String roleBackground, String sessionSummary, List<String> recentMessages,
                                               String opponentMessage, String draftReply, List<String> rewriteGoals,
-                                              String talkTypeContext, List<String> excludeContents) {
+                                              String userIntent, String talkTypeContext, List<String> excludeContents) {
         String goals = (rewriteGoals == null || rewriteGoals.isEmpty())
                 ? "保留原意，更自然得体有分寸"
                 : String.join("、", rewriteGoals);
+        String supplementSection = (userIntent != null && !userIntent.isBlank())
+                ? "# 用户补充想法与调整要求（务必重点满足）：" + userIntent.trim() + "\n"
+                : "";
         String talkTypeSection = (talkTypeContext != null && !talkTypeContext.isBlank())
                 ? "\n# 用户的表达偏好与已确认的关系信息（仅供参考，第一条给出最贴近意图的回复，勿泄露背景资料）\n" + talkTypeContext + "\n"
                 : "";
@@ -382,6 +385,7 @@ public class AiService {
                 "%s\n" +
                 "# 待润色草稿\n\"%s\"\n" +
                 "# 期望润色方向：%s\n" +
+                "%s" +
                 "# 避免重复：\n%s\n\n" +
                 "# 输出格式\n" +
                 "只输出一个 JSON 对象，不要输出 Markdown 或额外文字：\n" +
@@ -402,6 +406,7 @@ public class AiService {
                 talkTypeSection,
                 draftReply,
                 goals,
+                supplementSection,
                 formatExcludedContents(excludeContents)
         );
     }

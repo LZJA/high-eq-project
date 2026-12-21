@@ -443,6 +443,121 @@ export function getStyleTone(styleLabel?: string): StyleToneMeta {
   };
 }
 
+/** 温润双色语音麦克风图标（主色轮廓 + 柔光内填 + 暖珊瑚声波微光弧） */
+export function IconVoiceMic({ className = "size-5", ...props }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true" {...props}>
+      <rect
+        x="8.25"
+        y="3.5"
+        width="7.5"
+        height="11"
+        rx="3.75"
+        fill="currentColor"
+        fillOpacity="0.14"
+        stroke="currentColor"
+        strokeWidth="1.7"
+      />
+      <path
+        d="M10.5 7.5H13.5M10.5 10H12.6"
+        stroke="currentColor"
+        strokeWidth="1.35"
+        strokeLinecap="round"
+        strokeOpacity="0.65"
+      />
+      <path
+        d="M5.75 11.4C5.75 14.85 8.55 17.65 12 17.65C15.45 17.65 18.25 14.85 18.25 11.4"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+      />
+      <path
+        d="M12 17.65V20.5M9.2 20.5H14.8"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+      />
+      <path
+        d="M18.1 5.4C19.15 6.3 19.75 7.6 19.75 9"
+        stroke="#D96B4F"
+        strokeWidth="1.65"
+        strokeLinecap="round"
+      />
+      <circle cx="19.6" cy="4.2" r="1.1" fill="#D96B4F" />
+    </svg>
+  );
+}
+
+/** 录音中动态声波 SVG（4 柱错峰呼吸） */
+export function IconVoiceWave({ className = "size-4", ...props }: IconProps) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true" {...props}>
+      <rect
+        x="2.5"
+        y="7"
+        width="2.4"
+        height="6"
+        rx="1.2"
+        fill="currentColor"
+        className="animate-pulse"
+      />
+      <rect
+        x="6.7"
+        y="3.5"
+        width="2.4"
+        height="13"
+        rx="1.2"
+        fill="currentColor"
+        className="animate-pulse [animation-delay:140ms]"
+      />
+      <rect
+        x="10.9"
+        y="5.5"
+        width="2.4"
+        height="9"
+        rx="1.2"
+        fill="currentColor"
+        className="animate-pulse [animation-delay:280ms]"
+      />
+      <rect
+        x="15.1"
+        y="7.5"
+        width="2.4"
+        height="5"
+        rx="1.2"
+        fill="currentColor"
+        className="animate-pulse [animation-delay:420ms]"
+      />
+    </svg>
+  );
+}
+
+/** 补充想法与重写双色图标（对话气泡 + 暖珊瑚星芒笔触） */
+export function IconSupplement({ className = "size-5", ...props }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true" {...props}>
+      <path
+        d="M4.5 7.2C4.5 5.43 5.93 4 7.7 4H15.3C17.07 4 18.5 5.43 18.5 7.2V12.4C18.5 14.17 17.07 15.6 15.3 15.6H10.4L6.9 18.4C6.38 18.82 5.6 18.45 5.6 17.78V15.35C4.92 14.84 4.5 14.03 4.5 13.12V7.2Z"
+        fill="currentColor"
+        fillOpacity="0.1"
+        stroke="currentColor"
+        strokeWidth="1.65"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M8.5 8.8H14.5M8.5 11.8H12.2"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+      <path
+        d="M19.2 14.2L19.85 16.15L21.8 16.8L19.85 17.45L19.2 19.4L18.55 17.45L16.6 16.8L18.55 16.15L19.2 14.2Z"
+        fill="#D96B4F"
+      />
+    </svg>
+  );
+}
+
 /**
  * 为关系类型分配柔和头像色，用于人物档案名片
  */

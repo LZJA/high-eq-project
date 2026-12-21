@@ -2,9 +2,11 @@ package com.highiq.controller;
 
 import com.highiq.dto.ApiResponse;
 import com.highiq.service.CopilotTools;
+import com.highiq.service.QwenAsrService;
 import com.highiq.util.JwtUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import java.util.List;
 import java.util.Map;
 
@@ -13,8 +15,20 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class CopilotToolsController {
     private final CopilotTools tools;
+    private final QwenAsrService asrService;
     private final JwtUtil jwt;
     private String user(String auth) { return jwt.getUserIdFromToken(auth.replace("Bearer ", "")); }
+
+    @PostMapping("/transcribe")
+    public ApiResponse<Map<String, String>> transcribe(
+            @RequestHeader("Authorization") String auth,
+            @RequestParam("audio") MultipartFile audio
+    ) {
+        // 校验已登录用户，语音转文字免费不扣点数
+        user(auth);
+        String text = asrService.transcribe(audio);
+        return ApiResponse.success("识别成功", Map.of("text", text));
+    }
 
     @PostMapping("/analyze")
     public ApiResponse<?> analyze(@RequestHeader("Authorization") String auth, @RequestBody CopilotTools.Analysis input) {

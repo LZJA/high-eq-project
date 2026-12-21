@@ -77,9 +77,11 @@ import {
   IconCompose,
   IconProfileCard,
   IconScreenshot,
+  IconSupplement,
   IllustrationEmptyReplies,
   getRelationshipPalette,
 } from "@/components/icons/BrandIcons";
+import { VoiceInputButton } from "@/components/VoiceInputButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -113,6 +115,12 @@ const QUICK_INTENTS = [
 ];
 
 const REWRITE_GOALS = ["更温柔克制", "更有边界感", "更像微信口语", "精简字数", "更专业正式"];
+
+const QUICK_SUPPLEMENTS = [
+  "平时很熟，别太客气",
+  "顺便委婉拒绝一下",
+  "多带点关心和体谅",
+];
 
 const STARTER_SCENARIOS: Array<{
   title: string;
@@ -252,6 +260,7 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
   const [opponentMessage, setOpponentMessage] = useState("");
   const [userIntent, setUserIntent] = useState("");
   const [draftReply, setDraftReply] = useState("");
+  const [supplementInput, setSupplementInput] = useState("");
   const [rewriteGoals, setRewriteGoals] = useState<string[]>(["更温柔克制"]);
   const [rewriteContextOpen, setRewriteContextOpen] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
@@ -736,7 +745,7 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
     if (busy || !ready || isQuotaLoading || activeSession?.status === "completed") return;
     if (
       opponentMessage.length > 5000 ||
-      (mode === "rewrite" ? draftReply.length > 5000 : userIntent.length > 300)
+      (mode === "rewrite" ? draftReply.length > 5000 : userIntent.length > 600)
     ) {
       toast.error("消息和草稿最多 5000 字，真实想法最多 300 字");
       return;
@@ -875,33 +884,45 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
     }
   };
 
-  const handleRegenerate = async () => {
+  const handleRegenerate = async (supplementNote?: string) => {
     if (!activeSessionId || busy) return;
     if (!isUnlimited && hookRemainingQuota < selectedModelCost) {
-      toast.error("剩余点数不足，无法换一批");
+      toast.error(supplementNote ? "剩余点数不足，无法按补充重写" : "剩余点数不足，无法换一批");
       return;
     }
+
+    const trimmedSupplement = supplementNote?.trim() || "";
+    const mergedIntent = trimmedSupplement
+      ? (lastIntent
+          ? `${lastIntent}；额外补充要求：${trimmedSupplement}`
+          : trimmedSupplement
+        ).slice(0, 600)
+      : lastIntent || undefined;
 
     setIsRegenerating(true);
     try {
       const res = await replyChatAPI.regenerateSuggestions(activeSessionId, {
-        userIntent: lastIntent || undefined,
+        userIntent: mergedIntent,
         modelPreference,
         excludeSuggestionIds: suggestions.map((s) => s.id),
         mode: phase,
         draftReply: lastDraft || undefined,
-        rewriteGoals: mode === "rewrite" ? rewriteGoals : undefined,
+        rewriteGoals: phase === "rewrite" ? rewriteGoals : undefined,
         talkTypeContext: personalContext || undefined,
         roleBackground: effectiveRoleBackground,
       });
 
       if (res?.code !== 200) {
-        throw new Error(res?.message || "换一批失败");
+        throw new Error(res?.message || (trimmedSupplement ? "按补充重写失败" : "换一批失败"));
       }
 
       setBatches((prev) => [...prev.slice(0, batch), { suggestions, insight: latestInsight }]);
       setBatch(batch + 1);
       setCopied(null);
+      if (trimmedSupplement) {
+        setLastIntent(mergedIntent || "");
+        setSupplementInput("");
+      }
       if (res.data?.insight) {
         setLatestInsight(res.data.insight);
       }
@@ -915,7 +936,12 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
         })),
       );
       await refreshQuota();
-      toast.success("已为你换了一批新角度");
+      toast.success(trimmedSupplement ? "已按你的补充想法重新生成" : "已为你换了一批新角度");
+      if (trimmedSupplement) {
+        window.setTimeout(() => {
+          resultsSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 80);
+      }
     } catch (err: any) {
       toast.error(err?.response?.data?.message || err?.message || "换一批失败");
     } finally {
@@ -1775,19 +1801,29 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                               选填 · 不填也能直接生成
                             </span>
                           </div>
-                          <Input
-                            id="copilot-intent"
-                            value={userIntent}
-                            onChange={(e) => setUserIntent(e.target.value)}
-                            onKeyDown={(e) => {
-                              if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
-                                e.preventDefault();
-                                handleGenerate();
+                          <div className="flex items-center gap-1.5">
+                            <Input
+                              id="copilot-intent"
+                              value={userIntent}
+                              onChange={(e) => setUserIntent(e.target.value)}
+                              onKeyDown={(e) => {
+                                if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+                                  e.preventDefault();
+                                  handleGenerate();
+                                }
+                              }}
+                              placeholder="例如：想婉拒但不想尴尬 / 想安抚情绪…"
+                              className="h-9 flex-1 rounded-xl border-border bg-secondary/35 text-xs shadow-none focus-visible:bg-card"
+                            />
+                            <VoiceInputButton
+                              variant="icon"
+                              label="语音说想法"
+                              disabled={busy}
+                              onTranscript={(t) =>
+                                setUserIntent((prev) => (prev.trim() ? `${prev.trim()}，${t}` : t).slice(0, 600))
                               }
-                            }}
-                            placeholder="例如：想婉拒但不想尴尬 / 想安抚情绪…"
-                            className="h-9 rounded-xl border-border bg-secondary/35 text-xs shadow-none focus-visible:bg-card"
-                          />
+                            />
+                          </div>
                           <div className="flex flex-wrap gap-1.5">
                             {QUICK_INTENTS.map((intent) => (
                               <button
@@ -1843,20 +1879,32 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                             </button>
                           )}
                         </div>
-                        <Textarea
-                          id="copilot-draft-reply"
-                          value={draftReply}
-                          onChange={(e) => setDraftReply(e.target.value)}
-                          onKeyDown={(e) => {
-                            if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
-                              e.preventDefault();
-                              handleGenerate();
-                            }
-                          }}
-                          rows={4}
-                          placeholder="写下你本来想直接发出去的大白话，比如：这周太忙了我实在接不了，要不你找别人吧…"
-                          className="resize-none rounded-xl border-border bg-secondary/35 text-sm leading-relaxed shadow-none focus-visible:bg-card"
-                        />
+                        <div className="relative">
+                          <Textarea
+                            id="copilot-draft-reply"
+                            value={draftReply}
+                            onChange={(e) => setDraftReply(e.target.value)}
+                            onKeyDown={(e) => {
+                              if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+                                e.preventDefault();
+                                handleGenerate();
+                              }
+                            }}
+                            rows={4}
+                            placeholder="写下或语音说出你原本想发的大白话，比如：这周太忙了我实在接不了，要不你找别人吧…"
+                            className="resize-none rounded-xl border-border bg-secondary/35 pb-11 text-sm leading-relaxed shadow-none focus-visible:bg-card"
+                          />
+                          <div className="absolute right-2.5 bottom-2.5 flex items-center">
+                            <VoiceInputButton
+                              variant="icon"
+                              label="语音说草稿"
+                              disabled={busy}
+                              onTranscript={(t) =>
+                                setDraftReply((prev) => (prev.trim() ? `${prev.trim()} ${t}` : t))
+                              }
+                            />
+                          </div>
+                        </div>
                       </div>
 
                       <div className="space-y-2">
@@ -2196,7 +2244,7 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                             type="button"
                             variant="outline"
                             size="sm"
-                            onClick={handleRegenerate}
+                            onClick={() => handleRegenerate()}
                             disabled={busy}
                             className="h-8 gap-1.5 rounded-lg border-border bg-card text-xs font-medium shadow-none hover:bg-secondary"
                           >
@@ -2267,6 +2315,92 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                         />
                       )}
                     </ReplyDeck>
+
+                    {/* 觉得不太妥？补充经验/想法（支持语音输入）按意见重写 */}
+                    {activeSessionId &&
+                      activeSession?.status !== "completed" &&
+                      !suggestions.some((s) => s.isAdopted) && (
+                        <div className="rounded-2xl border border-[#DCE3FA] bg-gradient-to-b from-[#FAFBFD] to-card p-4 shadow-xs dark:border-primary/25 dark:from-primary/[0.07] dark:to-card">
+                          <div className="flex items-center gap-2.5">
+                            <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-[#EEF1FB] text-primary dark:bg-primary/15">
+                              <IconSupplement className="size-4.5" />
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <h3 className="text-[13px] font-semibold text-foreground">
+                                觉得回复不太妥？补充你的想法
+                              </h3>
+                              <p className="text-[11px] text-muted-foreground">
+                                可打字或语音口述，重写后保留上一批随时对比
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="mt-2.5 flex flex-wrap gap-1.5">
+                            {QUICK_SUPPLEMENTS.map((tip) => (
+                              <button
+                                key={tip}
+                                type="button"
+                                disabled={busy}
+                                onClick={() =>
+                                  setSupplementInput((prev) =>
+                                    prev.includes(tip)
+                                      ? prev
+                                      : (prev.trim() ? `${prev.trim()}，${tip}` : tip).slice(0, 400),
+                                  )
+                                }
+                                className="rounded-full border border-border/85 bg-card px-2.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:border-primary/35 hover:bg-[#EEF1FB]/60 hover:text-primary dark:hover:bg-primary/15"
+                              >
+                                + {tip}
+                              </button>
+                            ))}
+                          </div>
+
+                          <div className="mt-2.5 space-y-2.5">
+                            <Textarea
+                              rows={2}
+                              maxLength={400}
+                              value={supplementInput}
+                              onChange={(e) => setSupplementInput(e.target.value)}
+                              onKeyDown={(e) => {
+                                if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && supplementInput.trim()) {
+                                  e.preventDefault();
+                                  handleRegenerate(supplementInput);
+                                }
+                              }}
+                              placeholder="例如：太客气了，我们平时很熟，而且我想顺便提一句下周请他吃饭…"
+                              className="resize-none rounded-xl border-border bg-card text-sm leading-relaxed shadow-none focus-visible:ring-primary/30"
+                            />
+                            <div className="flex items-center justify-between gap-2">
+                              <VoiceInputButton
+                                variant="pill"
+                                label="语音补充"
+                                disabled={busy}
+                                onTranscript={(t) =>
+                                  setSupplementInput((prev) =>
+                                    (prev.trim() ? `${prev.trim()}，${t}` : t).slice(0, 400),
+                                  )
+                                }
+                              />
+                              <Button
+                                type="button"
+                                size="sm"
+                                disabled={busy || !supplementInput.trim()}
+                                onClick={() => handleRegenerate(supplementInput)}
+                                className="h-9 shrink-0 gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-medium text-primary-foreground shadow-xs hover:bg-primary/90"
+                              >
+                                <RefreshCw
+                                  className={`size-3.5 ${isRegenerating ? "animate-spin" : ""}`}
+                                />
+                                <span>
+                                  {isRegenerating
+                                    ? "正在重写…"
+                                    : `按补充重写 · ${isUnlimited ? "不限量" : selectedModelCost + " 点"}`}
+                                </span>
+                              </Button>
+                            </div>
+                          </div>
+                        </div>
+                      )}
                     <div ref={bottom} />
                     {showBottom && (
                       <button
