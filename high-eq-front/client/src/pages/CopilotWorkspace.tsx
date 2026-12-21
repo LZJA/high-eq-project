@@ -83,7 +83,11 @@ import {
   IllustrationEmptyReplies,
   getRelationshipPalette,
 } from "@/components/icons/BrandIcons";
-import { VoiceInputButton } from "@/components/VoiceInputButton";
+import {
+  VoiceInputButton,
+  VoiceTextareaShell,
+  appendVoiceText,
+} from "@/components/VoiceInputButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -1800,25 +1804,33 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                           </div>
                         </div>
 
-                        <Textarea
-                          id="copilot-opponent-msg"
-                          value={opponentMessage}
-                          onChange={(e) => setOpponentMessage(e.target.value)}
-                          onPaste={handlePasteImage}
-                          onKeyDown={(e) => {
-                            if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
-                              e.preventDefault();
-                              handleGenerate();
-                            }
-                          }}
-                          rows={4}
-                          placeholder={
-                            messages.length > 0
-                              ? "粘贴对方刚回的话（支持 Ctrl+V 粘贴聊天截图）…"
-                              : "粘贴对方发来的消息，或按 Ctrl+V 直接粘贴聊天截图…"
+                        <VoiceTextareaShell
+                          label="语音输入对方消息"
+                          disabled={busy}
+                          onTranscript={(t) =>
+                            setOpponentMessage((prev) => appendVoiceText(prev, t, 5000, "\n"))
                           }
-                          className="resize-none rounded-xl border-border bg-secondary/35 text-sm leading-relaxed shadow-none focus-visible:bg-card"
-                        />
+                        >
+                          <Textarea
+                            id="copilot-opponent-msg"
+                            value={opponentMessage}
+                            onChange={(e) => setOpponentMessage(e.target.value)}
+                            onPaste={handlePasteImage}
+                            onKeyDown={(e) => {
+                              if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+                                e.preventDefault();
+                                handleGenerate();
+                              }
+                            }}
+                            rows={4}
+                            placeholder={
+                              messages.length > 0
+                                ? "粘贴对方刚回的话，或点击右下角麦克风口述…"
+                                : "粘贴对方发来的消息、传截图，或点击右下角麦克风口述…"
+                            }
+                            className="resize-none rounded-xl border-border bg-secondary/35 pb-11 text-sm leading-relaxed shadow-none focus-visible:bg-card"
+                          />
+                        </VoiceTextareaShell>
                       </div>
                       {settingsToggle}
                       {extra && (
@@ -1992,13 +2004,23 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                               {opponentMessage.trim() ? "清除" : "收起"}
                             </button>
                           </div>
-                          <Input
-                            id="copilot-rewrite-context"
-                            value={opponentMessage}
-                            onChange={(e) => setOpponentMessage(e.target.value)}
-                            placeholder="补充对方原话，润色会更贴合语境…"
-                            className="h-9 rounded-xl border-border bg-secondary/35 text-xs shadow-none focus-visible:bg-card"
-                          />
+                          <div className="flex items-center gap-1.5">
+                            <Input
+                              id="copilot-rewrite-context"
+                              value={opponentMessage}
+                              onChange={(e) => setOpponentMessage(e.target.value)}
+                              placeholder="补充对方原话，润色会更贴合语境…"
+                              className="h-9 flex-1 rounded-xl border-border bg-secondary/35 text-xs shadow-none focus-visible:bg-card"
+                            />
+                            <VoiceInputButton
+                              variant="icon"
+                              label="语音输入对方原话"
+                              disabled={busy}
+                              onTranscript={(t) =>
+                                setOpponentMessage((prev) => appendVoiceText(prev, t, 5000))
+                              }
+                            />
+                          </div>
                         </div>
                       ) : (
                         <button
@@ -2389,31 +2411,32 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                           </div>
 
                           <div className="mt-2.5 space-y-2.5">
-                            <Textarea
-                              rows={2}
-                              maxLength={400}
-                              value={supplementInput}
-                              onChange={(e) => setSupplementInput(e.target.value)}
-                              onKeyDown={(e) => {
-                                if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && supplementInput.trim()) {
-                                  e.preventDefault();
-                                  handleRegenerate(supplementInput);
-                                }
-                              }}
-                              placeholder="例如：太客气了，我们平时很熟，而且我想顺便提一句下周请他吃饭…"
-                              className="resize-none rounded-xl border-border bg-card text-sm leading-relaxed shadow-none focus-visible:ring-primary/30"
-                            />
-                            <div className="flex items-center justify-between gap-2">
-                              <VoiceInputButton
-                                variant="pill"
-                                label="语音补充"
-                                disabled={busy}
-                                onTranscript={(t) =>
-                                  setSupplementInput((prev) =>
-                                    (prev.trim() ? `${prev.trim()}，${t}` : t).slice(0, 400),
-                                  )
-                                }
+                            <VoiceTextareaShell
+                              label="语音补充想法"
+                              disabled={busy}
+                              onTranscript={(t) =>
+                                setSupplementInput((prev) => appendVoiceText(prev, t, 400))
+                              }
+                            >
+                              <Textarea
+                                rows={3}
+                                maxLength={400}
+                                value={supplementInput}
+                                onChange={(e) => setSupplementInput(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && supplementInput.trim()) {
+                                    e.preventDefault();
+                                    handleRegenerate(supplementInput);
+                                  }
+                                }}
+                                placeholder="例如：太客气了，我们平时很熟，而且我想顺便提一句下周请他吃饭…"
+                                className="resize-none rounded-xl border-border bg-card pb-11 text-sm leading-relaxed shadow-none focus-visible:ring-primary/30"
                               />
+                            </VoiceTextareaShell>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[11px] text-muted-foreground">
+                                可打字或点输入框右下角麦克风口述
+                              </span>
                               <Button
                                 type="button"
                                 size="sm"
@@ -2506,12 +2529,18 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
               你可以先微调一两个字再确认；记入后下一轮对方回复时，AI 会结合你实际发出的这句话继续接力。
             </DialogDescription>
           </DialogHeader>
-          <Textarea
-            value={adoptDraft}
-            onChange={(e) => setAdoptDraft(e.target.value)}
-            rows={4}
-            className="rounded-xl border-border bg-secondary/35 text-sm leading-relaxed"
-          />
+          <VoiceTextareaShell
+            label="语音输入实际发出的回复"
+            disabled={isAdopting}
+            onTranscript={(t) => setAdoptDraft((prev) => appendVoiceText(prev, t))}
+          >
+            <Textarea
+              value={adoptDraft}
+              onChange={(e) => setAdoptDraft(e.target.value)}
+              rows={4}
+              className="rounded-xl border-border bg-secondary/35 pb-11 text-sm leading-relaxed"
+            />
+          </VoiceTextareaShell>
           <DialogFooter className="gap-2">
             <Button
               type="button"
@@ -2567,15 +2596,21 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                 我自己发的话
               </button>
             </div>
-            <Textarea
-              value={manualLogContent}
-              onChange={(e) => setManualLogContent(e.target.value)}
-              rows={4}
-              placeholder={
-                manualLogRole === "opponent" ? "输入对方发来的消息内容…" : "输入你实际发出去的消息内容…"
-              }
-              className="rounded-xl border-border bg-secondary/35 text-sm leading-relaxed"
-            />
+            <VoiceTextareaShell
+              label="语音补录对话内容"
+              disabled={isAppendingLog}
+              onTranscript={(t) => setManualLogContent((prev) => appendVoiceText(prev, t))}
+            >
+              <Textarea
+                value={manualLogContent}
+                onChange={(e) => setManualLogContent(e.target.value)}
+                rows={4}
+                placeholder={
+                  manualLogRole === "opponent" ? "输入对方发来的消息内容…" : "输入你实际发出去的消息内容…"
+                }
+                className="rounded-xl border-border bg-secondary/35 pb-11 text-sm leading-relaxed"
+              />
+            </VoiceTextareaShell>
           </div>
           <DialogFooter className="gap-2">
             <Button

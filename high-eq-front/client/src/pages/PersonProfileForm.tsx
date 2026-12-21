@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/select";
 import { ArrowLeft, Save } from "lucide-react";
 import { IconProfileCard } from "@/components/icons/BrandIcons";
+import { VoiceTextareaShell, appendVoiceText } from "@/components/VoiceInputButton";
 
 interface PersonProfileFormProps {
   profileId?: string;
@@ -233,14 +234,20 @@ export default function PersonProfileForm({ profileId }: PersonProfileFormProps)
 
           <div className="space-y-2">
             <Label htmlFor="personality">性格特点与沟通习惯</Label>
-            <Textarea
-              id="personality"
-              value={personality}
-              onChange={(e) => setPersonality(e.target.value)}
-              placeholder="比如：慢热、吃软不吃硬、说话直但不记仇、喜欢先说结论…"
-              rows={3}
-              className="resize-none rounded-xl border-input shadow-none"
-            />
+            <VoiceTextareaShell
+              label="语音输入性格特点"
+              disabled={isSaving}
+              onTranscript={(t) => setPersonality((prev) => appendVoiceText(prev, t))}
+            >
+              <Textarea
+                id="personality"
+                value={personality}
+                onChange={(e) => setPersonality(e.target.value)}
+                placeholder="比如：慢热、吃软不吃硬、说话直但不记仇、喜欢先说结论…"
+                rows={3}
+                className="resize-none rounded-xl border-input pb-11 shadow-none"
+              />
+            </VoiceTextareaShell>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -289,14 +296,20 @@ export default function PersonProfileForm({ profileId }: PersonProfileFormProps)
 
           <div className="space-y-2">
             <Label htmlFor="notes">补充备注</Label>
-            <Textarea
-              id="notes"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="平时忌讳的话题、最近正在忙的事等…"
-              rows={2}
-              className="resize-none rounded-xl border-input shadow-none"
-            />
+            <VoiceTextareaShell
+              label="语音输入补充备注"
+              disabled={isSaving}
+              onTranscript={(t) => setNotes((prev) => appendVoiceText(prev, t))}
+            >
+              <Textarea
+                id="notes"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="平时忌讳的话题、最近正在忙的事等…"
+                rows={3}
+                className="resize-none rounded-xl border-input pb-11 shadow-none"
+              />
+            </VoiceTextareaShell>
           </div>
 
           <div className="flex gap-2.5 pt-3">

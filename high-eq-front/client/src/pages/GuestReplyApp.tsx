@@ -7,6 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  VoiceInputButton,
+  VoiceTextareaShell,
+  appendVoiceText,
+} from "@/components/VoiceInputButton";
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -440,14 +445,20 @@ export default function GuestReplyApp() {
                     <label className="text-sm font-medium text-foreground">
                       对方说了什么 <span className="text-[#D96B4F]">*</span>
                     </label>
-                    <Textarea
-                      placeholder="粘贴对方发来的消息..."
-                      value={chatContent}
-                      onChange={(e) => setChatContent(e.target.value)}
-                      rows={4}
+                    <VoiceTextareaShell
+                      label="语音输入对方消息"
                       disabled={isGenerating}
-                      className="resize-none rounded-xl border-input bg-card px-3.5 py-3 text-sm leading-6 shadow-none focus-visible:border-primary focus-visible:ring-primary/15"
-                    />
+                      onTranscript={(t) => setChatContent((prev) => appendVoiceText(prev, t, 5000, "\n"))}
+                    >
+                      <Textarea
+                        placeholder="粘贴对方发来的消息，或点击右下角麦克风口述..."
+                        value={chatContent}
+                        onChange={(e) => setChatContent(e.target.value)}
+                        rows={4}
+                        disabled={isGenerating}
+                        className="resize-none rounded-xl border-input bg-card px-3.5 py-3 pb-11 text-sm leading-6 shadow-none focus-visible:border-primary focus-visible:ring-primary/15"
+                      />
+                    </VoiceTextareaShell>
                   </div>
 
                   <div className="space-y-2">
@@ -455,14 +466,20 @@ export default function GuestReplyApp() {
                       <label className="text-sm font-medium text-foreground">您的真实意图</label>
                       <span className="text-xs text-muted-foreground">选填 · 不填也能直接生成</span>
                     </div>
-                    <Textarea
-                      placeholder="描述你心里想达到的目的，比如：委婉拒绝、先安抚情绪..."
-                      value={userIntent}
-                      onChange={(e) => setUserIntent(e.target.value)}
-                      rows={2}
+                    <VoiceTextareaShell
+                      label="语音输入真实意图"
                       disabled={isGenerating}
-                      className="resize-none rounded-xl border-input bg-card px-3.5 py-2.5 text-sm shadow-none focus-visible:border-primary focus-visible:ring-primary/15"
-                    />
+                      onTranscript={(t) => setUserIntent((prev) => appendVoiceText(prev, t, 600))}
+                    >
+                      <Textarea
+                        placeholder="描述你心里想达到的目的，比如：委婉拒绝、先安抚情绪..."
+                        value={userIntent}
+                        onChange={(e) => setUserIntent(e.target.value)}
+                        rows={3}
+                        disabled={isGenerating}
+                        className="resize-none rounded-xl border-input bg-card px-3.5 py-2.5 pb-11 text-sm shadow-none focus-visible:border-primary focus-visible:ring-primary/15"
+                      />
+                    </VoiceTextareaShell>
                     <div className="flex flex-wrap gap-1.5 pt-0.5">
                       {QUICK_INTENTS.map((intent) => (
                         <button
@@ -484,14 +501,20 @@ export default function GuestReplyApp() {
                     <label className="text-sm font-medium text-foreground">
                       我原本想发的草稿 <span className="text-[#D96B4F]">*</span>
                     </label>
-                    <Textarea
-                      placeholder="写下你原本想直接发出去的大白话，帮你改得更体面、更有分寸…"
-                      value={draftReply}
-                      onChange={(e) => setDraftReply(e.target.value)}
-                      rows={4}
+                    <VoiceTextareaShell
+                      label="语音输入原始草稿"
                       disabled={isGenerating}
-                      className="resize-none rounded-xl border-input bg-card px-3.5 py-3 text-sm leading-6 shadow-none focus-visible:border-primary focus-visible:ring-primary/15"
-                    />
+                      onTranscript={(t) => setDraftReply((prev) => appendVoiceText(prev, t, 5000))}
+                    >
+                      <Textarea
+                        placeholder="写下或语音说出你原本想发出去的大白话，帮你改得更体面、更有分寸…"
+                        value={draftReply}
+                        onChange={(e) => setDraftReply(e.target.value)}
+                        rows={4}
+                        disabled={isGenerating}
+                        className="resize-none rounded-xl border-input bg-card px-3.5 py-3 pb-11 text-sm leading-6 shadow-none focus-visible:border-primary focus-visible:ring-primary/15"
+                      />
+                    </VoiceTextareaShell>
                   </div>
 
                   <div className="space-y-2">
@@ -499,13 +522,21 @@ export default function GuestReplyApp() {
                       <label className="text-sm font-medium text-foreground">对方刚才说了什么</label>
                       <span className="text-xs text-muted-foreground">选填</span>
                     </div>
-                    <Input
-                      placeholder="补充对方原话，润色更贴合语境…"
-                      value={chatContent}
-                      onChange={(e) => setChatContent(e.target.value)}
-                      disabled={isGenerating}
-                      className="h-9 rounded-xl border-input bg-card text-sm shadow-none"
-                    />
+                    <div className="flex items-center gap-1.5">
+                      <Input
+                        placeholder="补充对方原话，润色更贴合语境…"
+                        value={chatContent}
+                        onChange={(e) => setChatContent(e.target.value)}
+                        disabled={isGenerating}
+                        className="h-9 flex-1 rounded-xl border-input bg-card text-sm shadow-none"
+                      />
+                      <VoiceInputButton
+                        variant="icon"
+                        label="语音输入对方原话"
+                        disabled={isGenerating}
+                        onTranscript={(t) => setChatContent((prev) => appendVoiceText(prev, t, 5000))}
+                      />
+                    </div>
                   </div>
 
                   <div className="space-y-2">
@@ -649,13 +680,18 @@ export default function GuestReplyApp() {
           </DialogHeader>
           <div className="space-y-2">
             <label className="text-sm font-medium text-foreground">我实际发出的内容</label>
-            <Textarea
-              value={sentReplyDraft}
-              onChange={(event) => setSentReplyDraft(event.target.value)}
-              rows={5}
-              maxLength={500}
-              className="resize-none rounded-xl border-input"
-            />
+            <VoiceTextareaShell
+              label="语音输入实际发出的内容"
+              onTranscript={(t) => setSentReplyDraft((prev) => appendVoiceText(prev, t, 500))}
+            >
+              <Textarea
+                value={sentReplyDraft}
+                onChange={(event) => setSentReplyDraft(event.target.value)}
+                rows={5}
+                maxLength={500}
+                className="resize-none rounded-xl border-input pb-11"
+              />
+            </VoiceTextareaShell>
             <p className="text-right text-xs text-muted-foreground">{sentReplyDraft.length}/500</p>
           </div>
           <DialogFooter>

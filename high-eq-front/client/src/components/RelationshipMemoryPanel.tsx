@@ -26,6 +26,7 @@ import {
 import { useQuota } from "@/hooks/useQuota";
 import { Button } from "./ui/button";
 import { Textarea } from "./ui/textarea";
+import { VoiceTextareaShell, appendVoiceText } from "./VoiceInputButton";
 
 export const MEMORY_CATEGORIES: Array<{
   key: MemoryCategory;
@@ -459,14 +460,20 @@ export function MemoryPanel({
               );
             })}
           </div>
-          <Textarea
-            rows={2}
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            maxLength={500}
-            placeholder={getMemoryMeta(category).placeholder}
-            className="resize-none rounded-xl border-border bg-card text-sm leading-relaxed shadow-none"
-          />
+          <VoiceTextareaShell
+            label="语音记录关系记忆"
+            disabled={pending}
+            onTranscript={(t) => setDraft((prev) => appendVoiceText(prev, t, 500))}
+          >
+            <Textarea
+              rows={3}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              maxLength={500}
+              placeholder={getMemoryMeta(category).placeholder}
+              className="resize-none rounded-xl border-border bg-card pb-11 text-sm leading-relaxed shadow-none"
+            />
+          </VoiceTextareaShell>
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] tabular-nums text-muted-foreground">
               {draft.length} / 500
@@ -561,13 +568,19 @@ export function MemoryPanel({
                         </button>
                       ))}
                     </div>
-                    <Textarea
-                      rows={2}
-                      value={editDraft}
-                      maxLength={500}
-                      onChange={(e) => setEditDraft(e.target.value)}
-                      className="resize-none rounded-lg border-border bg-secondary/30 text-xs leading-relaxed shadow-none"
-                    />
+                    <VoiceTextareaShell
+                      label="语音编辑关系记忆"
+                      disabled={pending}
+                      onTranscript={(t) => setEditDraft((prev) => appendVoiceText(prev, t, 500))}
+                    >
+                      <Textarea
+                        rows={3}
+                        value={editDraft}
+                        maxLength={500}
+                        onChange={(e) => setEditDraft(e.target.value)}
+                        className="resize-none rounded-lg border-border bg-secondary/30 pb-11 text-xs leading-relaxed shadow-none"
+                      />
+                    </VoiceTextareaShell>
                     <div className="flex justify-end gap-1.5">
                       <Button
                         type="button"
@@ -849,13 +862,18 @@ export function MemoryCandidateBanner({
                   </button>
                 ))}
               </div>
-              <Textarea
-                rows={2}
-                value={content}
-                maxLength={500}
-                onChange={(e) => setContent(e.target.value)}
-                className="resize-none rounded-xl border-border bg-card text-xs leading-relaxed shadow-none"
-              />
+              <VoiceTextareaShell
+                label="语音修改记忆内容"
+                onTranscript={(t) => setContent((prev) => appendVoiceText(prev, t, 500))}
+              >
+                <Textarea
+                  rows={3}
+                  value={content}
+                  maxLength={500}
+                  onChange={(e) => setContent(e.target.value)}
+                  className="resize-none rounded-xl border-border bg-card pb-11 text-xs leading-relaxed shadow-none"
+                />
+              </VoiceTextareaShell>
             </div>
           ) : (
             <p className="mt-1.5 text-[13px] leading-relaxed text-foreground/90">{content}</p>

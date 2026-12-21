@@ -29,6 +29,7 @@ import { Button } from "./ui/button";
 import { Textarea } from "./ui/textarea";
 import { Input } from "./ui/input";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "./ui/dialog";
+import { VoiceTextareaShell, appendVoiceText } from "./VoiceInputButton";
 
 const QUICK_AVOID_WORDS = ["亲亲", "收到哈", "好的呢", "宝子", "哈哈"];
 
@@ -492,15 +493,23 @@ export function AssistantTools({
                       {(style["表达习惯"] || "").length} / 500
                     </span>
                   </div>
-                  <Textarea
-                    id="style-habits"
-                    rows={3}
-                    placeholder="例如：习惯直入主题、少用感叹号、回复结尾喜欢留余地…"
-                    value={style["表达习惯"] || ""}
-                    maxLength={500}
-                    onChange={(e) => change("表达习惯", e.target.value)}
-                    className="resize-none rounded-xl border-border bg-secondary/35 text-sm leading-relaxed shadow-none focus-visible:bg-card"
-                  />
+                  <VoiceTextareaShell
+                    label="语音输入表达习惯"
+                    disabled={busy}
+                    onTranscript={(t) =>
+                      change("表达习惯", appendVoiceText(style["表达习惯"] || "", t, 500))
+                    }
+                  >
+                    <Textarea
+                      id="style-habits"
+                      rows={3}
+                      placeholder="例如：习惯直入主题、少用感叹号、回复结尾喜欢留余地…"
+                      value={style["表达习惯"] || ""}
+                      maxLength={500}
+                      onChange={(e) => change("表达习惯", e.target.value)}
+                      className="resize-none rounded-xl border-border bg-secondary/35 pb-11 text-sm leading-relaxed shadow-none focus-visible:bg-card"
+                    />
+                  </VoiceTextareaShell>
 
                   {/* 可折叠 AI 提炼卡片 */}
                   <div className="overflow-hidden rounded-xl border border-primary/20 bg-primary/[0.035]">
@@ -526,14 +535,22 @@ export function AssistantTools({
 
                     {extractOpen && (
                       <div className="space-y-2.5 border-t border-primary/15 px-3 pt-2.5 pb-3">
-                        <Textarea
-                          rows={3}
-                          placeholder="粘贴 2～5 句你平时发给别人的真实消息…"
-                          maxLength={2000}
-                          value={samples}
-                          onChange={(e) => setSamples(e.target.value)}
-                          className="resize-none rounded-xl border-border bg-card text-sm leading-relaxed shadow-none"
-                        />
+                        <VoiceTextareaShell
+                          label="语音输入聊天样例"
+                          disabled={busy}
+                          onTranscript={(t) =>
+                            setSamples((prev) => appendVoiceText(prev, t, 2000, "\n"))
+                          }
+                        >
+                          <Textarea
+                            rows={3}
+                            placeholder="粘贴 2～5 句你平时发给别人的真实消息…"
+                            maxLength={2000}
+                            value={samples}
+                            onChange={(e) => setSamples(e.target.value)}
+                            className="resize-none rounded-xl border-border bg-card pb-11 text-sm leading-relaxed shadow-none"
+                          />
+                        </VoiceTextareaShell>
                         <div className="flex items-center justify-between gap-2">
                           <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
                             <ShieldCheck className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
@@ -595,18 +612,27 @@ export function AssistantTools({
                   >
                     准备发出的话
                   </label>
-                  <Textarea
-                    id="risk-check-input"
-                    rows={4}
-                    maxLength={4500}
-                    placeholder="粘贴你准备发出去的话…"
-                    value={text}
-                    onChange={(e) => {
-                      setText(e.target.value);
+                  <VoiceTextareaShell
+                    label="语音输入准备发出的话"
+                    disabled={busy}
+                    onTranscript={(t) => {
+                      setText((prev) => appendVoiceText(prev, t, 4500));
                       setReport("");
                     }}
-                    className="resize-none rounded-xl border-border bg-secondary/35 text-sm leading-relaxed shadow-none focus-visible:bg-card"
-                  />
+                  >
+                    <Textarea
+                      id="risk-check-input"
+                      rows={4}
+                      maxLength={4500}
+                      placeholder="粘贴或语音说出你准备发出去的话…"
+                      value={text}
+                      onChange={(e) => {
+                        setText(e.target.value);
+                        setReport("");
+                      }}
+                      className="resize-none rounded-xl border-border bg-secondary/35 pb-11 text-sm leading-relaxed shadow-none focus-visible:bg-card"
+                    />
+                  </VoiceTextareaShell>
                 </div>
 
                 <div className="space-y-1.5">

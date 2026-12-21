@@ -1,8 +1,19 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Loader2, X, Check } from "lucide-react";
 import { assistantAPI } from "@/lib/api";
 import { IconVoiceMic, IconVoiceWave } from "@/components/icons/BrandIcons";
+
+export function appendVoiceText(
+  prev: string,
+  spoken: string,
+  maxLength?: number,
+  separator = "，",
+) {
+  const trimmedPrev = prev.trim();
+  const next = trimmedPrev ? `${trimmedPrev}${separator}${spoken}` : spoken;
+  return typeof maxLength === "number" ? next.slice(0, maxLength) : next;
+}
 
 const MAX_RECORD_SECONDS = 55;
 const MIN_RECORD_MS = 600;
@@ -147,6 +158,17 @@ export function VoiceInputButton({
 
   const startRecording = async () => {
     if (disabled || status !== "idle") return;
+    if (!localStorage.getItem("access_token")) {
+      toast.info("登录后即可使用语音转文字输入", {
+        action: {
+          label: "去登录",
+          onClick: () => {
+            window.location.href = "/login";
+          },
+        },
+      });
+      return;
+    }
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       toast.error("当前浏览器暂不支持麦克风录音，可使用系统键盘语音输入");
       return;
@@ -306,5 +328,36 @@ export function VoiceInputButton({
       <IconVoiceMic className="size-4 shrink-0 transition-transform group-hover:scale-105" />
       <span>{label}</span>
     </button>
+  );
+}
+
+interface VoiceTextareaShellProps {
+  children: ReactNode;
+  onTranscript: (text: string) => void;
+  disabled?: boolean;
+  label?: string;
+  className?: string;
+}
+
+/** 统一包裹多行输入框，在右下角固定挂载精致语音输入按钮 */
+export function VoiceTextareaShell({
+  children,
+  onTranscript,
+  disabled = false,
+  label = "语音输入",
+  className = "",
+}: VoiceTextareaShellProps) {
+  return (
+    <div className={`relative ${className}`}>
+      {children}
+      <div className="absolute right-2.5 bottom-2.5 z-10 flex items-center">
+        <VoiceInputButton
+          variant="icon"
+          label={label}
+          disabled={disabled}
+          onTranscript={onTranscript}
+        />
+      </div>
+    </div>
   );
 }

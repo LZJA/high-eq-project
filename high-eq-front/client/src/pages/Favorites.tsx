@@ -7,6 +7,7 @@ import { saveHomeReplyDraft } from "@/lib/homeDraft";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { VoiceTextareaShell, appendVoiceText } from "@/components/VoiceInputButton";
 import {
   Dialog,
   DialogContent,
@@ -858,13 +859,18 @@ export default function Favorites() {
             />
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-foreground">话术内容</label>
-              <Textarea
-                value={phraseContent}
-                onChange={(e) => setPhraseContent(e.target.value)}
-                rows={4}
-                placeholder="输入你想收藏的高情商回复内容…"
-                className="rounded-xl border-border bg-secondary/35 text-sm leading-relaxed"
-              />
+              <VoiceTextareaShell
+                label="语音输入话术内容"
+                onTranscript={(t) => setPhraseContent((prev) => appendVoiceText(prev, t))}
+              >
+                <Textarea
+                  value={phraseContent}
+                  onChange={(e) => setPhraseContent(e.target.value)}
+                  rows={4}
+                  placeholder="输入你想收藏的高情商回复内容…"
+                  className="rounded-xl border-border bg-secondary/35 pb-11 text-sm leading-relaxed"
+                />
+              </VoiceTextareaShell>
             </div>
 
             <div className="space-y-1.5">

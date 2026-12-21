@@ -19,6 +19,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
+import { VoiceTextareaShell, appendVoiceText } from "@/components/VoiceInputButton";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "sonner";
 import { ArrowLeft, LogIn, Zap } from "lucide-react";
@@ -306,15 +307,21 @@ export default function GuestReplyChatSession({ sessionId }: GuestReplyChatSessi
                     {opponentMessage.length}/500
                   </span>
                 </div>
-                <Textarea
-                  value={opponentMessage}
-                  onChange={(event) => setOpponentMessage(event.target.value)}
-                  placeholder="粘贴对方刚说的话，或总结最近几轮对方大概表达了什么…"
-                  rows={3}
-                  maxLength={500}
+                <VoiceTextareaShell
+                  label="语音输入对方消息"
                   disabled={isGenerating || isSessionEnded}
-                  className="resize-none rounded-xl border-input"
-                />
+                  onTranscript={(t) => setOpponentMessage((prev) => appendVoiceText(prev, t, 500))}
+                >
+                  <Textarea
+                    value={opponentMessage}
+                    onChange={(event) => setOpponentMessage(event.target.value)}
+                    placeholder="粘贴对方刚说的话，或点击右下角麦克风口述…"
+                    rows={3}
+                    maxLength={500}
+                    disabled={isGenerating || isSessionEnded}
+                    className="resize-none rounded-xl border-input pb-11"
+                  />
+                </VoiceTextareaShell>
               </div>
 
               <div className="space-y-1.5">
@@ -324,15 +331,21 @@ export default function GuestReplyChatSession({ sessionId }: GuestReplyChatSessi
                   </label>
                   <span className="text-[11px] text-muted-foreground">{userIntent.length}/300</span>
                 </div>
-                <Textarea
-                  value={userIntent}
-                  onChange={(event) => setUserIntent(event.target.value)}
-                  placeholder="比如：我想关心，但别显得太黏…"
-                  rows={2}
-                  maxLength={300}
+                <VoiceTextareaShell
+                  label="语音输入真实想法"
                   disabled={isGenerating || isSessionEnded}
-                  className="resize-none rounded-xl border-input"
-                />
+                  onTranscript={(t) => setUserIntent((prev) => appendVoiceText(prev, t, 300))}
+                >
+                  <Textarea
+                    value={userIntent}
+                    onChange={(event) => setUserIntent(event.target.value)}
+                    placeholder="比如：我想关心，但别显得太黏…"
+                    rows={3}
+                    maxLength={300}
+                    disabled={isGenerating || isSessionEnded}
+                    className="resize-none rounded-xl border-input pb-11"
+                  />
+                </VoiceTextareaShell>
               </div>
 
               <Button
@@ -400,14 +413,20 @@ export default function GuestReplyChatSession({ sessionId }: GuestReplyChatSessi
               如果你复制后自己改过，这里按最终发给对方的版本记录，下一轮理解会更准。
             </DialogDescription>
           </DialogHeader>
-          <Textarea
-            value={finalContent}
-            onChange={(event) => setFinalContent(event.target.value)}
-            rows={5}
-            maxLength={500}
+          <VoiceTextareaShell
+            label="语音输入实际发出的内容"
             disabled={isAdopting}
-            className="resize-none rounded-xl border-input"
-          />
+            onTranscript={(t) => setFinalContent((prev) => appendVoiceText(prev, t, 500))}
+          >
+            <Textarea
+              value={finalContent}
+              onChange={(event) => setFinalContent(event.target.value)}
+              rows={5}
+              maxLength={500}
+              disabled={isAdopting}
+              className="resize-none rounded-xl border-input pb-11"
+            />
+          </VoiceTextareaShell>
           <p className="text-right text-xs text-muted-foreground">
             {finalContent.length}/500
           </p>

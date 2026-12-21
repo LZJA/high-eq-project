@@ -25,6 +25,7 @@ import {
   DialogDescription,
 } from "./ui/dialog";
 import { Textarea } from "./ui/textarea";
+import { VoiceTextareaShell, appendVoiceText } from "./VoiceInputButton";
 
 type Rect = [number, number, number, number];
 type Shot = { src: string; masks: Rect[] };
@@ -221,12 +222,19 @@ export function ScreenReaderDialog({
         {/* 中间内容区：可独立滚动，保证底部主按钮始终固定可见 */}
         {isReview ? (
           <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-4 py-4 sm:px-5">
-            <Textarea
-              className="min-h-[240px] flex-1 resize-none rounded-xl border-border bg-secondary/35 text-sm leading-relaxed shadow-none focus-visible:bg-card"
-              value={result}
-              onChange={(e) => setResult(e.target.value)}
-              placeholder="识别出的聊天记录将显示在这里…"
-            />
+            <VoiceTextareaShell
+              className="flex flex-1 flex-col"
+              label="语音补充识别内容"
+              disabled={!!busy}
+              onTranscript={(t) => setResult((prev) => appendVoiceText(prev ?? "", t, 5000, "\n"))}
+            >
+              <Textarea
+                className="min-h-[240px] flex-1 resize-none rounded-xl border-border bg-secondary/35 pb-11 text-sm leading-relaxed shadow-none focus-visible:bg-card"
+                value={result}
+                onChange={(e) => setResult(e.target.value)}
+                placeholder="识别出的聊天记录将显示在这里…"
+              />
+            </VoiceTextareaShell>
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span>填入后生成回复按所选模型另计点数</span>
               <span
