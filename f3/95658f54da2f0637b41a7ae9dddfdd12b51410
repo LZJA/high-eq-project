@@ -1,0 +1,41 @@
+high-eq-front/client/src/pages/Favorites.tsx
+  s_fc0d66b49475b0::t_c667fcbd9b791b 10,862-873
+high-eq-front/client/src/components/VoiceInputButton.tsx
+  s_fc0d66b49475b0::t_4433ac8c87f6cd 1,7-17,161-171,333-361,363
+  s_fc0d66b49475b0::t_f8920e8ae6486e 362
+high-eq-front/client/src/components/ScreenReaderDialog.tsx
+  s_fc0d66b49475b0::t_2f3f8a7ed6f8b2 28,225-228,230-237
+  s_fc0d66b49475b0::t_c2c9a5f280abee 229
+high-eq-front/client/src/components/AssistantTools.tsx
+  s_fc0d66b49475b0::t_c5fceb2efa9838 32,496-512,538-553,615-619,622-635
+high-eq-front/client/src/pages/PersonProfileForm.tsx
+  s_fc0d66b49475b0::t_ca78ddcbdaeb5b 21,237-250,299-312
+high-eq-front/client/src/pages/CopilotWorkspace.tsx
+  s_fc0d66b49475b0::t_db3ba685b4149c 86-90,1807-1811,1813-1833,2007-2023,2414-2433,2435-2439,2532-2543,2599-2613
+high-eq-front/client/src/components/RelationshipMemoryPanel.tsx
+  s_fc0d66b49475b0::t_5604fa4dda579a 29,463-476,571-583,865-876
+high-eq-front/client/src/pages/GuestReplyApp.tsx
+  s_fc0d66b49475b0::t_ce4853d4d30f1e 10-13,448-449,451-461,469-470,472-482,504-505,507-517,525-539,683-694
+  s_fc0d66b49475b0::t_4dffab83a704d6 9
+high-eq-front/client/src/pages/GuestReplyChatSession.tsx
+  s_fc0d66b49475b0::t_6b43be0d54a4bd 22,310-311,313-324,334-335,337-348,416-417,419-429
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.40",
+  "base_commit_sha": "f395658f54da2f0637b41a7ae9dddfdd12b51410",
+  "prompts": {},
+  "sessions": {
+    "s_fc0d66b49475b0": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "7dafa47d-2019-40ea-85d5-0a4b4bf18604",
+        "model": "gemini-4-neon-high"
+      },
+      "human_author": "lizijian <lizijian@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,devops.console.sdtyun.com,sd"
+      }
+    }
+  }
+}
