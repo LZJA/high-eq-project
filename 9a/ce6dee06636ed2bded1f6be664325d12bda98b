@@ -1,0 +1,42 @@
+high-eq-front/client/src/pages/CopilotWorkspace.tsx
+  s_fc0d66b49475b0::t_7de6432f0dc7d2 36,78,238,1519-1548
+deployment/nginx-front.conf
+  s_fc0d66b49475b0::t_21863f8d431222 85,93-106
+  s_fc0d66b49475b0::t_3d97adebc10561 107
+high-eq-front/client/public/sw.js
+  s_fc0d66b49475b0::t_e995c396f90cd8 1-56
+high-eq-front/client/src/contexts/PwaInstallContext.tsx
+  s_fc0d66b49475b0::t_3d10e9b4bf481f 1-162
+high-eq-front/client/src/components/PwaInstallDialog.tsx
+  s_fc0d66b49475b0::t_f1f34f6b2e94ef 1-46,48-202
+  s_fc0d66b49475b0::t_6dcfc231d12f38 47
+high-eq-front/client/public/manifest.webmanifest
+  s_fc0d66b49475b0::t_65eedb9c4c18c8 1-53
+high-eq-front/client/index.html
+  s_fc0d66b49475b0::t_992d78335be684 9-15
+high-eq-front/client/src/App.tsx
+  s_fc0d66b49475b0::t_29d5bfc55ac99a 9-10,180-186
+high-eq-front/client/src/main.tsx
+  s_fc0d66b49475b0::t_9b14d4a52ba131 13-18
+high-eq-front/client/src/components/AppNav.tsx
+  s_fc0d66b49475b0::t_375b85511e3469 3,6,85,92,253-266
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.40",
+  "base_commit_sha": "9ace6dee06636ed2bded1f6be664325d12bda98b",
+  "prompts": {},
+  "sessions": {
+    "s_fc0d66b49475b0": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "7dafa47d-2019-40ea-85d5-0a4b4bf18604",
+        "model": "gemini-4-neon-high"
+      },
+      "human_author": "lizijian <lizijian@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,devops.console.sdtyun.com,sd"
+      }
+    }
+  }
+}
