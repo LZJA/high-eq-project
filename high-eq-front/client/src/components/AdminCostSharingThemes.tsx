@@ -22,6 +22,7 @@ import {
   RefreshCw,
   Search,
   ShieldAlert,
+  Smartphone,
   Sparkles,
   Ticket,
   Trash2,
@@ -33,6 +34,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { ThemePhonePreview } from "@/components/ThemePhonePreview";
 
 interface ThemeCategory {
   key: string;
@@ -495,6 +497,8 @@ export function AdminCostSharingThemes() {
   const [jsonSlugHelper, setJsonSlugHelper] = useState("");
   const [savingJsonPack, setSavingJsonPack] = useState(false);
   const [showSizeGuide, setShowSizeGuide] = useState(true);
+  const [jsonPreviewTab, setJsonPreviewTab] = useState<"phone" | "images">("phone");
+  const [previewPack, setPreviewPack] = useState<ThemePack | null>(null);
   const [imageProbeMap, setImageProbeMap] = useState<
     Record<string, { status: "ok" | "error"; w?: number; h?: number }>
   >({});
@@ -1115,6 +1119,7 @@ export function AdminCostSharingThemes() {
     setImageProbeMap({});
     // 移动端默认收起尺寸规范表，优先展示导入与编辑区；桌面端默认展开
     setShowSizeGuide(typeof window !== "undefined" ? window.innerWidth >= 768 : false);
+    setJsonPreviewTab("phone");
     setJsonModalOpen(true);
   };
 
@@ -1125,6 +1130,7 @@ export function AdminCostSharingThemes() {
     setJsonDraft(JSON.stringify(editable, null, 2));
     setImageProbeMap({});
     setShowSizeGuide(false);
+    setJsonPreviewTab("phone");
     setJsonModalOpen(true);
   };
 
@@ -1950,6 +1956,17 @@ export function AdminCostSharingThemes() {
                       size="icon"
                       variant="ghost"
                       disabled={busy}
+                      onClick={() => setPreviewPack(pack)}
+                      className="size-7 text-muted-foreground hover:text-primary"
+                      title="模拟手机首页预览该主题效果"
+                    >
+                      <Eye className="size-3.5" />
+                    </Button>
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      disabled={busy}
                       onClick={() => handleOpenEditJsonModal(pack)}
                       className="size-7 text-muted-foreground hover:text-primary"
                       title="编辑主题 JSON（也可改 key/slug 复制为新主题）"
@@ -2223,90 +2240,130 @@ export function AdminCostSharingThemes() {
                   />
                 </div>
 
-                {/* 右侧实时图片预检 */}
+                {/* 右侧实时预览：默认手机端首页装扮实景，可一键切换至素材尺寸预检 */}
                 <div className="flex flex-col lg:col-span-5">
-                  <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1 text-xs">
-                    <span className="font-semibold text-foreground">
-                      实时图片与像素尺寸预检（{parsedJsonState.images.length} 张）
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="inline-flex rounded-lg border border-border bg-secondary/40 p-0.5">
+                      <button
+                        type="button"
+                        onClick={() => setJsonPreviewTab("phone")}
+                        className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                          jsonPreviewTab === "phone"
+                            ? "bg-background text-foreground shadow-xs"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        <Smartphone className="size-3.5 text-primary" />
+                        手机首页预览
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setJsonPreviewTab("images")}
+                        className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                          jsonPreviewTab === "images"
+                            ? "bg-background text-foreground shadow-xs"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        <ImageIcon className="size-3.5" />
+                        素材尺寸 ({parsedJsonState.images.length})
+                      </button>
+                    </div>
+                    <span className="text-[11px] text-muted-foreground">
+                      {jsonPreviewTab === "phone" ? "实时同步 JSON 效果" : "自动检测 404 与宽高比"}
                     </span>
-                    <span className="text-[11px] text-muted-foreground">自动检测 404 与宽高比</span>
                   </div>
-                  <div className="space-y-2 rounded-xl border border-border bg-secondary/20 p-2.5 lg:max-h-[420px] lg:flex-1 lg:overflow-y-auto">
-                    {!parsedJsonState.images.length ? (
-                      <div className="py-10 text-center text-xs text-muted-foreground">
-                        解析 JSON 后会在此自动加载每张 OSS 图片并回显实际像素尺寸
-                      </div>
-                    ) : (
-                      parsedJsonState.images.map((img) => {
-                        const probe = imageProbeMap[img.url];
-                        const actualRatio = probe?.w && probe?.h ? probe.w / probe.h : null;
-                        const ratioDiff =
-                          actualRatio && img.targetRatio
-                            ? Math.abs(actualRatio - img.targetRatio) / img.targetRatio
-                            : 0;
-                        const ratioWarn = probe?.status === "ok" && ratioDiff > 0.35;
-                        return (
-                          <div
-                            key={`${img.label}|${img.url}`}
-                            className="flex items-center gap-2.5 rounded-lg border border-border bg-background p-2"
-                          >
-                            <div className="relative size-14 shrink-0 overflow-hidden rounded-md border border-border/60 bg-secondary">
-                              <img
-                                src={img.url}
-                                alt={img.label}
-                                className="h-full w-full object-contain"
-                                onLoad={(e) => {
-                                  const w = e.currentTarget.naturalWidth;
-                                  const h = e.currentTarget.naturalHeight;
-                                  setImageProbeMap((prev) =>
-                                    prev[img.url]?.status === "ok" &&
-                                    prev[img.url]?.w === w &&
-                                    prev[img.url]?.h === h
-                                      ? prev
-                                      : { ...prev, [img.url]: { status: "ok", w, h } }
-                                  );
-                                }}
-                                onError={() => {
-                                  setImageProbeMap((prev) =>
-                                    prev[img.url]?.status === "error"
-                                      ? prev
-                                      : { ...prev, [img.url]: { status: "error" } }
-                                  );
-                                }}
-                              />
-                            </div>
-                            <div className="min-w-0 flex-1 space-y-0.5">
-                              <p className="truncate text-xs font-semibold text-foreground">{img.label}</p>
-                              <p className="truncate font-mono text-[10px] text-muted-foreground" title={img.url}>
-                                {img.url.replace(`${OSS_THEME_BASE}/`, "")}
-                              </p>
-                              <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
-                                <span className="rounded bg-secondary px-1.5 py-0.5 text-muted-foreground">
-                                  推荐 {img.recommendedSize}
-                                </span>
-                                {probe?.status === "ok" && (
-                                  <span
-                                    className={`rounded px-1.5 py-0.5 font-mono font-semibold ${
-                                      ratioWarn
-                                        ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
-                                        : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                                    }`}
-                                  >
-                                    实测 {probe.w}×{probe.h} {ratioWarn ? "· 比例偏离" : "✓"}
+
+                  {jsonPreviewTab === "phone" ? (
+                    <div className="flex flex-1 items-center justify-center rounded-xl border border-border bg-secondary/20 p-3">
+                      <ThemePhonePreview
+                        theme={parsedJsonState.ok ? parsedJsonState.data : null}
+                        categoryLabel={
+                          catalog?.categories?.find(
+                            (c) => c.key === parsedJsonState.data?.categoryKey
+                          )?.label
+                        }
+                        scrollHeight={360}
+                      />
+                    </div>
+                  ) : (
+                    <div className="space-y-2 rounded-xl border border-border bg-secondary/20 p-2.5 lg:max-h-[460px] lg:flex-1 lg:overflow-y-auto">
+                      {!parsedJsonState.images.length ? (
+                        <div className="py-10 text-center text-xs text-muted-foreground">
+                          解析 JSON 后会在此自动加载每张 OSS 图片并回显实际像素尺寸
+                        </div>
+                      ) : (
+                        parsedJsonState.images.map((img) => {
+                          const probe = imageProbeMap[img.url];
+                          const actualRatio = probe?.w && probe?.h ? probe.w / probe.h : null;
+                          const ratioDiff =
+                            actualRatio && img.targetRatio
+                              ? Math.abs(actualRatio - img.targetRatio) / img.targetRatio
+                              : 0;
+                          const ratioWarn = probe?.status === "ok" && ratioDiff > 0.35;
+                          return (
+                            <div
+                              key={`${img.label}|${img.url}`}
+                              className="flex items-center gap-2.5 rounded-lg border border-border bg-background p-2"
+                            >
+                              <div className="relative size-14 shrink-0 overflow-hidden rounded-md border border-border/60 bg-secondary">
+                                <img
+                                  src={img.url}
+                                  alt={img.label}
+                                  className="h-full w-full object-contain"
+                                  onLoad={(e) => {
+                                    const w = e.currentTarget.naturalWidth;
+                                    const h = e.currentTarget.naturalHeight;
+                                    setImageProbeMap((prev) =>
+                                      prev[img.url]?.status === "ok" &&
+                                      prev[img.url]?.w === w &&
+                                      prev[img.url]?.h === h
+                                        ? prev
+                                        : { ...prev, [img.url]: { status: "ok", w, h } }
+                                    );
+                                  }}
+                                  onError={() => {
+                                    setImageProbeMap((prev) =>
+                                      prev[img.url]?.status === "error"
+                                        ? prev
+                                        : { ...prev, [img.url]: { status: "error" } }
+                                    );
+                                  }}
+                                />
+                              </div>
+                              <div className="min-w-0 flex-1 space-y-0.5">
+                                <p className="truncate text-xs font-semibold text-foreground">{img.label}</p>
+                                <p className="truncate font-mono text-[10px] text-muted-foreground" title={img.url}>
+                                  {img.url.replace(`${OSS_THEME_BASE}/`, "")}
+                                </p>
+                                <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                                  <span className="rounded bg-secondary px-1.5 py-0.5 text-muted-foreground">
+                                    推荐 {img.recommendedSize}
                                   </span>
-                                )}
-                                {probe?.status === "error" && (
-                                  <span className="rounded bg-destructive/15 px-1.5 py-0.5 font-semibold text-destructive">
-                                    图片无法访问 (404)
-                                  </span>
-                                )}
+                                  {probe?.status === "ok" && (
+                                    <span
+                                      className={`rounded px-1.5 py-0.5 font-mono font-semibold ${
+                                        ratioWarn
+                                          ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                                          : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                                      }`}
+                                    >
+                                      实测 {probe.w}×{probe.h} {ratioWarn ? "· 比例偏离" : "✓"}
+                                    </span>
+                                  )}
+                                  {probe?.status === "error" && (
+                                    <span className="rounded bg-destructive/15 px-1.5 py-0.5 font-semibold text-destructive">
+                                      图片无法访问 (404)
+                                    </span>
+                                  )}
+                                </div>
                               </div>
                             </div>
-                          </div>
-                        );
-                      })
-                    )}
-                  </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -2342,6 +2399,93 @@ export function AdminCostSharingThemes() {
                   {jsonModalMode === "create" ? "保存并上线" : "保存修改"}
                 </Button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 单套主题快捷手机首页实景预览弹窗（支持验收后一键上架/下架） */}
+      {previewPack && (
+        <div
+          className="fixed inset-0 z-[60] flex items-end justify-center bg-black/55 p-2 sm:items-center sm:p-6"
+          onClick={() => setPreviewPack(null)}
+        >
+          <div
+            className="flex max-h-[92dvh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="shrink-0 flex items-center justify-between gap-2 border-b border-border px-4 py-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <Smartphone className="size-4 shrink-0 text-primary" />
+                  <h4 className="truncate text-sm font-bold text-foreground">{previewPack.name}</h4>
+                  <span
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      previewPack.enabled
+                        ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                        : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                    }`}
+                  >
+                    {previewPack.enabled ? "已上架" : "草稿未上架"}
+                  </span>
+                </div>
+                <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                  {previewPack.tagline || previewPack.slug}
+                </p>
+              </div>
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                onClick={() => setPreviewPack(null)}
+                className="size-8 shrink-0"
+              >
+                <X className="size-4" />
+              </Button>
+            </div>
+
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-secondary/20 px-4 py-4">
+              <ThemePhonePreview
+                theme={previewPack}
+                categoryLabel={previewPack.category}
+                scrollHeight={380}
+              />
+            </div>
+
+            <div className="shrink-0 grid grid-cols-2 gap-2 border-t border-border bg-card px-4 py-3">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  const target = previewPack;
+                  setPreviewPack(null);
+                  handleOpenEditJsonModal(target);
+                }}
+              >
+                <Pencil className="mr-1.5 size-3.5" />
+                编辑 JSON
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={previewPack.enabled ? "secondary" : "default"}
+                disabled={busyPackKey === previewPack.key}
+                onClick={async () => {
+                  const target = previewPack;
+                  await handleTogglePack(target);
+                  setPreviewPack((prev) =>
+                    prev && prev.key === target.key ? { ...prev, enabled: !target.enabled } : prev
+                  );
+                }}
+              >
+                {busyPackKey === previewPack.key ? (
+                  <Spinner className="mr-1.5 size-3.5" />
+                ) : (
+                  <Sparkles className="mr-1.5 size-3.5" />
+                )}
+                {previewPack.enabled ? "下架主题" : "验收通过 · 立即上架"}
+              </Button>
             </div>
           </div>
         </div>
