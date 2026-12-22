@@ -26,6 +26,7 @@ import {
   Ticket,
   Trash2,
   Unlock,
+  Upload,
   Users,
   X,
 } from "lucide-react";
