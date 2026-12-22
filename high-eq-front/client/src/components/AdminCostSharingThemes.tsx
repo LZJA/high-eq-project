@@ -4,7 +4,6 @@ import { toast } from "sonner";
 import {
   AlertTriangle,
   CheckCircle2,
-  Copy,
   Crown,
   Download,
   Eye,
@@ -27,9 +26,7 @@ import {
   Ticket,
   Trash2,
   Unlock,
-  Upload,
   Users,
-  Wand2,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -494,7 +491,6 @@ export function AdminCostSharingThemes() {
   const [jsonModalOpen, setJsonModalOpen] = useState(false);
   const [jsonModalMode, setJsonModalMode] = useState<"create" | "edit">("create");
   const [jsonDraft, setJsonDraft] = useState("");
-  const [jsonSlugHelper, setJsonSlugHelper] = useState("");
   const [savingJsonPack, setSavingJsonPack] = useState(false);
   const [showSizeGuide, setShowSizeGuide] = useState(true);
   const [jsonPreviewTab, setJsonPreviewTab] = useState<"phone" | "images">("phone");
@@ -1114,7 +1110,6 @@ export function AdminCostSharingThemes() {
     const firstCat = catalog?.categories?.[0]?.key || "sweet";
     const tpl = buildStandardThemeTemplate("my-new-theme", firstCat);
     setJsonModalMode("create");
-    setJsonSlugHelper("my-new-theme");
     setJsonDraft(JSON.stringify(tpl, null, 2));
     setImageProbeMap({});
     // 移动端默认收起尺寸规范表，优先展示导入与编辑区；桌面端默认展开
@@ -1126,81 +1121,11 @@ export function AdminCostSharingThemes() {
   const handleOpenEditJsonModal = (pack: ThemePack) => {
     const { category: _omitCategory, ...editable } = pack;
     setJsonModalMode("edit");
-    setJsonSlugHelper(pack.slug || "");
     setJsonDraft(JSON.stringify(editable, null, 2));
     setImageProbeMap({});
     setShowSizeGuide(false);
     setJsonPreviewTab("phone");
     setJsonModalOpen(true);
-  };
-
-  const handleUploadJsonFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    try {
-      const text = await file.text();
-      const parsed = JSON.parse(text);
-      setJsonDraft(JSON.stringify(parsed, null, 2));
-      if (parsed?.slug && typeof parsed.slug === "string") {
-        setJsonSlugHelper(parsed.slug);
-      }
-      setImageProbeMap({});
-      toast.success(`已导入文件 ${file.name}`);
-    } catch {
-      toast.error("所选文件不是有效的 JSON 格式");
-    }
-  };
-
-  const handleReplaceSlugInJson = () => {
-    const nextSlug = jsonSlugHelper.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "-");
-    if (!nextSlug) {
-      toast.error("请先输入新的 OSS 目录名（slug），如 spring-cherry");
-      return;
-    }
-    if (!parsedJsonState.ok || !parsedJsonState.data) {
-      toast.error("当前 JSON 语法有误，请先修复再替换");
-      return;
-    }
-    const oldSlug = String(parsedJsonState.data.slug || "").trim();
-    let updatedText = jsonDraft;
-    if (oldSlug) {
-      updatedText = updatedText.split(`official-themes/${oldSlug}/`).join(`official-themes/${nextSlug}/`);
-    } else {
-      updatedText = updatedText.replace(/official-themes\/[^/"']+\//g, `official-themes/${nextSlug}/`);
-    }
-    try {
-      const obj = JSON.parse(updatedText);
-      obj.slug = nextSlug;
-      if (jsonModalMode === "create" || !obj.key || obj.key === `official-${oldSlug}`) {
-        obj.key = `official-${nextSlug}`;
-      }
-      setJsonSlugHelper(nextSlug);
-      setJsonDraft(JSON.stringify(obj, null, 2));
-      setImageProbeMap({});
-      toast.success(`已将全部 OSS 目录与 slug 批量替换为「${nextSlug}」`);
-    } catch {
-      toast.error("替换失败，请检查 JSON 结构");
-    }
-  };
-
-  const handleFormatJsonDraft = () => {
-    try {
-      const obj = JSON.parse(jsonDraft);
-      setJsonDraft(JSON.stringify(obj, null, 2));
-      toast.success("已格式化 JSON");
-    } catch (err: any) {
-      toast.error(err?.message || "JSON 语法错误，无法格式化");
-    }
-  };
-
-  const handleCopyJsonDraft = async () => {
-    try {
-      await navigator.clipboard.writeText(jsonDraft);
-      toast.success("已复制当前 JSON 到剪贴板");
-    } catch {
-      toast.error("复制失败，请手动全选复制");
-    }
   };
 
   const handleSubmitJsonPack = async () => {
@@ -2012,11 +1937,7 @@ export function AdminCostSharingThemes() {
                       {jsonModalMode === "create" ? "导入 JSON 新建官方精品主题" : "编辑官方主题 JSON 配置"}
                     </h4>
                     <p className="mt-0.5 break-words text-[11px] leading-relaxed text-muted-foreground">
-                      上传图片至 OSS 目录{" "}
-                      <code className="break-all rounded bg-secondary px-1 py-0.5">
-                        cost-sharing/official-themes/&lt;slug&gt;/
-                      </code>
-                      ，替换目录名后点保存即秒生效
+                      编辑或粘贴主题 JSON，右侧可实时模拟手机首页装扮效果，保存即刻生效
                     </p>
                   </div>
                 </div>
@@ -2153,67 +2074,7 @@ export function AdminCostSharingThemes() {
                 </div>
               )}
 
-              {/* 2. 工具条：一键替换 OSS 目录名 + 本地导入 JSON 文件 + 格式化/复制 */}
-              <div className="flex flex-col gap-2.5 rounded-xl border border-border bg-secondary/35 p-3 lg:flex-row lg:items-center lg:justify-between">
-                <div className="flex flex-1 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-                  <div className="flex items-center gap-2">
-                    <span className="whitespace-nowrap text-xs font-semibold text-foreground">
-                      OSS 目录名:
-                    </span>
-                    <input
-                      type="text"
-                      value={jsonSlugHelper}
-                      onChange={(e) => setJsonSlugHelper(e.target.value)}
-                      placeholder="如 spring-cherry"
-                      className="h-8 min-w-0 flex-1 rounded-lg border border-border bg-background px-2.5 font-mono text-xs text-foreground outline-none focus:border-primary sm:w-44 sm:flex-none"
-                    />
-                  </div>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    onClick={handleReplaceSlugInJson}
-                    className="h-8 w-full text-xs sm:w-auto"
-                  >
-                    <Wand2 className="mr-1 size-3.5 text-primary" />
-                    一键替换全部图片目录
-                  </Button>
-                </div>
-
-                <div className="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:items-center">
-                  <label className="inline-flex h-8 cursor-pointer items-center justify-center gap-1 rounded-md border border-border bg-background px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-secondary">
-                    <Upload className="size-3.5 shrink-0" />
-                    <span className="truncate">导入文件</span>
-                    <input
-                      type="file"
-                      accept=".json,application/json"
-                      className="hidden"
-                      onChange={handleUploadJsonFile}
-                    />
-                  </label>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={handleFormatJsonDraft}
-                    className="h-8 text-xs"
-                  >
-                    格式化
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={handleCopyJsonDraft}
-                    className="h-8 text-xs"
-                  >
-                    <Copy className="mr-1 size-3 shrink-0" />
-                    复制
-                  </Button>
-                </div>
-              </div>
-
-              {/* 3. 响应式双栏：移动端单列顺滑滚动，桌面端左右双栏 */}
+              {/* 2. 响应式双栏：移动端单列顺滑滚动，桌面端左右双栏 */}
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
                 <div className="flex flex-col lg:col-span-7">
                   <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1 text-xs">
