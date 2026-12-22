@@ -88,6 +88,53 @@ interface ThemeCatalogResponse {
   packs: ThemePack[];
 }
 
+interface OssOrphanItem {
+  key: string;
+  publicUrl: string;
+  thumbUrl: string;
+  group: string;
+  sizeBytes: number;
+  lastModifiedEpochMs: number;
+  inSeedFallback: boolean;
+}
+
+interface OssOrphanScanResponse {
+  scope: string;
+  minAgeHours: number;
+  totalOssScanned: number;
+  totalDbReferenced: number;
+  skippedRecentCount: number;
+  orphanCount: number;
+  totalOrphanBytes: number;
+  orphans: OssOrphanItem[];
+}
+
+interface OssOrphanDeleteResponse {
+  requestedCount: number;
+  deletedCount: number;
+  skippedReferencedCount: number;
+  failedCount: number;
+  deletedBytes: number;
+  deletedKeys: string[];
+  skippedReferencedKeys: string[];
+  failedKeys: string[];
+}
+
+function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function formatEpochShort(ms: number): string {
+  if (!ms) return "-";
+  const d = new Date(ms);
+  if (Number.isNaN(d.getTime())) return "-";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 const OSS_THEME_BASE = "https://image.higheq.top/cost-sharing/official-themes";
 
 interface ImageSizeSpec {
@@ -451,6 +498,149 @@ export function AdminCostSharingThemes() {
   const [imageProbeMap, setImageProbeMap] = useState<
     Record<string, { status: "ok" | "error"; w?: number; h?: number }>
   >({});
+
+  // OSS 废弃图片扫描与清理弹层状态
+  const [ossModalOpen, setOssModalOpen] = useState(false);
+  const [ossScope, setOssScope] = useState<"official-themes" | "user-uploads" | "all">("official-themes");
+  const [ossMinAgeHours, setOssMinAgeHours] = useState<number>(24);
+  const [ossScanning, setOssScanning] = useState(false);
+  const [ossDeleting, setOssDeleting] = useState(false);
+  const [ossError, setOssError] = useState("");
+  const [ossScanResult, setOssScanResult] = useState<OssOrphanScanResponse | null>(null);
+  const [selectedOrphanKeys, setSelectedOrphanKeys] = useState<Set<string>>(new Set());
+
+  const runOssOrphanScan = useCallback(
+    async (
+      targetScope: "official-themes" | "user-uploads" | "all" = ossScope,
+      targetHours: number = ossMinAgeHours
+    ) => {
+      setOssScanning(true);
+      setOssError("");
+      try {
+        const res = await axios.get("/api/admin/cost-sharing/themes/oss/orphans", {
+          headers: authHeaders(),
+          params: { scope: targetScope, minAgeHours: targetHours },
+        });
+        const data: OssOrphanScanResponse | null = res.data?.data ?? null;
+        setOssScanResult(data);
+        // 默认只自动勾选「完全无引用（非种子兜底）」的图片，带种子兜底告警的不默认勾选
+        const safeKeys = new Set(
+          (data?.orphans || []).filter((item) => !item.inSeedFallback).map((item) => item.key)
+        );
+        setSelectedOrphanKeys(safeKeys);
+      } catch (err: any) {
+        setOssError(
+          err?.response?.data?.message ||
+            err?.message ||
+            "扫描 OSS 废弃图片失败，请确认两端后端已部署最新接口"
+        );
+      } finally {
+        setOssScanning(false);
+      }
+    },
+    [ossScope, ossMinAgeHours]
+  );
+
+  const handleOpenOssModal = () => {
+    setOssModalOpen(true);
+    runOssOrphanScan(ossScope, ossMinAgeHours);
+  };
+
+  const ossGroupedOrphans = useMemo(() => {
+    const groups = new Map<string, OssOrphanItem[]>();
+    for (const item of ossScanResult?.orphans || []) {
+      const list = groups.get(item.group) || [];
+      list.push(item);
+      groups.set(item.group, list);
+    }
+    return Array.from(groups.entries()).map(([group, items]) => ({
+      group,
+      items,
+      totalBytes: items.reduce((sum, it) => sum + (it.sizeBytes || 0), 0),
+    }));
+  }, [ossScanResult]);
+
+  const selectedOrphanBytes = useMemo(() => {
+    let total = 0;
+    for (const item of ossScanResult?.orphans || []) {
+      if (selectedOrphanKeys.has(item.key)) total += item.sizeBytes || 0;
+    }
+    return total;
+  }, [ossScanResult, selectedOrphanKeys]);
+
+  const toggleSelectOrphanKey = (key: string) => {
+    setSelectedOrphanKeys((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
+  const toggleSelectOrphanGroup = (items: OssOrphanItem[]) => {
+    const allSelected = items.every((it) => selectedOrphanKeys.has(it.key));
+    setSelectedOrphanKeys((prev) => {
+      const next = new Set(prev);
+      for (const it of items) {
+        if (allSelected) next.delete(it.key);
+        else next.add(it.key);
+      }
+      return next;
+    });
+  };
+
+  const handleSelectAllSafeOrphans = () => {
+    const safe = (ossScanResult?.orphans || [])
+      .filter((it) => !it.inSeedFallback)
+      .map((it) => it.key);
+    setSelectedOrphanKeys(new Set(safe));
+  };
+
+  const handleDeleteSelectedOrphans = async () => {
+    if (ossDeleting) return;
+    const keys = Array.from(selectedOrphanKeys);
+    if (!keys.length) {
+      toast.error("请先勾选要删除的废弃图片");
+      return;
+    }
+    const seedCount = (ossScanResult?.orphans || []).filter(
+      (it) => selectedOrphanKeys.has(it.key) && it.inSeedFallback
+    ).length;
+    const extraWarn =
+      seedCount > 0
+        ? `\n\n⚠️ 注意：其中包含 ${seedCount} 张在种子兜底文件中仍有记录的图片，请确认不再需要后再删除。`
+        : "";
+    if (
+      !window.confirm(
+        `确定永久删除已选的 ${keys.length} 张 OSS 废弃图片（共 ${formatBytes(selectedOrphanBytes)}）吗？\n删除前后端会实时复检全库引用，若发现被引用将自动跳过。${extraWarn}`
+      )
+    ) {
+      return;
+    }
+
+    setOssDeleting(true);
+    try {
+      const res = await axios.post(
+        "/api/admin/cost-sharing/themes/oss/orphans/delete",
+        { keys },
+        { headers: authHeaders() }
+      );
+      const result: OssOrphanDeleteResponse | null = res.data?.data ?? null;
+      const deleted = result?.deletedCount ?? 0;
+      const skipped = result?.skippedReferencedCount ?? 0;
+      const freed = formatBytes(result?.deletedBytes ?? 0);
+      toast.success(
+        skipped > 0
+          ? `已清理 ${deleted} 张图片（释放 ${freed}），自动跳过 ${skipped} 张新产生引用的图片`
+          : `已清理 ${deleted} 张废弃图片，共释放 ${freed}`
+      );
+      await runOssOrphanScan(ossScope, ossMinAgeHours);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || err?.message || "清理 OSS 废弃图片失败");
+    } finally {
+      setOssDeleting(false);
+    }
+  };
 
   const fetchCatalog = useCallback(async () => {
     setLoading(true);
@@ -923,7 +1113,8 @@ export function AdminCostSharingThemes() {
     setJsonSlugHelper("my-new-theme");
     setJsonDraft(JSON.stringify(tpl, null, 2));
     setImageProbeMap({});
-    setShowSizeGuide(true);
+    // 移动端默认收起尺寸规范表，优先展示导入与编辑区；桌面端默认展开
+    setShowSizeGuide(typeof window !== "undefined" ? window.innerWidth >= 768 : false);
     setJsonModalOpen(true);
   };
 
@@ -1115,6 +1306,16 @@ export function AdminCostSharingThemes() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={handleOpenOssModal}
+              className="flex-1 sm:flex-none"
+            >
+              <Trash2 className="mr-1.5 size-3.5 text-rose-500" />
+              清理废弃 OSS 图片
+            </Button>
             <Button
               type="button"
               size="sm"
@@ -1777,75 +1978,130 @@ export function AdminCostSharingThemes() {
       {/* JSON 导入 / 编辑官方主题弹层（含各部位图片标准尺寸表 + OSS 目录一键替换 + 实时图片实测尺寸预检） */}
       {jsonModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3 sm:p-6"
+          className="fixed inset-0 z-[60] flex items-end justify-center bg-black/55 p-2 sm:items-center sm:p-6"
           onClick={() => !savingJsonPack && setJsonModalOpen(false)}
         >
           <div
-            className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl"
+            className="flex max-h-[90dvh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* 弹层顶栏 */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3.5 sm:px-6">
-              <div className="flex items-center gap-2">
-                <FileCode2 className="size-4 text-primary" />
-                <div>
-                  <h4 className="text-sm font-bold text-foreground sm:text-base">
-                    {jsonModalMode === "create" ? "导入 JSON 新建官方精品主题" : "编辑官方主题 JSON 配置"}
-                  </h4>
-                  <p className="text-[11px] text-muted-foreground">
-                    上传图片至 OSS 目录 <code className="rounded bg-secondary px-1 py-0.5">cost-sharing/official-themes/&lt;slug&gt;/</code>，替换目录名后点保存即秒生效
-                  </p>
+            {/* 弹层顶栏（shrink-0 防止移动端 flex 压缩导致与正文重叠） */}
+            <div className="shrink-0 space-y-2.5 border-b border-border px-4 py-3 sm:px-6 sm:py-3.5">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex min-w-0 flex-1 items-start gap-2">
+                  <FileCode2 className="mt-0.5 size-4 shrink-0 text-primary" />
+                  <div className="min-w-0 flex-1">
+                    <h4 className="text-sm font-bold leading-snug text-foreground sm:text-base">
+                      {jsonModalMode === "create" ? "导入 JSON 新建官方精品主题" : "编辑官方主题 JSON 配置"}
+                    </h4>
+                    <p className="mt-0.5 break-words text-[11px] leading-relaxed text-muted-foreground">
+                      上传图片至 OSS 目录{" "}
+                      <code className="break-all rounded bg-secondary px-1 py-0.5">
+                        cost-sharing/official-themes/&lt;slug&gt;/
+                      </code>
+                      ，替换目录名后点保存即秒生效
+                    </p>
+                  </div>
+                </div>
+
+                {/* 桌面端操作按钮 + 关闭按钮；移动端仅保留关闭按钮在右上角 */}
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setShowSizeGuide((v) => !v)}
+                    className="hidden h-8 text-xs sm:inline-flex"
+                  >
+                    <Info className="mr-1 size-3.5 text-primary" />
+                    {showSizeGuide ? "收起尺寸规范" : "查看图片尺寸规范"}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={handleDownloadTemplateJson}
+                    className="hidden h-8 text-xs sm:inline-flex"
+                  >
+                    <Download className="mr-1 size-3.5" />
+                    下载模板
+                  </Button>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    disabled={savingJsonPack}
+                    onClick={() => setJsonModalOpen(false)}
+                    className="size-8 shrink-0"
+                  >
+                    <X className="size-4" />
+                  </Button>
                 </div>
               </div>
-              <div className="flex items-center gap-1.5">
+
+              {/* 移动端专属快捷按钮行 */}
+              <div className="flex flex-wrap items-center gap-2 sm:hidden">
                 <Button
                   type="button"
                   size="sm"
                   variant="outline"
                   onClick={() => setShowSizeGuide((v) => !v)}
-                  className="h-8 text-xs"
+                  className="h-8 flex-1 text-xs"
                 >
                   <Info className="mr-1 size-3.5 text-primary" />
-                  {showSizeGuide ? "收起尺寸规范" : "查看图片尺寸规范"}
+                  {showSizeGuide ? "收起尺寸规范" : "图片尺寸规范"}
                 </Button>
                 <Button
                   type="button"
                   size="sm"
                   variant="outline"
                   onClick={handleDownloadTemplateJson}
-                  className="h-8 text-xs"
+                  className="h-8 flex-1 text-xs"
                 >
                   <Download className="mr-1 size-3.5" />
                   下载模板
                 </Button>
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  disabled={savingJsonPack}
-                  onClick={() => setJsonModalOpen(false)}
-                  className="size-8"
-                >
-                  <X className="size-4" />
-                </Button>
               </div>
             </div>
 
-            {/* 弹层滚动主体 */}
-            <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
-              {/* 1. 可折叠：各部位图片标准尺寸规范表 */}
+            {/* 弹层滚动主体（min-h-0 确保在移动端正确内部滚动不撑破顶/底栏） */}
+            <div className="min-h-0 flex-1 space-y-3.5 overflow-y-auto overscroll-contain p-3.5 sm:space-y-4 sm:p-6">
+              {/* 1. 可折叠：各部位图片标准尺寸规范 */}
               {showSizeGuide && (
-                <div className="rounded-xl border border-primary/20 bg-primary/5 p-3.5">
-                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-foreground">
-                      <ImageIcon className="size-3.5 text-primary" />
-                      各部位图片标准尺寸与命名规范（按 2x 高清屏设计，切图按此比例最出片）
+                <div className="rounded-xl border border-primary/20 bg-primary/5 p-3 sm:p-3.5">
+                  <div className="mb-2 flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+                    <span className="inline-flex items-start gap-1.5 text-xs font-bold leading-snug text-foreground">
+                      <ImageIcon className="mt-0.5 size-3.5 shrink-0 text-primary" />
+                      <span>各部位图片标准尺寸与命名规范（2x 高清屏）</span>
                     </span>
-                    <span className="text-[11px] text-muted-foreground">
-                      小程序加载静态图会自动走 OSS WebP 按比例缩放，动图（.gif）原样直出
+                    <span className="text-[11px] leading-relaxed text-muted-foreground">
+                      静态图自动 OSS WebP 缩放，动图（.gif）原样直出
                     </span>
                   </div>
-                  <div className="overflow-x-auto">
+
+                  {/* 移动端卡片式展示：彻底避免窄屏表格挤压拉长与横向截断 */}
+                  <div className="space-y-2 sm:hidden">
+                    {IMAGE_SIZE_SPECS.map((spec) => (
+                      <div
+                        key={spec.slot}
+                        className="rounded-lg border border-border/60 bg-background/85 p-2.5 text-[11px]"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="font-semibold text-foreground">{spec.slot}</span>
+                          <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-primary">
+                            {spec.size2x} · {spec.ratio}
+                          </span>
+                        </div>
+                        <p className="mt-1 break-all font-mono text-[10px] text-primary">
+                          {spec.fileName}
+                        </p>
+                        <p className="mt-1 leading-relaxed text-muted-foreground">{spec.tip}</p>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* 桌面端紧凑表格 */}
+                  <div className="hidden overflow-x-auto sm:block">
                     <table className="w-full border-collapse text-left text-[11px]">
                       <thead>
                         <tr className="border-b border-border/70 text-muted-foreground">
@@ -1859,16 +2115,16 @@ export function AdminCostSharingThemes() {
                       <tbody className="divide-y divide-border/50">
                         {IMAGE_SIZE_SPECS.map((spec) => (
                           <tr key={spec.slot}>
-                            <td className="py-1.5 pr-3 font-semibold text-foreground whitespace-nowrap">
+                            <td className="whitespace-nowrap py-1.5 pr-3 font-semibold text-foreground">
                               {spec.slot}
                             </td>
-                            <td className="py-1.5 pr-3 font-mono text-primary whitespace-nowrap">
+                            <td className="whitespace-nowrap py-1.5 pr-3 font-mono text-primary">
                               {spec.fileName}
                             </td>
-                            <td className="py-1.5 pr-3 font-mono font-semibold text-foreground whitespace-nowrap">
+                            <td className="whitespace-nowrap py-1.5 pr-3 font-mono font-semibold text-foreground">
                               {spec.size2x}
                             </td>
-                            <td className="py-1.5 pr-3 text-muted-foreground whitespace-nowrap">
+                            <td className="whitespace-nowrap py-1.5 pr-3 text-muted-foreground">
                               {spec.ratio}
                             </td>
                             <td className="py-1.5 text-muted-foreground">{spec.tip}</td>
@@ -1881,34 +2137,36 @@ export function AdminCostSharingThemes() {
               )}
 
               {/* 2. 工具条：一键替换 OSS 目录名 + 本地导入 JSON 文件 + 格式化/复制 */}
-              <div className="flex flex-col gap-2 rounded-xl border border-border bg-secondary/35 p-3 lg:flex-row lg:items-center lg:justify-between">
-                <div className="flex flex-1 flex-wrap items-center gap-2">
-                  <span className="text-xs font-semibold text-foreground whitespace-nowrap">
-                    OSS 目录名 (slug):
-                  </span>
-                  <input
-                    type="text"
-                    value={jsonSlugHelper}
-                    onChange={(e) => setJsonSlugHelper(e.target.value)}
-                    placeholder="如 spring-cherry"
-                    className="h-8 w-44 rounded-lg border border-border bg-background px-2.5 font-mono text-xs text-foreground outline-none focus:border-primary"
-                  />
+              <div className="flex flex-col gap-2.5 rounded-xl border border-border bg-secondary/35 p-3 lg:flex-row lg:items-center lg:justify-between">
+                <div className="flex flex-1 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                  <div className="flex items-center gap-2">
+                    <span className="whitespace-nowrap text-xs font-semibold text-foreground">
+                      OSS 目录名:
+                    </span>
+                    <input
+                      type="text"
+                      value={jsonSlugHelper}
+                      onChange={(e) => setJsonSlugHelper(e.target.value)}
+                      placeholder="如 spring-cherry"
+                      className="h-8 min-w-0 flex-1 rounded-lg border border-border bg-background px-2.5 font-mono text-xs text-foreground outline-none focus:border-primary sm:w-44 sm:flex-none"
+                    />
+                  </div>
                   <Button
                     type="button"
                     size="sm"
                     variant="secondary"
                     onClick={handleReplaceSlugInJson}
-                    className="h-8 text-xs"
+                    className="h-8 w-full text-xs sm:w-auto"
                   >
                     <Wand2 className="mr-1 size-3.5 text-primary" />
                     一键替换全部图片目录
                   </Button>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <label className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-md border border-border bg-background px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-secondary">
-                    <Upload className="size-3.5" />
-                    选本地 .json
+                <div className="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:items-center">
+                  <label className="inline-flex h-8 cursor-pointer items-center justify-center gap-1 rounded-md border border-border bg-background px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-secondary">
+                    <Upload className="size-3.5 shrink-0" />
+                    <span className="truncate">导入文件</span>
                     <input
                       type="file"
                       accept=".json,application/json"
@@ -1916,29 +2174,41 @@ export function AdminCostSharingThemes() {
                       onChange={handleUploadJsonFile}
                     />
                   </label>
-                  <Button type="button" size="sm" variant="outline" onClick={handleFormatJsonDraft} className="h-8 text-xs">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={handleFormatJsonDraft}
+                    className="h-8 text-xs"
+                  >
                     格式化
                   </Button>
-                  <Button type="button" size="sm" variant="outline" onClick={handleCopyJsonDraft} className="h-8 text-xs">
-                    <Copy className="mr-1 size-3" />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={handleCopyJsonDraft}
+                    className="h-8 text-xs"
+                  >
+                    <Copy className="mr-1 size-3 shrink-0" />
                     复制
                   </Button>
                 </div>
               </div>
 
-              {/* 3. 左右双栏：左侧 JSON 编辑器，右侧实时图片加载 & 实测尺寸预检 */}
+              {/* 3. 响应式双栏：移动端单列顺滑滚动，桌面端左右双栏 */}
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
                 <div className="flex flex-col lg:col-span-7">
-                  <div className="mb-1.5 flex items-center justify-between text-xs">
+                  <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1 text-xs">
                     <span className="font-semibold text-foreground">主题 JSON 内容</span>
                     {parsedJsonState.ok ? (
                       <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
-                        <CheckCircle2 className="size-3.5" />
-                        语法有效 · 共 {Array.isArray(parsedJsonState.data?.cards) ? parsedJsonState.data.cards.length : 0} 张卡片
+                        <CheckCircle2 className="size-3.5 shrink-0" />
+                        语法有效 · {Array.isArray(parsedJsonState.data?.cards) ? parsedJsonState.data.cards.length : 0} 张卡片
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-destructive">
-                        <AlertTriangle className="size-3.5" />
+                      <span className="inline-flex items-center gap-1 break-all text-destructive">
+                        <AlertTriangle className="size-3.5 shrink-0" />
                         {parsedJsonState.error || "请填入 JSON"}
                       </span>
                     )}
@@ -1947,21 +2217,21 @@ export function AdminCostSharingThemes() {
                     value={jsonDraft}
                     onChange={(e) => setJsonDraft(e.target.value)}
                     spellCheck={false}
-                    rows={18}
-                    className="w-full flex-1 rounded-xl border border-border bg-background p-3 font-mono text-xs leading-relaxed text-foreground outline-none focus:border-primary"
+                    rows={12}
+                    className="min-h-[210px] w-full flex-1 rounded-xl border border-border bg-background p-3 font-mono text-xs leading-relaxed text-foreground outline-none focus:border-primary sm:min-h-[340px]"
                     placeholder="粘贴或上传标准主题 JSON..."
                   />
                 </div>
 
                 {/* 右侧实时图片预检 */}
                 <div className="flex flex-col lg:col-span-5">
-                  <div className="mb-1.5 flex items-center justify-between text-xs">
+                  <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1 text-xs">
                     <span className="font-semibold text-foreground">
                       实时图片与像素尺寸预检（{parsedJsonState.images.length} 张）
                     </span>
                     <span className="text-[11px] text-muted-foreground">自动检测 404 与宽高比</span>
                   </div>
-                  <div className="max-h-[420px] flex-1 space-y-2 overflow-y-auto rounded-xl border border-border bg-secondary/20 p-2.5">
+                  <div className="space-y-2 rounded-xl border border-border bg-secondary/20 p-2.5 lg:max-h-[420px] lg:flex-1 lg:overflow-y-auto">
                     {!parsedJsonState.images.length ? (
                       <div className="py-10 text-center text-xs text-muted-foreground">
                         解析 JSON 后会在此自动加载每张 OSS 图片并回显实际像素尺寸
@@ -2041,18 +2311,19 @@ export function AdminCostSharingThemes() {
               </div>
             </div>
 
-            {/* 弹层底栏 */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3 sm:px-6">
-              <p className="text-[11px] text-muted-foreground">
-                提示：保存时会自动剔除 <code className="rounded bg-secondary px-1">_imageSizeGuide</code> 注释字段，若 key 已存在则覆盖更新。
+            {/* 弹层底栏（shrink-0 防止移动端裁剪） */}
+            <div className="shrink-0 flex flex-col gap-2.5 border-t border-border bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+              <p className="text-[11px] leading-relaxed text-muted-foreground">
+                提示：保存会自动剔除 <code className="rounded bg-secondary px-1">_imageSizeGuide</code>，若 key 已存在则覆盖更新。
               </p>
-              <div className="flex items-center gap-2">
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:items-center">
                 <Button
                   type="button"
                   size="sm"
                   variant="outline"
                   disabled={savingJsonPack}
                   onClick={() => setJsonModalOpen(false)}
+                  className="w-full sm:w-auto"
                 >
                   取消
                 </Button>
@@ -2061,13 +2332,294 @@ export function AdminCostSharingThemes() {
                   size="sm"
                   disabled={savingJsonPack || !parsedJsonState.ok}
                   onClick={handleSubmitJsonPack}
+                  className="w-full sm:w-auto"
                 >
                   {savingJsonPack ? (
                     <Spinner className="mr-1.5 size-3.5" />
                   ) : (
                     <Sparkles className="mr-1.5 size-3.5" />
                   )}
-                  {jsonModalMode === "create" ? "保存并立即上线主题" : "保存修改并生效"}
+                  {jsonModalMode === "create" ? "保存并上线" : "保存修改"}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* OSS 废弃图片扫描与清理弹窗 */}
+      {ossModalOpen && (
+        <div
+          className="fixed inset-0 z-[60] flex items-end justify-center bg-black/55 p-2 sm:items-center sm:p-6"
+          onClick={() => !ossDeleting && setOssModalOpen(false)}
+        >
+          <div
+            className="flex max-h-[90dvh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* 头部 */}
+            <div className="shrink-0 flex items-start justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-6">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Trash2 className="size-4 text-rose-500" />
+                  <h3 className="text-base font-bold text-foreground">
+                    扫描并清理未引用的 OSS 废弃图片
+                  </h3>
+                </div>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  仅扫描 <code className="rounded bg-secondary px-1">cost-sharing/</code> 目录，自动比对全库 8 张业务表（含用户首页、我的主题、下架主题与各类封面），删除前实时二次复检，确保零误删。
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={ossDeleting}
+                onClick={() => setOssModalOpen(false)}
+                className="rounded-lg p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+
+            {/* 筛选与重扫工具栏 */}
+            <div className="shrink-0 flex flex-wrap items-center justify-between gap-2.5 border-b border-border bg-secondary/25 px-4 py-3 sm:px-6">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex rounded-lg border border-border bg-background p-0.5 text-xs">
+                  {(
+                    [
+                      ["official-themes", "官方主题图"],
+                      ["user-uploads", "用户上传图"],
+                      ["all", "全部目录"],
+                    ] as const
+                  ).map(([val, label]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      disabled={ossScanning || ossDeleting}
+                      onClick={() => {
+                        setOssScope(val);
+                        runOssOrphanScan(val, ossMinAgeHours);
+                      }}
+                      className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
+                        ossScope === val
+                          ? "bg-primary text-primary-foreground"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+
+                <select
+                  value={ossMinAgeHours}
+                  disabled={ossScanning || ossDeleting}
+                  onChange={(e) => {
+                    const nextH = Number(e.target.value);
+                    setOssMinAgeHours(nextH);
+                    runOssOrphanScan(ossScope, nextH);
+                  }}
+                  className="h-8 rounded-lg border border-border bg-background px-2.5 text-xs font-medium text-foreground outline-none focus:border-primary"
+                >
+                  <option value={24}>宽限期：24 小时前（推荐）</option>
+                  <option value={168}>宽限期：7 天前（最保守）</option>
+                  <option value={0}>不限时间（含刚删除测试主题）</option>
+                </select>
+              </div>
+
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={ossScanning || ossDeleting}
+                onClick={() => runOssOrphanScan(ossScope, ossMinAgeHours)}
+              >
+                <RefreshCw className={`mr-1.5 size-3.5 ${ossScanning ? "animate-spin" : ""}`} />
+                重新扫描
+              </Button>
+            </div>
+
+            {/* 统计概览条 */}
+            {ossScanResult && (
+              <div className="shrink-0 grid grid-cols-2 gap-2 border-b border-border px-4 py-2.5 text-xs sm:grid-cols-4 sm:px-6">
+                <div className="rounded-lg bg-secondary/40 px-3 py-2">
+                  <p className="text-[11px] text-muted-foreground">OSS 扫描图片数</p>
+                  <p className="mt-0.5 text-sm font-bold text-foreground">{ossScanResult.totalOssScanned} 张</p>
+                </div>
+                <div className="rounded-lg bg-emerald-500/10 px-3 py-2">
+                  <p className="text-[11px] text-emerald-700 dark:text-emerald-300">全库活跃引用受保护</p>
+                  <p className="mt-0.5 text-sm font-bold text-emerald-700 dark:text-emerald-300">
+                    {ossScanResult.totalDbReferenced} 项
+                  </p>
+                </div>
+                <div className="rounded-lg bg-amber-500/10 px-3 py-2">
+                  <p className="text-[11px] text-amber-700 dark:text-amber-300">宽限期内保护跳过</p>
+                  <p className="mt-0.5 text-sm font-bold text-amber-700 dark:text-amber-300">
+                    {ossScanResult.skippedRecentCount} 张
+                  </p>
+                </div>
+                <div className="rounded-lg bg-rose-500/10 px-3 py-2">
+                  <p className="text-[11px] text-rose-700 dark:text-rose-300">发现废弃未引用</p>
+                  <p className="mt-0.5 text-sm font-bold text-rose-700 dark:text-rose-300">
+                    {ossScanResult.orphanCount} 张 · {formatBytes(ossScanResult.totalOrphanBytes)}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* 主体列表 */}
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 sm:px-6">
+              {ossScanning ? (
+                <div className="flex min-h-[240px] flex-col items-center justify-center gap-3">
+                  <Spinner className="size-6 text-primary" />
+                  <p className="text-xs text-muted-foreground">
+                    正在枚举阿里云 OSS 并比对全库 8 张表引用关系...
+                  </p>
+                </div>
+              ) : ossError ? (
+                <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-xs text-destructive">
+                  <p className="font-semibold">扫描失败</p>
+                  <p className="mt-1 opacity-90">{ossError}</p>
+                </div>
+              ) : !ossGroupedOrphans.length ? (
+                <div className="flex min-h-[220px] flex-col items-center justify-center gap-2 text-center">
+                  <CheckCircle2 className="size-8 text-emerald-500" />
+                  <p className="text-sm font-semibold text-foreground">非常干净，当前范围内没有可清理的废弃图片</p>
+                  <p className="text-xs text-muted-foreground">
+                    {ossScanResult?.skippedRecentCount
+                      ? `另有 ${ossScanResult.skippedRecentCount} 张近期未引用图片正处于宽限期保护中，如需立即清理可将上方宽限期切换为「不限时间」。`
+                      : "所有扫描到的图片均被数据库活跃引用中。"}
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {ossGroupedOrphans.map(({ group, items, totalBytes }) => {
+                    const allChecked = items.every((it) => selectedOrphanKeys.has(it.key));
+                    return (
+                      <div key={group} className="overflow-hidden rounded-xl border border-border bg-background">
+                        <div className="flex items-center justify-between gap-2 border-b border-border bg-secondary/35 px-3 py-2">
+                          <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-foreground">
+                            <input
+                              type="checkbox"
+                              checked={allChecked}
+                              onChange={() => toggleSelectOrphanGroup(items)}
+                              className="size-3.5 accent-rose-600"
+                            />
+                            <span className="font-mono">{group}</span>
+                            <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                              {items.length} 张 · {formatBytes(totalBytes)}
+                            </span>
+                          </label>
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-2 p-2.5 sm:grid-cols-2">
+                          {items.map((item) => {
+                            const checked = selectedOrphanKeys.has(item.key);
+                            const fileName = item.key.split("/").pop() || item.key;
+                            return (
+                              <label
+                                key={item.key}
+                                className={`flex cursor-pointer items-center gap-2.5 rounded-lg border p-2 transition-colors ${
+                                  checked
+                                    ? "border-rose-500/50 bg-rose-500/5"
+                                    : "border-border/70 bg-card hover:bg-secondary/30"
+                                }`}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={() => toggleSelectOrphanKey(item.key)}
+                                  className="size-3.5 shrink-0 accent-rose-600"
+                                />
+                                <a
+                                  href={item.publicUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="size-12 shrink-0 overflow-hidden rounded-md border border-border/60 bg-secondary"
+                                  title="新标签查看原图"
+                                >
+                                  <img
+                                    src={item.thumbUrl || item.publicUrl}
+                                    alt={fileName}
+                                    loading="lazy"
+                                    className="h-full w-full object-cover"
+                                  />
+                                </a>
+                                <div className="min-w-0 flex-1 space-y-0.5">
+                                  <p className="truncate font-mono text-xs font-semibold text-foreground" title={item.key}>
+                                    {fileName}
+                                  </p>
+                                  <p className="text-[10px] text-muted-foreground">
+                                    {formatBytes(item.sizeBytes)} · {formatEpochShort(item.lastModifiedEpochMs)}
+                                  </p>
+                                  <div className="flex flex-wrap gap-1">
+                                    {item.inSeedFallback ? (
+                                      <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+                                        种子兜底仍有引用（谨慎删）
+                                      </span>
+                                    ) : (
+                                      <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                                        无任何引用 · 可安全清理
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* 底栏 */}
+            <div className="shrink-0 flex flex-col gap-2 border-t border-border bg-card px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-6">
+              <div className="flex items-center gap-2 text-xs">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={ossScanning || ossDeleting || !ossScanResult?.orphans?.length}
+                  onClick={handleSelectAllSafeOrphans}
+                >
+                  全选安全可清理项
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={ossScanning || ossDeleting || selectedOrphanKeys.size === 0}
+                  onClick={() => setSelectedOrphanKeys(new Set())}
+                >
+                  清空勾选
+                </Button>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={ossDeleting}
+                  onClick={() => setOssModalOpen(false)}
+                >
+                  关闭
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="destructive"
+                  disabled={ossScanning || ossDeleting || selectedOrphanKeys.size === 0}
+                  onClick={handleDeleteSelectedOrphans}
+                >
+                  {ossDeleting ? (
+                    <Spinner className="mr-1.5 size-3.5" />
+                  ) : (
+                    <Trash2 className="mr-1.5 size-3.5" />
+                  )}
+                  确认删除已选 {selectedOrphanKeys.size} 项（{formatBytes(selectedOrphanBytes)}）
                 </Button>
               </div>
             </div>
