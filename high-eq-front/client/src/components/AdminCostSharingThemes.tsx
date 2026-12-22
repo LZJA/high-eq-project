@@ -103,74 +103,74 @@ interface ImageSizeSpec {
 const IMAGE_SIZE_SPECS: ImageSizeSpec[] = [
   {
     slot: "主题主画报 / 画报大卡",
-    fileName: "poster.jpg（或 poster_anim.gif）",
+    fileName: "poster.jpg（动图 poster_anim.gif）",
     span: "posterUrl / span-12x2",
-    size2x: "960 × 600 px",
-    ratio: "16:10 横图",
-    ratioNum: 1.6,
-    tip: "主题商店封面 + 首页大画报；小程序自动 WebP 裁剪，建议 ≤ 300KB",
+    size2x: "1080 × 810 px（动图 560×420）",
+    ratio: "4:3 横图",
+    ratioNum: 1080 / 810,
+    tip: "主题商店封面 + 首页中央大画报；JPG 质量 86%～88%，动图 24 帧",
   },
   {
     slot: "灵动记账悬浮挂件",
-    fileName: "fab.png（动图用 fab_anim.gif）",
+    fileName: "fab.png（动图 fab_anim.gif）",
     span: "fabUrl / fabAnimUrl",
-    size2x: "320 × 320 px",
+    size2x: "360 × 360 px（动图 200×200）",
     ratio: "1:1 正方透明",
     ratioNum: 1.0,
-    tip: "务必透明底 PNG/GIF，主体居中四周留约 10% 呼吸边距",
+    tip: "务必透明底 PNG/GIF（贴纸或圆形描边挂件），主体居中四周留 10% 边距",
   },
   {
     slot: "顶部收支核心横卡",
-    fileName: "bg_summary.jpg（支持 .gif）",
+    fileName: "bg_summary.jpg（动图 .gif）",
     span: "span-12（整行横卡）",
-    size2x: "1440 × 480 px",
-    ratio: "3:1 宽横幅",
-    ratioNum: 3.0,
-    tip: "主视觉放右侧或边缘，左侧留出「本月支出」大数字清晰阅读区",
+    size2x: "1080 × 440 px（动图 640×260）",
+    ratio: "2.45:1 宽横幅",
+    ratioNum: 1080 / 440,
+    tip: "左侧 ~46% 无缝纯色羽化留白给金额大数字，右侧放插画主视觉",
   },
   {
     slot: "预算 / 近期账单大卡",
     fileName: "bg_budget.jpg",
     span: "span-12x2（整行大卡）",
-    size2x: "1440 × 840 px",
-    ratio: "12:7 大横卡",
-    ratioNum: 1440 / 840,
-    tip: "画面宜柔和留白，避免高对比元素干扰圆环进度条与账单文字",
+    size2x: "1080 × 560 px",
+    ratio: "1.93:1 大横卡",
+    ratioNum: 1080 / 560,
+    tip: "画面柔和留白，右下角可做低透明度点缀，避免干扰圆环和数字",
   },
   {
     slot: "1/3 中方卡（一行 3 张）",
-    fileName: "card_1.jpg ~ card_3.jpg",
+    fileName: "card_1.jpg ~ card_4.jpg",
     span: "span-4",
-    size2x: "720 × 640 px",
-    ratio: "9:8 略横方卡",
-    ratioNum: 720 / 640,
-    tip: "插画主体偏下或偏角，顶部留出分类名与金额展示区",
+    size2x: "480 × 440 px",
+    ratio: "12:11 略横方卡",
+    ratioNum: 480 / 440,
+    tip: "等比精裁不拉伸，顶部适当加柔和渐变护底，保障分类名与金额清晰",
   },
   {
     slot: "1/4 小方卡（一行 4 张）",
     fileName: "card_1.jpg ~ card_4.jpg",
     span: "span-3",
-    size2x: "640 × 640 px",
+    size2x: "480 × 480 px",
     ratio: "1:1 正方小卡",
     ratioNum: 1.0,
-    tip: "适合贴纸/图标风格插画，保证小尺寸下仍清晰不杂乱",
+    tip: "适合贴纸/角色特写风格，保证小尺寸下仍清晰不杂乱",
   },
   {
     slot: "半宽横卡（一行 2 张）",
     fileName: "bg_half_1.jpg / bg_half_2.jpg",
     span: "span-6",
-    size2x: "1000 × 600 px",
-    ratio: "5:3 半宽横卡",
-    ratioNum: 1000 / 600,
+    size2x: "540 × 360 px",
+    ratio: "3:2 半宽横卡",
+    ratioNum: 540 / 360,
     tip: "可做左右连景双卡，中缝衔接更出片",
   },
   {
     slot: "半宽 2×2 大画报",
     fileName: "poster_tall.jpg",
     span: "span-6x2",
-    size2x: "960 × 1040 px",
-    ratio: "12:13 略竖",
-    ratioNum: 960 / 1040,
+    size2x: "540 × 600 px",
+    ratio: "9:10 略竖",
+    ratioNum: 540 / 600,
     tip: "适合配右侧 4 张 span-3 小卡组成杂志拼图首页",
   },
 ];
@@ -181,14 +181,14 @@ function buildStandardThemeTemplate(slug = "my-new-theme", defaultCategoryKey = 
   const uidPrefix = safeSlug.replace(/[^a-z0-9]/g, "").slice(0, 6) || "tpl";
   return {
     _imageSizeGuide: {
-      "说明": "保存时会自动忽略 _imageSizeGuide 字段；只需把图片按下方标准文件名上传到 OSS 目录 official-themes/<你的slug>/，再点「一键替换 OSS 目录」即可。",
-      "poster.jpg": "960×600 px (16:10 横图) — 主题封面主画报 / span-12x2 画报卡",
-      "fab.png": "320×320 px (1:1 透明底 PNG，动图用 fab_anim.gif) — 首页右下角悬浮记账挂件",
-      "bg_summary.jpg": "1440×480 px (3:1 宽横幅，支持 .gif) — 顶部收支核心横卡 span-12",
-      "bg_budget.jpg": "1440×840 px (12:7 大横卡) — 圆环预算大卡 span-12x2",
-      "card_1.jpg ~ card_3.jpg": "720×640 px (9:8，span-4 一行3卡) 或 640×640 px (1:1，span-3 一行4卡)",
-      "bg_half_1.jpg / bg_half_2.jpg": "1000×600 px (5:3，可选 span-6 半宽横卡)",
-      "poster_tall.jpg": "960×1040 px (12:13，可选 span-6x2 半宽2×2大画报)",
+      "说明": "保存时会自动忽略 _imageSizeGuide 字段；把图片按下方实产标准尺寸切好并上传到 OSS 目录 official-themes/<你的slug>/，再点「一键替换 OSS 目录」即可。",
+      "poster.jpg": "1080×810 px (4:3，动图版 poster_anim.gif 为 560×420) — 主题封面主画报 / span-12x2 画报卡",
+      "fab.png": "360×360 px (1:1 透明底 PNG，动图版 fab_anim.gif 为 200×200) — 首页右下角悬浮记账挂件",
+      "bg_summary.jpg": "1080×440 px (2.45:1 宽横幅，动图版 640×260，左侧留白) — 顶部收支核心横卡 span-12",
+      "bg_budget.jpg": "1080×560 px (1.93:1 大横卡) — 圆环预算大卡 span-12x2",
+      "card_1.jpg ~ card_4.jpg": "480×440 px (12:11，span-4 一行3卡) 或 480×480 px (1:1，span-3 一行4卡)",
+      "bg_half_1.jpg / bg_half_2.jpg": "540×360 px (3:2，可选 span-6 半宽横卡)",
+      "poster_tall.jpg": "540×600 px (9:10，可选 span-6x2 半宽2×2大画报)",
     },
     key: `official-${safeSlug}`,
     slug: safeSlug,
@@ -383,22 +383,25 @@ interface ExtractedImageItem {
   targetRatio: number;
 }
 
-function recommendedSpecForSpan(span?: string): { size: string; ratio: number } {
+function recommendedSpecForSpan(span?: string, type?: string): { size: string; ratio: number } {
+  if (type === "poster" && span === "span-12x2") {
+    return { size: "1080×810 (4:3)", ratio: 1080 / 810 };
+  }
   switch (span) {
     case "span-12":
-      return { size: "1440×480 (3:1)", ratio: 3.0 };
+      return { size: "1080×440 (2.45:1)", ratio: 1080 / 440 };
     case "span-12x2":
-      return { size: "1440×840 (12:7)", ratio: 1440 / 840 };
+      return { size: "1080×560 (1.93:1)", ratio: 1080 / 560 };
     case "span-6":
-      return { size: "1000×600 (5:3)", ratio: 1000 / 600 };
+      return { size: "540×360 (3:2)", ratio: 540 / 360 };
     case "span-6x2":
-      return { size: "960×1040 (12:13)", ratio: 960 / 1040 };
+      return { size: "540×600 (9:10)", ratio: 540 / 600 };
     case "span-4":
-      return { size: "720×640 (9:8)", ratio: 720 / 640 };
+      return { size: "480×440 (12:11)", ratio: 480 / 440 };
     case "span-3":
-      return { size: "640×640 (1:1)", ratio: 1.0 };
+      return { size: "480×480 (1:1)", ratio: 1.0 };
     default:
-      return { size: "960×600 (16:10)", ratio: 1.6 };
+      return { size: "1080×810 (4:3)", ratio: 1080 / 810 };
   }
 }
 
@@ -852,15 +855,15 @@ export function AdminCostSharingThemes() {
         seen.add(`${label}|${clean}`);
         images.push({ label, url: clean, recommendedSize: size, targetRatio: ratio });
       };
-      pushImg("主画报 posterUrl", obj.posterUrl, "960×600 (16:10)", 1.6);
-      pushImg("悬浮挂件 fabUrl", obj.fabUrl, "320×320 (1:1)", 1.0);
+      pushImg("主画报 posterUrl", obj.posterUrl, "1080×810 (4:3)", 1080 / 810);
+      pushImg("悬浮挂件 fabUrl", obj.fabUrl, "360×360 (1:1)", 1.0);
       if (obj.fabAnimUrl) {
-        pushImg("动图挂件 fabAnimUrl", obj.fabAnimUrl, "320×320 (1:1 GIF)", 1.0);
+        pushImg("动图挂件 fabAnimUrl", obj.fabAnimUrl, "200×200 (1:1 GIF)", 1.0);
       }
       if (Array.isArray(obj.cards)) {
         obj.cards.forEach((c: any, idx: number) => {
           if (c && typeof c.bgImage === "string" && c.bgImage.trim()) {
-            const spec = recommendedSpecForSpan(c.span);
+            const spec = recommendedSpecForSpan(c.span, c.type);
             pushImg(
               `卡片#${idx + 1} ${c.type || "card"} (${c.span || ""})`,
               c.bgImage,
