@@ -108,7 +108,7 @@ export function AdminCostSharingThemes() {
   const [accountsLoading, setAccountsLoading] = useState(false);
   const [accountsError, setAccountsError] = useState("");
   const [accountKeyword, setAccountKeyword] = useState("");
-  const [onlyWhitelist, setOnlyWhitelist] = useState(false);
+  const [submittedKeyword, setSubmittedKeyword] = useState("");
   const [busyAccountId, setBusyAccountId] = useState<number | null>(null);
   const [editingAccount, setEditingAccount] = useState<AdminAccountEntitlement | null>(null);
   const [editTicketsDraft, setEditTicketsDraft] = useState("0");
@@ -194,7 +194,15 @@ export function AdminCostSharingThemes() {
   };
 
   const handleSearchAccounts = () => {
-    fetchGateAndAccounts(accountKeyword);
+    const kw = accountKeyword.trim();
+    setSubmittedKeyword(kw);
+    fetchGateAndAccounts(kw);
+  };
+
+  const handleClearAccountSearch = () => {
+    setAccountKeyword("");
+    setSubmittedKeyword("");
+    fetchGateAndAccounts("");
   };
 
   const handleUpdateAccountEntitlement = async (
@@ -479,9 +487,10 @@ export function AdminCostSharingThemes() {
     [accounts]
   );
 
+  // 未输入搜索词时默认仅展示已开启免限白名单的用户，避免平铺大量普通用户撑长页面
   const visibleAccounts = useMemo(
-    () => (onlyWhitelist ? accounts.filter((a) => a.themeUnlimited) : accounts),
-    [accounts, onlyWhitelist]
+    () => (submittedKeyword ? accounts : accounts.filter((a) => a.themeUnlimited)),
+    [accounts, submittedKeyword]
   );
 
   if (loading && !catalog) {
@@ -679,44 +688,65 @@ export function AdminCostSharingThemes() {
             >
               搜索
             </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant={onlyWhitelist ? "default" : "outline"}
-              onClick={() => setOnlyWhitelist((v) => !v)}
-            >
-              <Crown className="mr-1 size-3.5" />
-              仅看白名单
-            </Button>
+            {submittedKeyword && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={accountsLoading}
+                onClick={handleClearAccountSearch}
+              >
+                <Crown className="mr-1 size-3.5 text-amber-500" />
+                返回白名单
+              </Button>
+            )}
             <Button
               type="button"
               size="icon"
               variant="outline"
               disabled={accountsLoading}
-              onClick={() => fetchGateAndAccounts(accountKeyword)}
+              onClick={() => fetchGateAndAccounts(submittedKeyword)}
               className="size-9"
-              title="刷新用户列表"
+              title="刷新"
             >
               <RefreshCw className={`size-3.5 ${accountsLoading ? "animate-spin" : ""}`} />
             </Button>
           </div>
         </div>
 
+        {submittedKeyword && !accountsError && (
+          <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
+            <span>
+              搜索「<strong className="text-foreground">{submittedKeyword}</strong>」找到{" "}
+              <strong className="text-foreground">{visibleAccounts.length}</strong> 位用户
+            </span>
+            <button
+              type="button"
+              onClick={handleClearAccountSearch}
+              className="text-primary hover:underline"
+            >
+              清空搜索
+            </button>
+          </div>
+        )}
+
         {accountsError ? (
           <div className="mt-3 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive">
             {accountsError}
           </div>
         ) : accountsLoading && !accounts.length ? (
-          <div className="mt-4 flex items-center justify-center gap-2 py-8 text-xs text-muted-foreground">
+          <div className="mt-4 flex items-center justify-center gap-2 py-6 text-xs text-muted-foreground">
             <Spinner className="size-4 text-primary" />
-            正在读取用户权益列表...
+            正在查询用户权益...
           </div>
         ) : !visibleAccounts.length ? (
-          <div className="mt-4 rounded-xl border border-dashed border-border py-8 text-center text-xs text-muted-foreground">
-            {onlyWhitelist ? "暂无已开启免限白名单的用户" : "未找到匹配的用户账号"}
+          <div className="mt-4 rounded-xl border border-dashed border-border px-4 py-6 text-center text-xs text-muted-foreground">
+            {submittedKeyword
+              ? `未找到匹配「${submittedKeyword}」的用户账号，可尝试输入精确账号 ID`
+              : "当前暂无免限白名单用户，在上方输入账号 ID（如 1）或微信昵称搜索后即可一键添加"}
           </div>
         ) : (
-          <div className="mt-4 space-y-2.5">
+          <div className="mt-3 max-h-[420px] space-y-2.5 overflow-y-auto pr-1">
             {visibleAccounts.map((acc) => {
               const busy = busyAccountId === acc.accountId;
               return (
