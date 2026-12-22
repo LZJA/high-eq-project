@@ -3,15 +3,23 @@ import axios from "axios";
 import { toast } from "sonner";
 import {
   CheckCircle2,
+  Crown,
   Eye,
   EyeOff,
   FolderPlus,
+  Gift,
   Layers,
+  Lock,
   Palette,
+  Plus,
   RefreshCw,
+  Search,
   ShieldAlert,
   Sparkles,
+  Ticket,
   Trash2,
+  Unlock,
+  Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -45,7 +53,21 @@ interface ThemePack {
   quickMenuIcons: Record<string, string>;
   cards: Record<string, unknown>[];
   sortOrder: number;
+  unlockMode?: "FREE" | "TICKET" | string;
+  priceCents?: number;
   enabled: boolean;
+}
+
+interface AdminAccountEntitlement {
+  accountId: number;
+  displayName: string;
+  themeUnlimited: boolean;
+  tickets: number;
+  extraSlots: number;
+  maxSlots: number;
+  invitedCount: number;
+  savedThemeCount: number;
+  unlockedPackCount: number;
 }
 
 interface ThemeCatalogResponse {
@@ -79,6 +101,19 @@ export function AdminCostSharingThemes() {
   const [newCatSort, setNewCatSort] = useState("50");
   const [creatingCat, setCreatingCat] = useState(false);
 
+  // 拉新兑换券总开关 + 用户白名单与权益状态
+  const [referralGateEnabled, setReferralGateEnabled] = useState<boolean>(true);
+  const [savingGate, setSavingGate] = useState(false);
+  const [accounts, setAccounts] = useState<AdminAccountEntitlement[]>([]);
+  const [accountsLoading, setAccountsLoading] = useState(false);
+  const [accountsError, setAccountsError] = useState("");
+  const [accountKeyword, setAccountKeyword] = useState("");
+  const [onlyWhitelist, setOnlyWhitelist] = useState(false);
+  const [busyAccountId, setBusyAccountId] = useState<number | null>(null);
+  const [editingAccount, setEditingAccount] = useState<AdminAccountEntitlement | null>(null);
+  const [editTicketsDraft, setEditTicketsDraft] = useState("0");
+  const [editExtraSlotsDraft, setEditExtraSlotsDraft] = useState("0");
+
   const fetchCatalog = useCallback(async () => {
     setLoading(true);
     setError("");
@@ -102,9 +137,134 @@ export function AdminCostSharingThemes() {
     }
   }, []);
 
+  const fetchGateAndAccounts = useCallback(async (keyword = "") => {
+    setAccountsLoading(true);
+    setAccountsError("");
+    try {
+      const [gateRes, accRes] = await Promise.all([
+        axios.get("/api/admin/cost-sharing/themes/gate", { headers: authHeaders() }).catch(() => null),
+        axios.get("/api/admin/cost-sharing/themes/accounts", {
+          headers: authHeaders(),
+          params: keyword.trim() ? { keyword: keyword.trim() } : undefined,
+        }),
+      ]);
+      if (gateRes?.data?.data && typeof gateRes.data.data.referralGateEnabled === "boolean") {
+        setReferralGateEnabled(gateRes.data.data.referralGateEnabled);
+      }
+      const list = Array.isArray(accRes.data?.data) ? accRes.data.data : [];
+      setAccounts(list);
+    } catch (err: any) {
+      setAccountsError(
+        err?.response?.data?.message ||
+          err?.message ||
+          "加载用户权益列表失败（请确认小脑瓜后端已部署最新拉新权益接口）"
+      );
+    } finally {
+      setAccountsLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     fetchCatalog();
-  }, [fetchCatalog]);
+    fetchGateAndAccounts("");
+  }, [fetchCatalog, fetchGateAndAccounts]);
+
+  const handleToggleReferralGate = async (nextEnabled: boolean) => {
+    if (savingGate) return;
+    setSavingGate(true);
+    try {
+      const res = await axios.put(
+        "/api/admin/cost-sharing/themes/gate",
+        { referralGateEnabled: nextEnabled },
+        { headers: authHeaders() }
+      );
+      const actual = res.data?.data?.referralGateEnabled;
+      setReferralGateEnabled(typeof actual === "boolean" ? actual : nextEnabled);
+      toast.success(
+        nextEnabled
+          ? "已开启拉新解锁与槽位限制（普通用户免费 3 槽位 + 4 套精品）"
+          : "已开启全站限时免费体验（所有用户临时畅享全站主题与 30 槽位）"
+      );
+      fetchGateAndAccounts(accountKeyword);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || err?.message || "切换运营总开关失败");
+    } finally {
+      setSavingGate(false);
+    }
+  };
+
+  const handleSearchAccounts = () => {
+    fetchGateAndAccounts(accountKeyword);
+  };
+
+  const handleUpdateAccountEntitlement = async (
+    accountId: number,
+    payload: Record<string, unknown>,
+    successMsg: string
+  ) => {
+    if (busyAccountId !== null) return;
+    setBusyAccountId(accountId);
+    try {
+      const res = await axios.put(
+        `/api/admin/cost-sharing/themes/accounts/${accountId}/entitlement`,
+        payload,
+        { headers: authHeaders() }
+      );
+      const updated: AdminAccountEntitlement | null = res.data?.data ?? null;
+      if (updated) {
+        setAccounts((prev) => prev.map((a) => (a.accountId === accountId ? updated : a)));
+      }
+      toast.success(successMsg);
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || err?.message || "更新用户权益失败");
+    } finally {
+      setBusyAccountId(null);
+    }
+  };
+
+  const openEditAccountModal = (acc: AdminAccountEntitlement) => {
+    setEditingAccount(acc);
+    setEditTicketsDraft(String(acc.tickets ?? 0));
+    setEditExtraSlotsDraft(String(acc.extraSlots ?? 0));
+  };
+
+  const handleSubmitEditAccount = async () => {
+    if (!editingAccount) return;
+    const tickets = Math.max(0, Math.min(999, Math.floor(Number(editTicketsDraft) || 0)));
+    const extraSlots = Math.max(0, Math.min(27, Math.floor(Number(editExtraSlotsDraft) || 0)));
+    await handleUpdateAccountEntitlement(
+      editingAccount.accountId,
+      { tickets, extraSlots },
+      `已更新「${editingAccount.displayName}」权益（${tickets} 券，额外 +${extraSlots} 槽位）`
+    );
+    setEditingAccount(null);
+  };
+
+  const handleTogglePackUnlockMode = async (pack: ThemePack) => {
+    if (busyPackKey) return;
+    const nextMode = pack.unlockMode === "TICKET" ? "FREE" : "TICKET";
+    setBusyPackKey(pack.key);
+    try {
+      await axios.post(
+        "/api/admin/cost-sharing/themes/packs",
+        {
+          ...pack,
+          unlockMode: nextMode,
+        },
+        { headers: authHeaders() }
+      );
+      toast.success(
+        nextMode === "FREE"
+          ? `「${pack.name}」已设为全站免费体验`
+          : `「${pack.name}」已设为需 1 张装扮券解锁`
+      );
+      await fetchCatalog();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || err?.message || "切换解锁方式失败");
+    } finally {
+      setBusyPackKey(null);
+    }
+  };
 
   const handleToggleMaintenance = async (nextMode: boolean) => {
     if (savingMaintenance) return;
@@ -314,6 +474,16 @@ export function AdminCostSharingThemes() {
     [catalog]
   );
 
+  const whitelistCount = useMemo(
+    () => accounts.filter((a) => a.themeUnlimited).length,
+    [accounts]
+  );
+
+  const visibleAccounts = useMemo(
+    () => (onlyWhitelist ? accounts.filter((a) => a.themeUnlimited) : accounts),
+    [accounts, onlyWhitelist]
+  );
+
   if (loading && !catalog) {
     return (
       <div className="flex min-h-[260px] flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-card p-8">
@@ -435,7 +605,306 @@ export function AdminCostSharingThemes() {
         </div>
       </section>
 
-      {/* 2. 动态主题类目管理 */}
+      {/* 2. 用户免限白名单与装扮权益管理 */}
+      <section className="rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <Users className="size-4 text-primary" />
+              <h3 className="text-sm font-bold text-foreground sm:text-base">
+                用户免限白名单与装扮权益
+              </h3>
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                <Crown className="size-3" />
+                白名单 {whitelistCount} 人
+              </span>
+              <span
+                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                  referralGateEnabled
+                    ? "bg-primary/10 text-primary"
+                    : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                }`}
+              >
+                {referralGateEnabled ? "拉新限制运行中（免费 3 槽位）" : "活动限免中（全站免限）"}
+              </span>
+            </div>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              开启白名单的账号（如本人与亲友）可免限使用全部精品主题与 30 个自定义主题槽位，且发出的分享仍可正常送新好友 1 张装扮券。
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={savingGate}
+              onClick={() => handleToggleReferralGate(!referralGateEnabled)}
+              className="flex-1 sm:flex-none"
+            >
+              {savingGate ? (
+                <Spinner className="mr-1.5 size-3.5" />
+              ) : referralGateEnabled ? (
+                <Gift className="mr-1.5 size-3.5 text-emerald-600" />
+              ) : (
+                <Lock className="mr-1.5 size-3.5 text-primary" />
+              )}
+              {referralGateEnabled ? "开启全站限时免费" : "恢复拉新限制"}
+            </Button>
+          </div>
+        </div>
+
+        {/* 搜索与筛选工具栏 */}
+        <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+            <input
+              type="text"
+              value={accountKeyword}
+              onChange={(e) => setAccountKeyword(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handleSearchAccounts();
+              }}
+              placeholder="输入账号 ID（如 1）或微信昵称搜索..."
+              className="h-9 w-full rounded-lg border border-border bg-background pl-8 pr-3 text-xs text-foreground outline-none focus:border-primary sm:text-sm"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              disabled={accountsLoading}
+              onClick={handleSearchAccounts}
+            >
+              搜索
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={onlyWhitelist ? "default" : "outline"}
+              onClick={() => setOnlyWhitelist((v) => !v)}
+            >
+              <Crown className="mr-1 size-3.5" />
+              仅看白名单
+            </Button>
+            <Button
+              type="button"
+              size="icon"
+              variant="outline"
+              disabled={accountsLoading}
+              onClick={() => fetchGateAndAccounts(accountKeyword)}
+              className="size-9"
+              title="刷新用户列表"
+            >
+              <RefreshCw className={`size-3.5 ${accountsLoading ? "animate-spin" : ""}`} />
+            </Button>
+          </div>
+        </div>
+
+        {accountsError ? (
+          <div className="mt-3 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive">
+            {accountsError}
+          </div>
+        ) : accountsLoading && !accounts.length ? (
+          <div className="mt-4 flex items-center justify-center gap-2 py-8 text-xs text-muted-foreground">
+            <Spinner className="size-4 text-primary" />
+            正在读取用户权益列表...
+          </div>
+        ) : !visibleAccounts.length ? (
+          <div className="mt-4 rounded-xl border border-dashed border-border py-8 text-center text-xs text-muted-foreground">
+            {onlyWhitelist ? "暂无已开启免限白名单的用户" : "未找到匹配的用户账号"}
+          </div>
+        ) : (
+          <div className="mt-4 space-y-2.5">
+            {visibleAccounts.map((acc) => {
+              const busy = busyAccountId === acc.accountId;
+              return (
+                <div
+                  key={acc.accountId}
+                  className={`flex flex-col gap-3 rounded-xl border p-3.5 transition-colors sm:flex-row sm:items-center sm:justify-between ${
+                    acc.themeUnlimited
+                      ? "border-amber-500/40 bg-amber-500/5"
+                      : "border-border bg-background"
+                  }`}
+                >
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-[11px] font-semibold text-muted-foreground">
+                        #{acc.accountId}
+                      </span>
+                      <span className="text-sm font-bold text-foreground">{acc.displayName}</span>
+                      {acc.themeUnlimited ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                          <Crown className="size-3" />
+                          免限白名单
+                        </span>
+                      ) : (
+                        <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                          普通用户
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                      <span className="inline-flex items-center gap-1">
+                        <Ticket className="size-3 text-primary" />
+                        装扮券：<strong className="text-foreground">{acc.tickets}</strong> 张
+                      </span>
+                      <span>
+                        我的主题槽位：<strong className="text-foreground">{acc.savedThemeCount}</strong> / {acc.maxSlots}
+                        {!acc.themeUnlimited && acc.extraSlots > 0 && `（已扩容 +${acc.extraSlots}）`}
+                      </span>
+                      <span>
+                        已邀好友：<strong className="text-foreground">{acc.invitedCount}</strong> 人
+                      </span>
+                      <span>
+                        已解锁精品：<strong className="text-foreground">{acc.unlockedPackCount}</strong> 套
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5 sm:shrink-0">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={acc.themeUnlimited ? "outline" : "default"}
+                      disabled={busy}
+                      onClick={() =>
+                        handleUpdateAccountEntitlement(
+                          acc.accountId,
+                          { themeUnlimited: !acc.themeUnlimited },
+                          !acc.themeUnlimited
+                            ? `已为「${acc.displayName} (#${acc.accountId})」开启免限白名单 ✨`
+                            : `已取消「${acc.displayName} (#${acc.accountId})」的免限白名单`
+                        )
+                      }
+                      className={
+                        acc.themeUnlimited
+                          ? "h-8 border-amber-500/50 text-xs text-amber-700 hover:bg-amber-500/10 dark:text-amber-300"
+                          : "h-8 bg-amber-500 text-xs text-white hover:bg-amber-600"
+                      }
+                    >
+                      {busy ? (
+                        <Spinner className="mr-1 size-3" />
+                      ) : (
+                        <Crown className="mr-1 size-3.5" />
+                      )}
+                      {acc.themeUnlimited ? "取消白名单" : "设为白名单免限"}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      disabled={busy}
+                      onClick={() =>
+                        handleUpdateAccountEntitlement(
+                          acc.accountId,
+                          { addTickets: 1 },
+                          `已为「${acc.displayName}」补发 +1 张装扮券`
+                        )
+                      }
+                      className="h-8 px-2.5 text-xs"
+                    >
+                      <Plus className="mr-0.5 size-3" />
+                      1券
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      disabled={busy}
+                      onClick={() =>
+                        handleUpdateAccountEntitlement(
+                          acc.accountId,
+                          { addExtraSlots: 2 },
+                          `已为「${acc.displayName}」扩容 +2 个主题槽位`
+                        )
+                      }
+                      className="h-8 px-2.5 text-xs"
+                    >
+                      <Plus className="mr-0.5 size-3" />
+                      2槽位
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      disabled={busy}
+                      onClick={() => openEditAccountModal(acc)}
+                      className="h-8 px-2 text-xs text-muted-foreground hover:text-foreground"
+                    >
+                      精确调整
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* 精确调整券数与槽位弹层 */}
+        {editingAccount && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+            onClick={() => setEditingAccount(null)}
+          >
+            <div
+              className="w-full max-w-md rounded-2xl border border-border bg-card p-5 shadow-xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h4 className="text-base font-bold text-foreground">
+                调整「{editingAccount.displayName} (#{editingAccount.accountId})」权益
+              </h4>
+              <p className="mt-1 text-xs text-muted-foreground">
+                基础免费槽位为 3 个，总上限 30 个（额外槽位范围 0～27）。
+              </p>
+              <div className="mt-4 space-y-3">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                    可用装扮兑换券数量（0～999）
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={999}
+                    value={editTicketsDraft}
+                    onChange={(e) => setEditTicketsDraft(e.target.value)}
+                    className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                    额外扩容主题槽位数（0～27，总可用 = 3 + 额外槽位）
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={27}
+                    value={editExtraSlotsDraft}
+                    onChange={(e) => setEditExtraSlotsDraft(e.target.value)}
+                    className="h-9 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-primary"
+                  />
+                </div>
+              </div>
+              <div className="mt-5 flex justify-end gap-2">
+                <Button type="button" size="sm" variant="outline" onClick={() => setEditingAccount(null)}>
+                  取消
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={busyAccountId === editingAccount.accountId}
+                  onClick={handleSubmitEditAccount}
+                >
+                  保存调整
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* 3. 动态主题类目管理 */}
       <section className="rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-6">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
@@ -624,6 +1093,31 @@ export function AdminCostSharingThemes() {
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={busy}
+                      onClick={() => handleTogglePackUnlockMode(pack)}
+                      className={`h-7 px-2 text-[11px] ${
+                        pack.unlockMode === "TICKET"
+                          ? "border-amber-500/40 bg-amber-500/10 text-amber-700 hover:bg-amber-500/20 dark:text-amber-300"
+                          : "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300"
+                      }`}
+                      title="切换免费体验或 1 张兑换券解锁"
+                    >
+                      {pack.unlockMode === "TICKET" ? (
+                        <>
+                          <Lock className="mr-1 size-3" />
+                          1券
+                        </>
+                      ) : (
+                        <>
+                          <Unlock className="mr-1 size-3" />
+                          免费
+                        </>
+                      )}
+                    </Button>
                     <Button
                       type="button"
                       size="sm"

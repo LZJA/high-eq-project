@@ -105,6 +105,44 @@ public class AdminCostSharingThemesController {
         return ApiResponse.success("缓存已刷新", forward("POST", target, null));
     }
 
+    @GetMapping("/gate")
+    public ApiResponse<JsonNode> getReferralGate(@RequestHeader("Authorization") String authorization) {
+        requireAdmin(authorization);
+        String target = normalizeBaseUrl() + "/internal/admin/official-themes/gate";
+        return ApiResponse.success("获取成功", forward("GET", target, null));
+    }
+
+    @PutMapping("/gate")
+    public ApiResponse<JsonNode> updateReferralGate(
+            @RequestHeader("Authorization") String authorization,
+            @RequestBody JsonNode payload) {
+        requireAdmin(authorization);
+        String target = normalizeBaseUrl() + "/internal/admin/official-themes/gate";
+        return ApiResponse.success("活动总开关已更新", forward("PUT", target, payload));
+    }
+
+    @GetMapping("/accounts")
+    public ApiResponse<JsonNode> listAccounts(
+            @RequestHeader("Authorization") String authorization,
+            @RequestParam(required = false) String keyword) {
+        requireAdmin(authorization);
+        String query = (keyword == null || keyword.isBlank())
+                ? ""
+                : ("?keyword=" + URLEncoder.encode(keyword.trim(), StandardCharsets.UTF_8));
+        String target = normalizeBaseUrl() + "/internal/admin/official-themes/accounts" + query;
+        return ApiResponse.success("获取成功", forward("GET", target, null));
+    }
+
+    @PutMapping("/accounts/{accountId}/entitlement")
+    public ApiResponse<JsonNode> updateAccountEntitlement(
+            @RequestHeader("Authorization") String authorization,
+            @PathVariable Long accountId,
+            @RequestBody JsonNode payload) {
+        requireAdmin(authorization);
+        String target = normalizeBaseUrl() + "/internal/admin/official-themes/accounts/" + accountId + "/entitlement";
+        return ApiResponse.success("用户权益已更新", forward("PUT", target, payload));
+    }
+
     private JsonNode forward(String method, String url, JsonNode body) {
         if (internalAdminKey == null || internalAdminKey.isBlank()) {
             throw new IllegalStateException("后端尚未配置 COST_SHARING_INTERNAL_ADMIN_KEY，请先在环境变量中配置共享密钥");
