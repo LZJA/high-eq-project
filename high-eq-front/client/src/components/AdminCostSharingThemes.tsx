@@ -1,0 +1,627 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import axios from "axios";
+import { toast } from "sonner";
+import {
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  FolderPlus,
+  Layers,
+  Palette,
+  RefreshCw,
+  ShieldAlert,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
+
+interface ThemeCategory {
+  key: string;
+  label: string;
+  sortOrder: number;
+  enabled: boolean;
+}
+
+interface ThemePack {
+  key: string;
+  slug: string;
+  name: string;
+  categoryKey: string;
+  category: string;
+  badge: string;
+  tagline: string;
+  isDark: boolean;
+  bgColor: string;
+  bgMode: string;
+  accentColor: string;
+  swatches: string[];
+  posterUrl: string;
+  fabUrl: string;
+  fabAnimUrl?: string | null;
+  fabImageFit: string;
+  backgrounds: Record<string, string>;
+  stickers: Record<string, string>;
+  quickMenuIcons: Record<string, string>;
+  cards: Record<string, unknown>[];
+  sortOrder: number;
+  enabled: boolean;
+}
+
+interface ThemeCatalogResponse {
+  version: number;
+  maintenanceMode: boolean;
+  maintenanceMessage: string;
+  categories: ThemeCategory[];
+  packs: ThemePack[];
+}
+
+function authHeaders() {
+  const token = localStorage.getItem("access_token");
+  return { Authorization: `Bearer ${token}` };
+}
+
+export function AdminCostSharingThemes() {
+  const [catalog, setCatalog] = useState<ThemeCatalogResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [savingMaintenance, setSavingMaintenance] = useState(false);
+  const [maintenanceMsgDraft, setMaintenanceMsgDraft] = useState("");
+  const [evictingCache, setEvictingCache] = useState(false);
+
+  const [busyCategoryKey, setBusyCategoryKey] = useState<string | null>(null);
+  const [busyPackKey, setBusyPackKey] = useState<string | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<string>("all");
+
+  const [newCatOpen, setNewCatOpen] = useState(false);
+  const [newCatKey, setNewCatKey] = useState("");
+  const [newCatLabel, setNewCatLabel] = useState("");
+  const [newCatSort, setNewCatSort] = useState("50");
+  const [creatingCat, setCreatingCat] = useState(false);
+
+  const fetchCatalog = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await axios.get("/api/admin/cost-sharing/themes/catalog", {
+        headers: authHeaders(),
+      });
+      const data: ThemeCatalogResponse | null = res.data?.data ?? null;
+      setCatalog(data);
+      if (data) {
+        setMaintenanceMsgDraft(data.maintenanceMessage || "主题商店正在装修升级中，敬请期待 ✨");
+      }
+    } catch (err: any) {
+      setError(
+        err?.response?.data?.message ||
+          err?.message ||
+          "加载主题配置失败，请确认小脑瓜后端已部署最新动态主题接口"
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchCatalog();
+  }, [fetchCatalog]);
+
+  const handleToggleMaintenance = async (nextMode: boolean) => {
+    if (savingMaintenance) return;
+    setSavingMaintenance(true);
+    try {
+      const res = await axios.put(
+        "/api/admin/cost-sharing/themes/maintenance",
+        {
+          maintenanceMode: nextMode,
+          maintenanceMessage: maintenanceMsgDraft.trim() || "主题商店正在装修升级中，敬请期待 ✨",
+        },
+        { headers: authHeaders() }
+      );
+      const updated: ThemeCatalogResponse | null = res.data?.data ?? null;
+      if (updated) {
+        setCatalog(updated);
+        setMaintenanceMsgDraft(updated.maintenanceMessage || "");
+      }
+      toast.success(
+        nextMode
+          ? "已开启「提审装修升级模式」：小程序主题库已隐藏全部官方素材"
+          : "已恢复正常营业：小程序已重新展示全部已上架官方主题"
+      );
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || err?.message || "切换开关失败");
+    } finally {
+      setSavingMaintenance(false);
+    }
+  };
+
+  const handleSaveMaintenanceMessage = async () => {
+    if (savingMaintenance || !catalog) return;
+    setSavingMaintenance(true);
+    try {
+      const res = await axios.put(
+        "/api/admin/cost-sharing/themes/maintenance",
+        {
+          maintenanceMode: catalog.maintenanceMode,
+          maintenanceMessage: maintenanceMsgDraft.trim() || "主题商店正在装修升级中，敬请期待 ✨",
+        },
+        { headers: authHeaders() }
+      );
+      const updated: ThemeCatalogResponse | null = res.data?.data ?? null;
+      if (updated) {
+        setCatalog(updated);
+        setMaintenanceMsgDraft(updated.maintenanceMessage || "");
+      }
+      toast.success("提示文案已保存并立即生效");
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || err?.message || "保存提示文案失败");
+    } finally {
+      setSavingMaintenance(false);
+    }
+  };
+
+  const handleEvictCache = async () => {
+    if (evictingCache) return;
+    setEvictingCache(true);
+    try {
+      await axios.post("/api/admin/cost-sharing/themes/cache/evict", null, {
+        headers: authHeaders(),
+      });
+      await fetchCatalog();
+      toast.success("服务端主题缓存已刷新");
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || err?.message || "刷新缓存失败");
+    } finally {
+      setEvictingCache(false);
+    }
+  };
+
+  const handleToggleCategory = async (cat: ThemeCategory) => {
+    if (busyCategoryKey) return;
+    setBusyCategoryKey(cat.key);
+    try {
+      await axios.post(
+        "/api/admin/cost-sharing/themes/categories",
+        {
+          key: cat.key,
+          label: cat.label,
+          sortOrder: cat.sortOrder,
+          enabled: !cat.enabled,
+        },
+        { headers: authHeaders() }
+      );
+      toast.success(!cat.enabled ? `已启用类目「${cat.label}」` : `已停用类目「${cat.label}」（旗下主题同步隐藏）`);
+      await fetchCatalog();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || err?.message || "更新类目状态失败");
+    } finally {
+      setBusyCategoryKey(null);
+    }
+  };
+
+  const handleCreateCategory = async () => {
+    const key = newCatKey.trim().toLowerCase();
+    const label = newCatLabel.trim();
+    const sortOrder = Number(newCatSort) || 50;
+    if (!/^[a-z0-9][a-z0-9_-]{1,39}$/.test(key)) {
+      toast.error("类目 key 需为 2-40 位小写字母/数字/短横线，例如 retro");
+      return;
+    }
+    if (!label) {
+      toast.error("请填写类目展示名称");
+      return;
+    }
+    setCreatingCat(true);
+    try {
+      await axios.post(
+        "/api/admin/cost-sharing/themes/categories",
+        { key, label, sortOrder, enabled: true },
+        { headers: authHeaders() }
+      );
+      toast.success(`已新增类目「${label}」`);
+      setNewCatKey("");
+      setNewCatLabel("");
+      setNewCatSort("50");
+      setNewCatOpen(false);
+      await fetchCatalog();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || err?.message || "新增类目失败");
+    } finally {
+      setCreatingCat(false);
+    }
+  };
+
+  const handleDeleteCategory = async (cat: ThemeCategory) => {
+    if (busyCategoryKey) return;
+    if (!window.confirm(`确认删除类目「${cat.label} (${cat.key})」吗？（仅无主题引用时可删除）`)) {
+      return;
+    }
+    setBusyCategoryKey(cat.key);
+    try {
+      await axios.delete(`/api/admin/cost-sharing/themes/categories/${encodeURIComponent(cat.key)}`, {
+        headers: authHeaders(),
+      });
+      toast.success(`已删除类目「${cat.label}」`);
+      if (selectedCategory === cat.key) setSelectedCategory("all");
+      await fetchCatalog();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || err?.message || "删除类目失败");
+    } finally {
+      setBusyCategoryKey(null);
+    }
+  };
+
+  const handleTogglePack = async (pack: ThemePack) => {
+    if (busyPackKey) return;
+    setBusyPackKey(pack.key);
+    try {
+      await axios.post(
+        "/api/admin/cost-sharing/themes/packs",
+        {
+          ...pack,
+          enabled: !pack.enabled,
+        },
+        { headers: authHeaders() }
+      );
+      toast.success(!pack.enabled ? `已上架「${pack.name}」` : `已下架「${pack.name}」`);
+      await fetchCatalog();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || err?.message || "更新主题上架状态失败");
+    } finally {
+      setBusyPackKey(null);
+    }
+  };
+
+  const categoryCountMap = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const p of catalog?.packs || []) {
+      map.set(p.categoryKey, (map.get(p.categoryKey) || 0) + 1);
+    }
+    return map;
+  }, [catalog]);
+
+  const filteredPacks = useMemo(() => {
+    const list = catalog?.packs || [];
+    if (selectedCategory === "all") return list;
+    return list.filter((p) => p.categoryKey === selectedCategory);
+  }, [catalog, selectedCategory]);
+
+  const enabledPackCount = useMemo(
+    () => (catalog?.packs || []).filter((p) => p.enabled).length,
+    [catalog]
+  );
+
+  if (loading && !catalog) {
+    return (
+      <div className="flex min-h-[260px] flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-card p-8">
+        <Spinner className="size-6 text-primary" />
+        <p className="text-xs text-muted-foreground">正在拉取小脑瓜官方主题与提审开关配置...</p>
+      </div>
+    );
+  }
+
+  if (error && !catalog) {
+    return (
+      <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-5 sm:p-6">
+        <p className="text-sm font-semibold text-destructive">加载主题库配置失败</p>
+        <p className="mt-1 text-xs text-muted-foreground">{error}</p>
+        <Button size="sm" variant="outline" className="mt-4" onClick={fetchCatalog}>
+          <RefreshCw className="mr-1.5 size-3.5" />
+          重试
+        </Button>
+      </div>
+    );
+  }
+
+  const isMaintenance = Boolean(catalog?.maintenanceMode);
+
+  return (
+    <div className="space-y-5">
+      {/* 1. 核心：提审装修升级总开关 */}
+      <section
+        className={`rounded-2xl border p-4 shadow-xs transition-colors sm:p-6 ${
+          isMaintenance
+            ? "border-amber-500/40 bg-amber-500/5"
+            : "border-emerald-500/30 bg-card"
+        }`}
+      >
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              {isMaintenance ? (
+                <ShieldAlert className="size-5 text-amber-500" />
+              ) : (
+                <CheckCircle2 className="size-5 text-emerald-500" />
+              )}
+              <h2 className="text-base font-bold text-foreground sm:text-lg">
+                小程序提审期「装修升级」总开关
+              </h2>
+              <span
+                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                  isMaintenance
+                    ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                    : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                }`}
+              >
+                {isMaintenance ? "提审模式已开启（官方主题已隐藏）" : "正常营业中（全部已上架主题可见）"}
+              </span>
+            </div>
+            <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
+              开启后，小程序端 <code className="rounded bg-secondary px-1 py-0.5 text-[11px]">GET /themes/official</code>{" "}
+              将立即返回空类目与空主题（不暴露任何官方 OSS 主题图片），并在「外观主题」页显示下方提示文案；21 套纯色预设皮肤与用户 DIY 个性主题不受影响。过审后点击恢复即可秒级放开。
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={handleEvictCache}
+              disabled={evictingCache}
+              className="flex-1 sm:flex-none"
+            >
+              <RefreshCw className={`mr-1.5 size-3.5 ${evictingCache ? "animate-spin" : ""}`} />
+              刷新缓存
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={savingMaintenance}
+              onClick={() => handleToggleMaintenance(!isMaintenance)}
+              className={`flex-1 sm:flex-none ${
+                isMaintenance
+                  ? "bg-emerald-600 text-white hover:bg-emerald-700"
+                  : "bg-amber-500 text-white hover:bg-amber-600"
+              }`}
+            >
+              {savingMaintenance ? (
+                <Spinner className="mr-1.5 size-3.5" />
+              ) : isMaintenance ? (
+                <Eye className="mr-1.5 size-3.5" />
+              ) : (
+                <EyeOff className="mr-1.5 size-3.5" />
+              )}
+              {isMaintenance ? "关闭提审模式 · 恢复营业" : "开启提审装修升级模式"}
+            </Button>
+          </div>
+        </div>
+
+        <div className="mt-4 flex flex-col gap-2 border-t border-border/60 pt-4 sm:flex-row sm:items-center">
+          <label className="text-xs font-medium text-muted-foreground sm:w-28 sm:shrink-0">
+            装修提示文案
+          </label>
+          <input
+            type="text"
+            value={maintenanceMsgDraft}
+            onChange={(e) => setMaintenanceMsgDraft(e.target.value)}
+            maxLength={120}
+            placeholder="主题商店正在装修升级中，敬请期待 ✨"
+            className="h-9 flex-1 rounded-lg border border-border bg-background px-3 text-xs text-foreground outline-none focus:border-primary sm:text-sm"
+          />
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            disabled={savingMaintenance}
+            onClick={handleSaveMaintenanceMessage}
+            className="sm:w-auto"
+          >
+            保存文案
+          </Button>
+        </div>
+      </section>
+
+      {/* 2. 动态主题类目管理 */}
+      <section className="rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-6">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-2">
+            <Layers className="size-4 text-primary" />
+            <h3 className="text-sm font-bold text-foreground sm:text-base">
+              动态主题类目（{catalog?.categories.length || 0} 个）
+            </h3>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => setNewCatOpen((v) => !v)}
+            className="w-full sm:w-auto"
+          >
+            <FolderPlus className="mr-1.5 size-3.5" />
+            {newCatOpen ? "收起表单" : "新增风格类目"}
+          </Button>
+        </div>
+
+        {newCatOpen && (
+          <div className="mt-3 grid grid-cols-1 gap-2 rounded-xl border border-border bg-secondary/40 p-3 sm:grid-cols-4">
+            <input
+              type="text"
+              value={newCatKey}
+              onChange={(e) => setNewCatKey(e.target.value)}
+              placeholder="类目 key（如 retro）"
+              className="h-9 rounded-lg border border-border bg-background px-3 text-xs text-foreground outline-none focus:border-primary"
+            />
+            <input
+              type="text"
+              value={newCatLabel}
+              onChange={(e) => setNewCatLabel(e.target.value)}
+              placeholder="展示名称（如 复古胶片风）"
+              className="h-9 rounded-lg border border-border bg-background px-3 text-xs text-foreground outline-none focus:border-primary"
+            />
+            <input
+              type="number"
+              value={newCatSort}
+              onChange={(e) => setNewCatSort(e.target.value)}
+              placeholder="排序（越小越前）"
+              className="h-9 rounded-lg border border-border bg-background px-3 text-xs text-foreground outline-none focus:border-primary"
+            />
+            <Button type="button" size="sm" disabled={creatingCat} onClick={handleCreateCategory}>
+              {creatingCat ? <Spinner className="mr-1.5 size-3.5" /> : <Sparkles className="mr-1.5 size-3.5" />}
+              创建类目
+            </Button>
+          </div>
+        )}
+
+        <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+          {(catalog?.categories || []).map((cat) => {
+            const count = categoryCountMap.get(cat.key) || 0;
+            const busy = busyCategoryKey === cat.key;
+            return (
+              <div
+                key={cat.key}
+                className={`flex items-center justify-between gap-2 rounded-xl border p-3 ${
+                  cat.enabled
+                    ? "border-border bg-background"
+                    : "border-border/60 bg-secondary/40 opacity-75"
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="truncate text-sm font-semibold text-foreground">{cat.label}</span>
+                    <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                      {count} 套
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    key: {cat.key} · 排序 {cat.sortOrder}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={cat.enabled ? "secondary" : "outline"}
+                    disabled={busy}
+                    onClick={() => handleToggleCategory(cat)}
+                    className="h-7 px-2 text-[11px]"
+                  >
+                    {cat.enabled ? "启用中" : "已停用"}
+                  </Button>
+                  {count === 0 && (
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      disabled={busy}
+                      onClick={() => handleDeleteCategory(cat)}
+                      className="size-7 text-muted-foreground hover:text-destructive"
+                      title="删除空类目"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </Button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 3. 官方主题列表与单独上下架 */}
+      <section className="rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-2">
+            <Palette className="size-4 text-primary" />
+            <h3 className="text-sm font-bold text-foreground sm:text-base">
+              官方精品主题（上架 {enabledPackCount} / 共 {catalog?.packs.length || 0} 套）
+            </h3>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => setSelectedCategory("all")}
+              className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                selectedCategory === "all"
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-secondary text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              全部 ({catalog?.packs.length || 0})
+            </button>
+            {(catalog?.categories || []).map((cat) => (
+              <button
+                key={cat.key}
+                type="button"
+                onClick={() => setSelectedCategory(cat.key)}
+                className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                  selectedCategory === cat.key
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-secondary text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {cat.label} ({categoryCountMap.get(cat.key) || 0})
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {filteredPacks.map((pack) => {
+            const busy = busyPackKey === pack.key;
+            return (
+              <div
+                key={pack.key}
+                className={`overflow-hidden rounded-xl border transition-opacity ${
+                  pack.enabled
+                    ? "border-border bg-background"
+                    : "border-border/60 bg-secondary/30 opacity-65"
+                }`}
+              >
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-secondary">
+                  <img
+                    src={`${pack.posterUrl}?x-oss-process=image/resize,m_fill,w_480,h_300,limit_1/format,webp/quality,q_80`}
+                    alt={pack.name}
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
+                  <div className="absolute left-2 top-2 flex items-center gap-1.5">
+                    <span className="rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-xs">
+                      {pack.category}
+                    </span>
+                    {pack.badge && (
+                      <span className="rounded-full bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-slate-800">
+                        {pack.badge}
+                      </span>
+                    )}
+                  </div>
+                  <img
+                    src={`${pack.fabUrl}?x-oss-process=image/resize,m_lfit,w_120,h_120,limit_1/format,webp/quality,q_85`}
+                    alt=""
+                    loading="lazy"
+                    className="absolute bottom-2 right-2 size-10 rounded-full border-2 border-white bg-white object-contain shadow-sm"
+                  />
+                </div>
+
+                <div className="flex items-center justify-between gap-2 p-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-foreground">{pack.name}</p>
+                    <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                      {pack.tagline || pack.slug}
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={pack.enabled ? "secondary" : "outline"}
+                    disabled={busy}
+                    onClick={() => handleTogglePack(pack)}
+                    className="h-7 shrink-0 px-2.5 text-[11px]"
+                  >
+                    {busy ? (
+                      <Spinner className="size-3" />
+                    ) : pack.enabled ? (
+                      "已上架"
+                    ) : (
+                      "已下架"
+                    )}
+                  </Button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    </div>
+  );
+}
