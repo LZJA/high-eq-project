@@ -2,15 +2,22 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { toast } from "sonner";
 import {
+  AlertTriangle,
   CheckCircle2,
+  Copy,
   Crown,
+  Download,
   Eye,
   EyeOff,
+  FileCode2,
   FolderPlus,
   Gift,
+  Image as ImageIcon,
+  Info,
   Layers,
   Lock,
   Palette,
+  Pencil,
   Plus,
   RefreshCw,
   Search,
@@ -19,7 +26,10 @@ import {
   Ticket,
   Trash2,
   Unlock,
+  Upload,
   Users,
+  Wand2,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -78,6 +88,320 @@ interface ThemeCatalogResponse {
   packs: ThemePack[];
 }
 
+const OSS_THEME_BASE = "https://image.higheq.top/cost-sharing/official-themes";
+
+interface ImageSizeSpec {
+  slot: string;
+  fileName: string;
+  span: string;
+  size2x: string;
+  ratio: string;
+  ratioNum: number;
+  tip: string;
+}
+
+const IMAGE_SIZE_SPECS: ImageSizeSpec[] = [
+  {
+    slot: "主题主画报 / 画报大卡",
+    fileName: "poster.jpg（或 poster_anim.gif）",
+    span: "posterUrl / span-12x2",
+    size2x: "960 × 600 px",
+    ratio: "16:10 横图",
+    ratioNum: 1.6,
+    tip: "主题商店封面 + 首页大画报；小程序自动 WebP 裁剪，建议 ≤ 300KB",
+  },
+  {
+    slot: "灵动记账悬浮挂件",
+    fileName: "fab.png（动图用 fab_anim.gif）",
+    span: "fabUrl / fabAnimUrl",
+    size2x: "320 × 320 px",
+    ratio: "1:1 正方透明",
+    ratioNum: 1.0,
+    tip: "务必透明底 PNG/GIF，主体居中四周留约 10% 呼吸边距",
+  },
+  {
+    slot: "顶部收支核心横卡",
+    fileName: "bg_summary.jpg（支持 .gif）",
+    span: "span-12（整行横卡）",
+    size2x: "1440 × 480 px",
+    ratio: "3:1 宽横幅",
+    ratioNum: 3.0,
+    tip: "主视觉放右侧或边缘，左侧留出「本月支出」大数字清晰阅读区",
+  },
+  {
+    slot: "预算 / 近期账单大卡",
+    fileName: "bg_budget.jpg",
+    span: "span-12x2（整行大卡）",
+    size2x: "1440 × 840 px",
+    ratio: "12:7 大横卡",
+    ratioNum: 1440 / 840,
+    tip: "画面宜柔和留白，避免高对比元素干扰圆环进度条与账单文字",
+  },
+  {
+    slot: "1/3 中方卡（一行 3 张）",
+    fileName: "card_1.jpg ~ card_3.jpg",
+    span: "span-4",
+    size2x: "720 × 640 px",
+    ratio: "9:8 略横方卡",
+    ratioNum: 720 / 640,
+    tip: "插画主体偏下或偏角，顶部留出分类名与金额展示区",
+  },
+  {
+    slot: "1/4 小方卡（一行 4 张）",
+    fileName: "card_1.jpg ~ card_4.jpg",
+    span: "span-3",
+    size2x: "640 × 640 px",
+    ratio: "1:1 正方小卡",
+    ratioNum: 1.0,
+    tip: "适合贴纸/图标风格插画，保证小尺寸下仍清晰不杂乱",
+  },
+  {
+    slot: "半宽横卡（一行 2 张）",
+    fileName: "bg_half_1.jpg / bg_half_2.jpg",
+    span: "span-6",
+    size2x: "1000 × 600 px",
+    ratio: "5:3 半宽横卡",
+    ratioNum: 1000 / 600,
+    tip: "可做左右连景双卡，中缝衔接更出片",
+  },
+  {
+    slot: "半宽 2×2 大画报",
+    fileName: "poster_tall.jpg",
+    span: "span-6x2",
+    size2x: "960 × 1040 px",
+    ratio: "12:13 略竖",
+    ratioNum: 960 / 1040,
+    tip: "适合配右侧 4 张 span-3 小卡组成杂志拼图首页",
+  },
+];
+
+function buildStandardThemeTemplate(slug = "my-new-theme", defaultCategoryKey = "sweet") {
+  const safeSlug = slug.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "-") || "my-new-theme";
+  const base = `${OSS_THEME_BASE}/${safeSlug}`;
+  const uidPrefix = safeSlug.replace(/[^a-z0-9]/g, "").slice(0, 6) || "tpl";
+  return {
+    _imageSizeGuide: {
+      "说明": "保存时会自动忽略 _imageSizeGuide 字段；只需把图片按下方标准文件名上传到 OSS 目录 official-themes/<你的slug>/，再点「一键替换 OSS 目录」即可。",
+      "poster.jpg": "960×600 px (16:10 横图) — 主题封面主画报 / span-12x2 画报卡",
+      "fab.png": "320×320 px (1:1 透明底 PNG，动图用 fab_anim.gif) — 首页右下角悬浮记账挂件",
+      "bg_summary.jpg": "1440×480 px (3:1 宽横幅，支持 .gif) — 顶部收支核心横卡 span-12",
+      "bg_budget.jpg": "1440×840 px (12:7 大横卡) — 圆环预算大卡 span-12x2",
+      "card_1.jpg ~ card_3.jpg": "720×640 px (9:8，span-4 一行3卡) 或 640×640 px (1:1，span-3 一行4卡)",
+      "bg_half_1.jpg / bg_half_2.jpg": "1000×600 px (5:3，可选 span-6 半宽横卡)",
+      "poster_tall.jpg": "960×1040 px (12:13，可选 span-6x2 半宽2×2大画报)",
+    },
+    key: `official-${safeSlug}`,
+    slug: safeSlug,
+    name: "我的新精品主题",
+    categoryKey: defaultCategoryKey || "sweet",
+    badge: "新品推荐",
+    tagline: "一句话氛围描述 · 含专属首页卡片排布与灵动贴图",
+    isDark: false,
+    bgColor: "#FFF5F8",
+    bgMode: "soft-gradient",
+    accentColor: "#FF5C93",
+    swatches: ["#FFF5F8", "#FFD6E5", "#FF5C93"],
+    posterUrl: `${base}/poster.jpg`,
+    fabUrl: `${base}/fab.png`,
+    fabAnimUrl: "",
+    fabImageFit: "sticker",
+    backgrounds: {
+      summary: `${base}/bg_summary.jpg`,
+      budget: `${base}/bg_budget.jpg`,
+      poster: `${base}/poster.jpg`,
+      cat1: `${base}/card_1.jpg`,
+      cat2: `${base}/card_2.jpg`,
+      cat3: `${base}/card_3.jpg`,
+    },
+    stickers: {},
+    quickMenuIcons: {
+      voice: `${base}/fab.png`,
+      text: `${base}/card_1.jpg`,
+      manual: `${base}/card_2.jpg`,
+      template: `${base}/card_3.jpg`,
+    },
+    cards: [
+      {
+        uid: `${uidPrefix}_sum`,
+        type: "summary",
+        span: "span-12",
+        bgColor: "#FFF5F8",
+        bgOpacity: 96,
+        bgImage: `${base}/bg_summary.jpg`,
+        bgFit: "cover",
+        bgPosX: 50,
+        bgPosY: 50,
+        bgScale: 100,
+        bgImageOpacity: 100,
+        bgRadius: 20,
+        bgMask: 0,
+        textColor: "#3D2330",
+        fontScale: "md",
+        textAlign: "left",
+        textVAlign: "",
+        textBgMode: "none",
+        cfg: { fields: ["expense", "income", "balance"], summarySlides: [] },
+      },
+      {
+        uid: `${uidPrefix}_food`,
+        type: "category",
+        span: "span-4",
+        bgColor: "#FFFFFF",
+        bgOpacity: 96,
+        bgImage: `${base}/card_1.jpg`,
+        bgFit: "cover",
+        bgPosX: 50,
+        bgPosY: 80,
+        bgScale: 100,
+        bgImageOpacity: 100,
+        bgRadius: 20,
+        bgMask: 0,
+        textColor: "#3D2330",
+        fontScale: "md",
+        textAlign: "left",
+        textVAlign: "",
+        textBgMode: "none",
+        cfg: { categoryKey: "cat_food", categoryName: "饮食", entryType: "EXPENSE", period: "month" },
+      },
+      {
+        uid: `${uidPrefix}_shop`,
+        type: "category",
+        span: "span-4",
+        bgColor: "#FFFFFF",
+        bgOpacity: 96,
+        bgImage: `${base}/card_2.jpg`,
+        bgFit: "cover",
+        bgPosX: 50,
+        bgPosY: 80,
+        bgScale: 100,
+        bgImageOpacity: 100,
+        bgRadius: 20,
+        bgMask: 0,
+        textColor: "#3D2330",
+        fontScale: "md",
+        textAlign: "left",
+        textVAlign: "",
+        textBgMode: "none",
+        cfg: { categoryKey: "cat_shopping", categoryName: "购物", entryType: "EXPENSE", period: "month" },
+      },
+      {
+        uid: `${uidPrefix}_week`,
+        type: "period",
+        span: "span-4",
+        bgColor: "#FFFFFF",
+        bgOpacity: 96,
+        bgImage: `${base}/card_3.jpg`,
+        bgFit: "cover",
+        bgPosX: 50,
+        bgPosY: 80,
+        bgScale: 100,
+        bgImageOpacity: 100,
+        bgRadius: 20,
+        bgMask: 0,
+        textColor: "#3D2330",
+        fontScale: "md",
+        textAlign: "left",
+        textVAlign: "",
+        textBgMode: "none",
+        cfg: { period: "week", periods: ["week", "day", "month"] },
+      },
+      {
+        uid: `${uidPrefix}_pos`,
+        type: "poster",
+        span: "span-12x2",
+        bgColor: "#FFF5F8",
+        bgOpacity: 100,
+        bgImage: `${base}/poster.jpg`,
+        bgFit: "cover",
+        bgPosX: 50,
+        bgPosY: 50,
+        bgScale: 100,
+        bgImageOpacity: 100,
+        bgRadius: 20,
+        bgMask: 0,
+        textColor: "#FFFFFF",
+        fontScale: "lg",
+        textAlign: "center",
+        textVAlign: "top",
+        textBgMode: "none",
+        cfg: { overlayMode: "slogan", slogan: "今天也要开心记账 ✨" },
+      },
+      {
+        uid: `${uidPrefix}_bud`,
+        type: "budget",
+        span: "span-12x2",
+        bgColor: "#FFFFFF",
+        bgOpacity: 96,
+        bgImage: `${base}/bg_budget.jpg`,
+        bgFit: "cover",
+        bgPosX: 50,
+        bgPosY: 50,
+        bgScale: 100,
+        bgImageOpacity: 100,
+        bgRadius: 20,
+        bgMask: 8,
+        textColor: "#3D2330",
+        fontScale: "md",
+        textAlign: "left",
+        textVAlign: "",
+        textBgMode: "none",
+        cfg: { scope: "book", bookFilter: "all", budgetSlides: [], showDailyHint: true },
+      },
+      {
+        uid: `${uidPrefix}_rec`,
+        type: "recent",
+        span: "span-12x2",
+        bgColor: "#FFFFFF",
+        bgOpacity: 96,
+        bgImage: "",
+        bgFit: "cover",
+        bgPosX: 50,
+        bgPosY: 50,
+        bgScale: 100,
+        bgImageOpacity: 100,
+        bgRadius: 20,
+        bgMask: 0,
+        textColor: "#3D2330",
+        fontScale: "md",
+        textAlign: "left",
+        textVAlign: "",
+        textBgMode: "none",
+        cfg: { limit: 3, filter: "all", filters: ["all", "expense"] },
+      },
+    ],
+    sortOrder: 15,
+    unlockMode: "TICKET",
+    priceCents: 290,
+    enabled: true,
+  };
+}
+
+interface ExtractedImageItem {
+  label: string;
+  url: string;
+  recommendedSize: string;
+  targetRatio: number;
+}
+
+function recommendedSpecForSpan(span?: string): { size: string; ratio: number } {
+  switch (span) {
+    case "span-12":
+      return { size: "1440×480 (3:1)", ratio: 3.0 };
+    case "span-12x2":
+      return { size: "1440×840 (12:7)", ratio: 1440 / 840 };
+    case "span-6":
+      return { size: "1000×600 (5:3)", ratio: 1000 / 600 };
+    case "span-6x2":
+      return { size: "960×1040 (12:13)", ratio: 960 / 1040 };
+    case "span-4":
+      return { size: "720×640 (9:8)", ratio: 720 / 640 };
+    case "span-3":
+      return { size: "640×640 (1:1)", ratio: 1.0 };
+    default:
+      return { size: "960×600 (16:10)", ratio: 1.6 };
+  }
+}
+
 function authHeaders() {
   const token = localStorage.getItem("access_token");
   return { Authorization: `Bearer ${token}` };
@@ -113,6 +437,17 @@ export function AdminCostSharingThemes() {
   const [editingAccount, setEditingAccount] = useState<AdminAccountEntitlement | null>(null);
   const [editTicketsDraft, setEditTicketsDraft] = useState("0");
   const [editExtraSlotsDraft, setEditExtraSlotsDraft] = useState("0");
+
+  // JSON 导入 / 编辑主题弹窗状态
+  const [jsonModalOpen, setJsonModalOpen] = useState(false);
+  const [jsonModalMode, setJsonModalMode] = useState<"create" | "edit">("create");
+  const [jsonDraft, setJsonDraft] = useState("");
+  const [jsonSlugHelper, setJsonSlugHelper] = useState("");
+  const [savingJsonPack, setSavingJsonPack] = useState(false);
+  const [showSizeGuide, setShowSizeGuide] = useState(true);
+  const [imageProbeMap, setImageProbeMap] = useState<
+    Record<string, { status: "ok" | "error"; w?: number; h?: number }>
+  >({});
 
   const fetchCatalog = useCallback(async () => {
     setLoading(true);
@@ -492,6 +827,228 @@ export function AdminCostSharingThemes() {
     () => (submittedKeyword ? accounts : accounts.filter((a) => a.themeUnlimited)),
     [accounts, submittedKeyword]
   );
+
+  // 实时解析 JSON 编辑器里的结构与所有图片 URL，供预检缩略图与实测尺寸
+  const parsedJsonState = useMemo(() => {
+    if (!jsonModalOpen || !jsonDraft.trim()) {
+      return { ok: false as const, error: "", data: null, images: [] as ExtractedImageItem[] };
+    }
+    try {
+      const obj = JSON.parse(jsonDraft);
+      if (!obj || typeof obj !== "object" || Array.isArray(obj)) {
+        return {
+          ok: false as const,
+          error: "根节点必须是 JSON 对象（{ ... }）",
+          data: null,
+          images: [] as ExtractedImageItem[],
+        };
+      }
+      const images: ExtractedImageItem[] = [];
+      const seen = new Set<string>();
+      const pushImg = (label: string, url: unknown, size: string, ratio: number) => {
+        if (typeof url !== "string") return;
+        const clean = url.trim();
+        if (!/^https?:\/\//i.test(clean) || seen.has(`${label}|${clean}`)) return;
+        seen.add(`${label}|${clean}`);
+        images.push({ label, url: clean, recommendedSize: size, targetRatio: ratio });
+      };
+      pushImg("主画报 posterUrl", obj.posterUrl, "960×600 (16:10)", 1.6);
+      pushImg("悬浮挂件 fabUrl", obj.fabUrl, "320×320 (1:1)", 1.0);
+      if (obj.fabAnimUrl) {
+        pushImg("动图挂件 fabAnimUrl", obj.fabAnimUrl, "320×320 (1:1 GIF)", 1.0);
+      }
+      if (Array.isArray(obj.cards)) {
+        obj.cards.forEach((c: any, idx: number) => {
+          if (c && typeof c.bgImage === "string" && c.bgImage.trim()) {
+            const spec = recommendedSpecForSpan(c.span);
+            pushImg(
+              `卡片#${idx + 1} ${c.type || "card"} (${c.span || ""})`,
+              c.bgImage,
+              spec.size,
+              spec.ratio
+            );
+          }
+        });
+      }
+      if (obj.backgrounds && typeof obj.backgrounds === "object") {
+        Object.entries(obj.backgrounds).forEach(([k, v]) => {
+          if (typeof v === "string" && v.trim() && !images.some((it) => it.url === v.trim())) {
+            const guessSpan = k.toLowerCase().includes("summary")
+              ? "span-12"
+              : k.toLowerCase().includes("budget")
+                ? "span-12x2"
+                : k.toLowerCase().includes("half")
+                  ? "span-6"
+                  : k.toLowerCase().includes("cat")
+                    ? "span-4"
+                    : "poster";
+            const spec = recommendedSpecForSpan(guessSpan);
+            pushImg(`backgrounds.${k}`, v, spec.size, spec.ratio);
+          }
+        });
+      }
+      return { ok: true as const, error: "", data: obj as Record<string, any>, images };
+    } catch (err: any) {
+      return {
+        ok: false as const,
+        error: err?.message || "JSON 语法错误",
+        data: null,
+        images: [] as ExtractedImageItem[],
+      };
+    }
+  }, [jsonModalOpen, jsonDraft]);
+
+  const handleDownloadTemplateJson = () => {
+    const firstCat = catalog?.categories?.[0]?.key || "sweet";
+    const tpl = buildStandardThemeTemplate("my-new-theme", firstCat);
+    const blob = new Blob([JSON.stringify(tpl, null, 2)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "official-theme-template.json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toast.success("已下载标准主题 JSON 模板（内置各部位尺寸说明）");
+  };
+
+  const handleOpenCreateJsonModal = () => {
+    const firstCat = catalog?.categories?.[0]?.key || "sweet";
+    const tpl = buildStandardThemeTemplate("my-new-theme", firstCat);
+    setJsonModalMode("create");
+    setJsonSlugHelper("my-new-theme");
+    setJsonDraft(JSON.stringify(tpl, null, 2));
+    setImageProbeMap({});
+    setShowSizeGuide(true);
+    setJsonModalOpen(true);
+  };
+
+  const handleOpenEditJsonModal = (pack: ThemePack) => {
+    const { category: _omitCategory, ...editable } = pack;
+    setJsonModalMode("edit");
+    setJsonSlugHelper(pack.slug || "");
+    setJsonDraft(JSON.stringify(editable, null, 2));
+    setImageProbeMap({});
+    setShowSizeGuide(false);
+    setJsonModalOpen(true);
+  };
+
+  const handleUploadJsonFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      setJsonDraft(JSON.stringify(parsed, null, 2));
+      if (parsed?.slug && typeof parsed.slug === "string") {
+        setJsonSlugHelper(parsed.slug);
+      }
+      setImageProbeMap({});
+      toast.success(`已导入文件 ${file.name}`);
+    } catch {
+      toast.error("所选文件不是有效的 JSON 格式");
+    }
+  };
+
+  const handleReplaceSlugInJson = () => {
+    const nextSlug = jsonSlugHelper.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "-");
+    if (!nextSlug) {
+      toast.error("请先输入新的 OSS 目录名（slug），如 spring-cherry");
+      return;
+    }
+    if (!parsedJsonState.ok || !parsedJsonState.data) {
+      toast.error("当前 JSON 语法有误，请先修复再替换");
+      return;
+    }
+    const oldSlug = String(parsedJsonState.data.slug || "").trim();
+    let updatedText = jsonDraft;
+    if (oldSlug) {
+      updatedText = updatedText.split(`official-themes/${oldSlug}/`).join(`official-themes/${nextSlug}/`);
+    } else {
+      updatedText = updatedText.replace(/official-themes\/[^/"']+\//g, `official-themes/${nextSlug}/`);
+    }
+    try {
+      const obj = JSON.parse(updatedText);
+      obj.slug = nextSlug;
+      if (jsonModalMode === "create" || !obj.key || obj.key === `official-${oldSlug}`) {
+        obj.key = `official-${nextSlug}`;
+      }
+      setJsonSlugHelper(nextSlug);
+      setJsonDraft(JSON.stringify(obj, null, 2));
+      setImageProbeMap({});
+      toast.success(`已将全部 OSS 目录与 slug 批量替换为「${nextSlug}」`);
+    } catch {
+      toast.error("替换失败，请检查 JSON 结构");
+    }
+  };
+
+  const handleFormatJsonDraft = () => {
+    try {
+      const obj = JSON.parse(jsonDraft);
+      setJsonDraft(JSON.stringify(obj, null, 2));
+      toast.success("已格式化 JSON");
+    } catch (err: any) {
+      toast.error(err?.message || "JSON 语法错误，无法格式化");
+    }
+  };
+
+  const handleCopyJsonDraft = async () => {
+    try {
+      await navigator.clipboard.writeText(jsonDraft);
+      toast.success("已复制当前 JSON 到剪贴板");
+    } catch {
+      toast.error("复制失败，请手动全选复制");
+    }
+  };
+
+  const handleSubmitJsonPack = async () => {
+    if (savingJsonPack) return;
+    if (!parsedJsonState.ok || !parsedJsonState.data) {
+      toast.error(parsedJsonState.error || "请先填写有效的 JSON");
+      return;
+    }
+    const raw = { ...parsedJsonState.data };
+    // 自动剥离以 _ 开头的文档注释字段（如 _imageSizeGuide）及只读的 category 展示名
+    Object.keys(raw).forEach((k) => {
+      if (k.startsWith("_")) delete raw[k];
+    });
+    delete raw.category;
+
+    const requiredText: [string, string][] = [
+      ["key", "主题 key（如 official-spring-cherry）"],
+      ["slug", "目录 slug（如 spring-cherry）"],
+      ["name", "主题名称"],
+      ["categoryKey", "所属类目 categoryKey"],
+      ["posterUrl", "主画报 posterUrl"],
+      ["fabUrl", "悬浮挂件 fabUrl"],
+    ];
+    for (const [field, label] of requiredText) {
+      if (!raw[field] || typeof raw[field] !== "string" || !raw[field].trim()) {
+        toast.error(`缺少必填字段：${label}`);
+        return;
+      }
+    }
+
+    setSavingJsonPack(true);
+    try {
+      await axios.post("/api/admin/cost-sharing/themes/packs", raw, {
+        headers: authHeaders(),
+      });
+      toast.success(
+        jsonModalMode === "create"
+          ? `已创建并上线主题「${raw.name}」，小程序 30 秒内生效`
+          : `已更新主题「${raw.name}」配置`
+      );
+      setJsonModalOpen(false);
+      await fetchCatalog();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || err?.message || "保存主题失败，请检查字段格式");
+    } finally {
+      setSavingJsonPack(false);
+    }
+  };
 
   if (loading && !catalog) {
     return (
@@ -1040,7 +1597,7 @@ export function AdminCostSharingThemes() {
         </div>
       </section>
 
-      {/* 3. 官方主题列表与单独上下架 */}
+      {/* 4. 官方主题列表、JSON 导入与单独上下架 */}
       <section className="rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
@@ -1049,33 +1606,53 @@ export function AdminCostSharingThemes() {
               官方精品主题（上架 {enabledPackCount} / 共 {catalog?.packs.length || 0} 套）
             </h3>
           </div>
-          <div className="flex flex-wrap gap-1.5">
-            <button
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
               type="button"
-              onClick={() => setSelectedCategory("all")}
+              size="sm"
+              variant="outline"
+              onClick={handleDownloadTemplateJson}
+            >
+              <Download className="mr-1.5 size-3.5" />
+              下载标准模板 JSON
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={handleOpenCreateJsonModal}
+            >
+              <Upload className="mr-1.5 size-3.5" />
+              导入 JSON 新建主题
+            </Button>
+          </div>
+        </div>
+
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            onClick={() => setSelectedCategory("all")}
+            className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+              selectedCategory === "all"
+                ? "bg-primary text-primary-foreground"
+                : "bg-secondary text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            全部 ({catalog?.packs.length || 0})
+          </button>
+          {(catalog?.categories || []).map((cat) => (
+            <button
+              key={cat.key}
+              type="button"
+              onClick={() => setSelectedCategory(cat.key)}
               className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                selectedCategory === "all"
+                selectedCategory === cat.key
                   ? "bg-primary text-primary-foreground"
                   : "bg-secondary text-muted-foreground hover:text-foreground"
               }`}
             >
-              全部 ({catalog?.packs.length || 0})
+              {cat.label} ({categoryCountMap.get(cat.key) || 0})
             </button>
-            {(catalog?.categories || []).map((cat) => (
-              <button
-                key={cat.key}
-                type="button"
-                onClick={() => setSelectedCategory(cat.key)}
-                className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                  selectedCategory === cat.key
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-secondary text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {cat.label} ({categoryCountMap.get(cat.key) || 0})
-              </button>
-            ))}
-          </div>
+          ))}
         </div>
 
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -1169,6 +1746,17 @@ export function AdminCostSharingThemes() {
                       size="icon"
                       variant="ghost"
                       disabled={busy}
+                      onClick={() => handleOpenEditJsonModal(pack)}
+                      className="size-7 text-muted-foreground hover:text-primary"
+                      title="编辑主题 JSON（也可改 key/slug 复制为新主题）"
+                    >
+                      <Pencil className="size-3.5" />
+                    </Button>
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      disabled={busy}
                       onClick={() => handleDeletePack(pack)}
                       className="size-7 text-muted-foreground hover:text-destructive"
                       title="删除主题"
@@ -1182,6 +1770,307 @@ export function AdminCostSharingThemes() {
           })}
         </div>
       </section>
+
+      {/* JSON 导入 / 编辑官方主题弹层（含各部位图片标准尺寸表 + OSS 目录一键替换 + 实时图片实测尺寸预检） */}
+      {jsonModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3 sm:p-6"
+          onClick={() => !savingJsonPack && setJsonModalOpen(false)}
+        >
+          <div
+            className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* 弹层顶栏 */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3.5 sm:px-6">
+              <div className="flex items-center gap-2">
+                <FileCode2 className="size-4 text-primary" />
+                <div>
+                  <h4 className="text-sm font-bold text-foreground sm:text-base">
+                    {jsonModalMode === "create" ? "导入 JSON 新建官方精品主题" : "编辑官方主题 JSON 配置"}
+                  </h4>
+                  <p className="text-[11px] text-muted-foreground">
+                    上传图片至 OSS 目录 <code className="rounded bg-secondary px-1 py-0.5">cost-sharing/official-themes/&lt;slug&gt;/</code>，替换目录名后点保存即秒生效
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setShowSizeGuide((v) => !v)}
+                  className="h-8 text-xs"
+                >
+                  <Info className="mr-1 size-3.5 text-primary" />
+                  {showSizeGuide ? "收起尺寸规范" : "查看图片尺寸规范"}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={handleDownloadTemplateJson}
+                  className="h-8 text-xs"
+                >
+                  <Download className="mr-1 size-3.5" />
+                  下载模板
+                </Button>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  disabled={savingJsonPack}
+                  onClick={() => setJsonModalOpen(false)}
+                  className="size-8"
+                >
+                  <X className="size-4" />
+                </Button>
+              </div>
+            </div>
+
+            {/* 弹层滚动主体 */}
+            <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
+              {/* 1. 可折叠：各部位图片标准尺寸规范表 */}
+              {showSizeGuide && (
+                <div className="rounded-xl border border-primary/20 bg-primary/5 p-3.5">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-foreground">
+                      <ImageIcon className="size-3.5 text-primary" />
+                      各部位图片标准尺寸与命名规范（按 2x 高清屏设计，切图按此比例最出片）
+                    </span>
+                    <span className="text-[11px] text-muted-foreground">
+                      小程序加载静态图会自动走 OSS WebP 按比例缩放，动图（.gif）原样直出
+                    </span>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full border-collapse text-left text-[11px]">
+                      <thead>
+                        <tr className="border-b border-border/70 text-muted-foreground">
+                          <th className="py-1.5 pr-3 font-semibold">展示部位</th>
+                          <th className="py-1.5 pr-3 font-semibold">标准文件名</th>
+                          <th className="py-1.5 pr-3 font-semibold">推荐像素 (2x)</th>
+                          <th className="py-1.5 pr-3 font-semibold">比例</th>
+                          <th className="py-1.5 font-semibold">构图建议</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-border/50">
+                        {IMAGE_SIZE_SPECS.map((spec) => (
+                          <tr key={spec.slot}>
+                            <td className="py-1.5 pr-3 font-semibold text-foreground whitespace-nowrap">
+                              {spec.slot}
+                            </td>
+                            <td className="py-1.5 pr-3 font-mono text-primary whitespace-nowrap">
+                              {spec.fileName}
+                            </td>
+                            <td className="py-1.5 pr-3 font-mono font-semibold text-foreground whitespace-nowrap">
+                              {spec.size2x}
+                            </td>
+                            <td className="py-1.5 pr-3 text-muted-foreground whitespace-nowrap">
+                              {spec.ratio}
+                            </td>
+                            <td className="py-1.5 text-muted-foreground">{spec.tip}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* 2. 工具条：一键替换 OSS 目录名 + 本地导入 JSON 文件 + 格式化/复制 */}
+              <div className="flex flex-col gap-2 rounded-xl border border-border bg-secondary/35 p-3 lg:flex-row lg:items-center lg:justify-between">
+                <div className="flex flex-1 flex-wrap items-center gap-2">
+                  <span className="text-xs font-semibold text-foreground whitespace-nowrap">
+                    OSS 目录名 (slug):
+                  </span>
+                  <input
+                    type="text"
+                    value={jsonSlugHelper}
+                    onChange={(e) => setJsonSlugHelper(e.target.value)}
+                    placeholder="如 spring-cherry"
+                    className="h-8 w-44 rounded-lg border border-border bg-background px-2.5 font-mono text-xs text-foreground outline-none focus:border-primary"
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={handleReplaceSlugInJson}
+                    className="h-8 text-xs"
+                  >
+                    <Wand2 className="mr-1 size-3.5 text-primary" />
+                    一键替换全部图片目录
+                  </Button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <label className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-md border border-border bg-background px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-secondary">
+                    <Upload className="size-3.5" />
+                    选本地 .json
+                    <input
+                      type="file"
+                      accept=".json,application/json"
+                      className="hidden"
+                      onChange={handleUploadJsonFile}
+                    />
+                  </label>
+                  <Button type="button" size="sm" variant="outline" onClick={handleFormatJsonDraft} className="h-8 text-xs">
+                    格式化
+                  </Button>
+                  <Button type="button" size="sm" variant="outline" onClick={handleCopyJsonDraft} className="h-8 text-xs">
+                    <Copy className="mr-1 size-3" />
+                    复制
+                  </Button>
+                </div>
+              </div>
+
+              {/* 3. 左右双栏：左侧 JSON 编辑器，右侧实时图片加载 & 实测尺寸预检 */}
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                <div className="flex flex-col lg:col-span-7">
+                  <div className="mb-1.5 flex items-center justify-between text-xs">
+                    <span className="font-semibold text-foreground">主题 JSON 内容</span>
+                    {parsedJsonState.ok ? (
+                      <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+                        <CheckCircle2 className="size-3.5" />
+                        语法有效 · 共 {Array.isArray(parsedJsonState.data?.cards) ? parsedJsonState.data.cards.length : 0} 张卡片
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 text-destructive">
+                        <AlertTriangle className="size-3.5" />
+                        {parsedJsonState.error || "请填入 JSON"}
+                      </span>
+                    )}
+                  </div>
+                  <textarea
+                    value={jsonDraft}
+                    onChange={(e) => setJsonDraft(e.target.value)}
+                    spellCheck={false}
+                    rows={18}
+                    className="w-full flex-1 rounded-xl border border-border bg-background p-3 font-mono text-xs leading-relaxed text-foreground outline-none focus:border-primary"
+                    placeholder="粘贴或上传标准主题 JSON..."
+                  />
+                </div>
+
+                {/* 右侧实时图片预检 */}
+                <div className="flex flex-col lg:col-span-5">
+                  <div className="mb-1.5 flex items-center justify-between text-xs">
+                    <span className="font-semibold text-foreground">
+                      实时图片与像素尺寸预检（{parsedJsonState.images.length} 张）
+                    </span>
+                    <span className="text-[11px] text-muted-foreground">自动检测 404 与宽高比</span>
+                  </div>
+                  <div className="max-h-[420px] flex-1 space-y-2 overflow-y-auto rounded-xl border border-border bg-secondary/20 p-2.5">
+                    {!parsedJsonState.images.length ? (
+                      <div className="py-10 text-center text-xs text-muted-foreground">
+                        解析 JSON 后会在此自动加载每张 OSS 图片并回显实际像素尺寸
+                      </div>
+                    ) : (
+                      parsedJsonState.images.map((img) => {
+                        const probe = imageProbeMap[img.url];
+                        const actualRatio = probe?.w && probe?.h ? probe.w / probe.h : null;
+                        const ratioDiff =
+                          actualRatio && img.targetRatio
+                            ? Math.abs(actualRatio - img.targetRatio) / img.targetRatio
+                            : 0;
+                        const ratioWarn = probe?.status === "ok" && ratioDiff > 0.35;
+                        return (
+                          <div
+                            key={`${img.label}|${img.url}`}
+                            className="flex items-center gap-2.5 rounded-lg border border-border bg-background p-2"
+                          >
+                            <div className="relative size-14 shrink-0 overflow-hidden rounded-md border border-border/60 bg-secondary">
+                              <img
+                                src={img.url}
+                                alt={img.label}
+                                className="h-full w-full object-contain"
+                                onLoad={(e) => {
+                                  const w = e.currentTarget.naturalWidth;
+                                  const h = e.currentTarget.naturalHeight;
+                                  setImageProbeMap((prev) =>
+                                    prev[img.url]?.status === "ok" &&
+                                    prev[img.url]?.w === w &&
+                                    prev[img.url]?.h === h
+                                      ? prev
+                                      : { ...prev, [img.url]: { status: "ok", w, h } }
+                                  );
+                                }}
+                                onError={() => {
+                                  setImageProbeMap((prev) =>
+                                    prev[img.url]?.status === "error"
+                                      ? prev
+                                      : { ...prev, [img.url]: { status: "error" } }
+                                  );
+                                }}
+                              />
+                            </div>
+                            <div className="min-w-0 flex-1 space-y-0.5">
+                              <p className="truncate text-xs font-semibold text-foreground">{img.label}</p>
+                              <p className="truncate font-mono text-[10px] text-muted-foreground" title={img.url}>
+                                {img.url.replace(`${OSS_THEME_BASE}/`, "")}
+                              </p>
+                              <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                                <span className="rounded bg-secondary px-1.5 py-0.5 text-muted-foreground">
+                                  推荐 {img.recommendedSize}
+                                </span>
+                                {probe?.status === "ok" && (
+                                  <span
+                                    className={`rounded px-1.5 py-0.5 font-mono font-semibold ${
+                                      ratioWarn
+                                        ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                                        : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                                    }`}
+                                  >
+                                    实测 {probe.w}×{probe.h} {ratioWarn ? "· 比例偏离" : "✓"}
+                                  </span>
+                                )}
+                                {probe?.status === "error" && (
+                                  <span className="rounded bg-destructive/15 px-1.5 py-0.5 font-semibold text-destructive">
+                                    图片无法访问 (404)
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* 弹层底栏 */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3 sm:px-6">
+              <p className="text-[11px] text-muted-foreground">
+                提示：保存时会自动剔除 <code className="rounded bg-secondary px-1">_imageSizeGuide</code> 注释字段，若 key 已存在则覆盖更新。
+              </p>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={savingJsonPack}
+                  onClick={() => setJsonModalOpen(false)}
+                >
+                  取消
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={savingJsonPack || !parsedJsonState.ok}
+                  onClick={handleSubmitJsonPack}
+                >
+                  {savingJsonPack ? (
+                    <Spinner className="mr-1.5 size-3.5" />
+                  ) : (
+                    <Sparkles className="mr-1.5 size-3.5" />
+                  )}
+                  {jsonModalMode === "create" ? "保存并立即上线主题" : "保存修改并生效"}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
