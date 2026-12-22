@@ -143,6 +143,28 @@ public class AdminCostSharingThemesController {
         return ApiResponse.success("用户权益已更新", forward("PUT", target, payload));
     }
 
+    @GetMapping("/oss/orphans")
+    public ApiResponse<JsonNode> scanOssOrphans(
+            @RequestHeader("Authorization") String authorization,
+            @RequestParam(defaultValue = "official-themes") String scope,
+            @RequestParam(defaultValue = "24") Integer minAgeHours) {
+        requireAdmin(authorization);
+        String qScope = URLEncoder.encode(scope == null ? "official-themes" : scope.trim(), StandardCharsets.UTF_8);
+        int safeHours = minAgeHours == null ? 24 : Math.max(0, Math.min(720, minAgeHours));
+        String target = normalizeBaseUrl()
+                + "/internal/admin/official-themes/oss/orphans?scope=" + qScope + "&minAgeHours=" + safeHours;
+        return ApiResponse.success("扫描完成", forward("GET", target, null));
+    }
+
+    @PostMapping("/oss/orphans/delete")
+    public ApiResponse<JsonNode> deleteOssOrphans(
+            @RequestHeader("Authorization") String authorization,
+            @RequestBody JsonNode payload) {
+        requireAdmin(authorization);
+        String target = normalizeBaseUrl() + "/internal/admin/official-themes/oss/orphans/delete";
+        return ApiResponse.success("清理完成", forward("POST", target, payload));
+    }
+
     private JsonNode forward(String method, String url, JsonNode body) {
         if (internalAdminKey == null || internalAdminKey.isBlank()) {
             throw new IllegalStateException("后端尚未配置 COST_SHARING_INTERNAL_ADMIN_KEY，请先在环境变量中配置共享密钥");
@@ -151,7 +173,7 @@ public class AdminCostSharingThemesController {
             String jsonBody = body == null ? "" : objectMapper.writeValueAsString(body);
             HttpRequest.Builder builder = HttpRequest.newBuilder()
                     .uri(URI.create(url))
-                    .timeout(Duration.ofSeconds(12))
+                    .timeout(Duration.ofSeconds(30))
                     .header("X-Internal-Admin-Key", internalAdminKey.trim())
                     .header("Accept", "application/json");
             if ("POST".equals(method)) {
