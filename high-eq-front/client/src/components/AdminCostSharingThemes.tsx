@@ -272,6 +272,29 @@ export function AdminCostSharingThemes() {
     }
   };
 
+  const handleDeletePack = async (pack: ThemePack) => {
+    if (busyPackKey) return;
+    if (
+      !window.confirm(
+        `确认永久删除主题「${pack.name} (${pack.key})」吗？\n删除后将从官方主题库移除，若只是暂时隐藏建议点击「下架」。`
+      )
+    ) {
+      return;
+    }
+    setBusyPackKey(pack.key);
+    try {
+      await axios.delete(`/api/admin/cost-sharing/themes/packs/${encodeURIComponent(pack.key)}`, {
+        headers: authHeaders(),
+      });
+      toast.success(`已删除主题「${pack.name}」`);
+      await fetchCatalog();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || err?.message || "删除主题失败");
+    } finally {
+      setBusyPackKey(null);
+    }
+  };
+
   const categoryCountMap = useMemo(() => {
     const map = new Map<string, number>();
     for (const p of catalog?.packs || []) {
@@ -600,22 +623,35 @@ export function AdminCostSharingThemes() {
                       {pack.tagline || pack.slug}
                     </p>
                   </div>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={pack.enabled ? "secondary" : "outline"}
-                    disabled={busy}
-                    onClick={() => handleTogglePack(pack)}
-                    className="h-7 shrink-0 px-2.5 text-[11px]"
-                  >
-                    {busy ? (
-                      <Spinner className="size-3" />
-                    ) : pack.enabled ? (
-                      "已上架"
-                    ) : (
-                      "已下架"
-                    )}
-                  </Button>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={pack.enabled ? "secondary" : "outline"}
+                      disabled={busy}
+                      onClick={() => handleTogglePack(pack)}
+                      className="h-7 px-2.5 text-[11px]"
+                    >
+                      {busy ? (
+                        <Spinner className="size-3" />
+                      ) : pack.enabled ? (
+                        "已上架"
+                      ) : (
+                        "已下架"
+                      )}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      disabled={busy}
+                      onClick={() => handleDeletePack(pack)}
+                      className="size-7 text-muted-foreground hover:text-destructive"
+                      title="删除主题"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </Button>
+                  </div>
                 </div>
               </div>
             );
