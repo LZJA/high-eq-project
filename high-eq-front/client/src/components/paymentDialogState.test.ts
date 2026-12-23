@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  ALIPAY_SCAN_SCHEME,
   forgetPaymentAttempt,
   getInitialPaymentEmail,
   getMobilePaymentHref,
   getPaymentButtonLabel,
   getPaymentDialogStage,
+  getQrDownloadFilename,
   getRecoverablePaymentTier,
+  isRestrictedInAppBrowser,
   openAlipayPayment,
   rememberPaymentAttempt,
   shouldShowPausePayment,
@@ -54,19 +57,44 @@ describe("payment dialog state", () => {
     expect(getRecoverablePaymentTier(storage)).toBeNull();
   });
 
-  it("keeps Alipay payment links as external scheme hrefs", () => {
-    const href = "alipays://platformapi/startapp?saId=10000007&qrcode=https%3A%2F%2Fexample.com";
+  it("uses the bare Alipay scan scheme without personal QR parameters to avoid client risk blocks", () => {
+    const blockedHref =
+      "alipays://platformapi/startapp?saId=10000007&qrcode=https%3A%2F%2Fqr.alipay.com%2Ffkx123";
 
-    expect(getMobilePaymentHref(href)).toBe(href);
+    expect(getMobilePaymentHref(blockedHref)).toBe(ALIPAY_SCAN_SCHEME);
+    expect(getMobilePaymentHref()).toBe(ALIPAY_SCAN_SCHEME);
   });
 
-  it("opens Alipay with the previous JavaScript location navigation", () => {
+  it("opens Alipay scanner via location navigation", () => {
     const location = { href: "" };
-    const href = "alipays://platformapi/startapp?saId=10000007&qrcode=https%3A%2F%2Fexample.com";
 
-    openAlipayPayment(location, href);
+    openAlipayPayment(location);
 
-    expect(location.href).toBe(href);
+    expect(location.href).toBe(ALIPAY_SCAN_SCHEME);
+  });
+
+  it("detects restricted in-app browsers where Alipay URL schemes are blocked", () => {
+    expect(
+      isRestrictedInAppBrowser(
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MicroMessenger/8.0.47"
+      )
+    ).toBe(true);
+    expect(
+      isRestrictedInAppBrowser(
+        "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/116.0.0.0 Mobile Safari/537.36 QQ/8.9.70"
+      )
+    ).toBe(true);
+    expect(
+      isRestrictedInAppBrowser(
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
+      )
+    ).toBe(false);
+    expect(isRestrictedInAppBrowser(undefined)).toBe(false);
+  });
+
+  it("builds a clear download filename for the payment QR image", () => {
+    expect(getQrDownloadFilename("lite", "4.99")).toBe("higheq-alipay-lite-4.99.jpg");
+    expect(getQrDownloadFilename("pro", "9.99")).toBe("higheq-alipay-pro-9.99.jpg");
   });
 
   it("shows pause payment only before the user submits payment for review", () => {
@@ -74,8 +102,8 @@ describe("payment dialog state", () => {
     expect(shouldShowPausePayment("SUBMITTED")).toBe(false);
   });
 
-  it("labels submitted orders as repayable when the original payment did not succeed", () => {
-    expect(getPaymentButtonLabel("PENDING")).toBe("打开支付宝付款");
-    expect(getPaymentButtonLabel("SUBMITTED")).toBe("重新支付");
+  it("labels mobile scan button cleanly for pending and submitted orders", () => {
+    expect(getPaymentButtonLabel("PENDING")).toBe("打开支付宝扫一扫");
+    expect(getPaymentButtonLabel("SUBMITTED")).toBe("再次打开扫一扫");
   });
 });

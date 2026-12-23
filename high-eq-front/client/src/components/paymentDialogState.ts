@@ -17,6 +17,11 @@ type PaymentAttemptStorage = {
   removeItem?: (key: string) => unknown;
 };
 
+export const ALIPAY_SCAN_SCHEME =
+  "alipays://platformapi/startapp?saId=10000007";
+
+const RESTRICTED_IN_APP_BROWSER_PATTERN = /MicroMessenger|QQ\/|Weibo|Aweme/i;
+
 export function getPaymentDialogStage(status: string): PaymentDialogStage {
   return status === "PENDING" || status === "SUBMITTED" ? "payment" : "submitted";
 }
@@ -25,12 +30,24 @@ export function shouldSubmitBeforeOpeningAlipay() {
   return false;
 }
 
-export function getMobilePaymentHref(paymentUrl: string) {
-  return paymentUrl;
+export function getMobilePaymentHref(_paymentUrl?: string) {
+  return ALIPAY_SCAN_SCHEME;
 }
 
-export function openAlipayPayment(location: Pick<Location, "href">, paymentUrl: string) {
-  location.href = paymentUrl;
+export function openAlipayPayment(
+  location: Pick<Location, "href">,
+  paymentUrl?: string
+) {
+  location.href = getMobilePaymentHref(paymentUrl);
+}
+
+export function isRestrictedInAppBrowser(userAgent?: string) {
+  if (!userAgent) return false;
+  return RESTRICTED_IN_APP_BROWSER_PATTERN.test(userAgent);
+}
+
+export function getQrDownloadFilename(tier: PaymentTier, amount: string) {
+  return `higheq-alipay-${tier}-${amount}.jpg`;
 }
 
 export function shouldShowPausePayment(status: string) {
@@ -38,7 +55,7 @@ export function shouldShowPausePayment(status: string) {
 }
 
 export function getPaymentButtonLabel(status: string) {
-  return status === "SUBMITTED" ? "重新支付" : "打开支付宝付款";
+  return status === "SUBMITTED" ? "再次打开扫一扫" : "打开支付宝扫一扫";
 }
 
 export function rememberPaymentAttempt(storage: PaymentAttemptStorage, attempt: PaymentAttempt) {

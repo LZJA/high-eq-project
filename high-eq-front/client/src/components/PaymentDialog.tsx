@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Check, Copy, CheckCircle2 } from "lucide-react";
+import { Check, CheckCircle2, Copy, Download, ScanLine } from "lucide-react";
 import { toast } from "sonner";
 import { IconMembership } from "@/components/icons/BrandIcons";
 import {
@@ -19,6 +19,8 @@ import {
   getInitialPaymentEmail,
   getPaymentButtonLabel,
   getPaymentDialogStage,
+  getQrDownloadFilename,
+  isRestrictedInAppBrowser,
   openAlipayPayment,
   rememberPaymentAttempt,
   shouldShowPausePayment,
@@ -37,7 +39,12 @@ export function PaymentDialog({
   const [email, setEmail] = useState("");
   const [order, setOrder] = useState<PaymentOrder | null>(null);
   const [loading, setLoading] = useState(false);
+  const [savingQr, setSavingQr] = useState(false);
   const [copiedUser, setCopiedUser] = useState(false);
+
+  const inRestrictedBrowser =
+    typeof navigator !== "undefined" &&
+    isRestrictedInAppBrowser(navigator.userAgent);
 
   useEffect(() => {
     if (!open) return;
@@ -45,6 +52,7 @@ export function PaymentDialog({
     setEmail(getInitialPaymentEmail(sessionStorage, user?.email));
     setOrder(null);
     setCopiedUser(false);
+    setSavingQr(false);
     paymentAPI
       .getMyOrders()
       .then((result) => {
@@ -104,14 +112,38 @@ export function PaymentDialog({
     rememberPaymentAttempt(sessionStorage, { tier, email: order.email || email });
   };
 
-  const openMobilePayment = () => {
+  const openMobileAlipayScan = () => {
     if (!order) return;
-    if (!order.paymentUrl) {
-      toast.error("付款链接未生成，请重新打开支付弹窗后再试");
+    rememberCurrentPaymentAttempt();
+    openAlipayPayment(window.location);
+  };
+
+  const saveQrImage = async () => {
+    if (!order?.qrImageUrl) {
+      toast.error("收款码尚未加载，请重新打开支付弹窗后再试");
       return;
     }
     rememberCurrentPaymentAttempt();
-    openAlipayPayment(window.location, order.paymentUrl);
+    setSavingQr(true);
+    const filename = getQrDownloadFilename(tier, amount);
+    try {
+      const response = await fetch(order.qrImageUrl);
+      if (!response.ok) throw new Error("Failed to fetch QR image");
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+      toast.success("已开始保存；若相册未出现，请长按上方二维码保存或截图");
+    } catch {
+      toast.info("请长按上方收款码图片保存，或截图保存到相册");
+    } finally {
+      setSavingQr(false);
+    }
   };
 
   const pausePayment = async () => {
@@ -164,70 +196,215 @@ export function PaymentDialog({
         nextOpen ? onOpenChange(true) : closePaymentDialog()
       }
     >
-      <DialogContent className="max-w-sm rounded-2xl border-border p-5 sm:p-6">
-        <DialogHeader>
-          <div className="mb-1 flex items-center gap-2.5">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-[#F4DFB4] bg-[#FEF6E7] text-[#A56312]">
-              <IconMembership className="size-4.5" />
-            </span>
-            <div className="text-left">
-              <DialogTitle className="text-base font-semibold">
-                {tier === "lite" ? "Lite 月度会员" : "Pro 月度会员"}
-              </DialogTitle>
-              <DialogDescription className="text-xs">
-                付款核对后，兑换码将自动发送至您的邮箱
-              </DialogDescription>
+      <DialogContent className="flex max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-sm flex-col gap-0 overflow-hidden rounded-2xl border-border p-0 sm:max-h-[90vh] sm:max-w-sm">
+        <div className="shrink-0 border-b border-border/60 px-4 pt-4 pb-3 sm:px-6 sm:pt-5 sm:pb-3.5">
+          <DialogHeader className="pr-7 text-left">
+            <div className="flex items-center gap-2.5">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-xl border border-[#F4DFB4] bg-[#FEF6E7] text-[#A56312] sm:size-9">
+                <IconMembership className="size-4 sm:size-4.5" />
+              </span>
+              <div className="min-w-0 text-left">
+                <DialogTitle className="text-sm font-semibold sm:text-base">
+                  {tier === "lite" ? "Lite 月度会员" : "Pro 月度会员"}
+                </DialogTitle>
+                <DialogDescription className="mt-0.5 text-[11px] sm:text-xs">
+                  付款核对后，兑换码将自动发送至您的邮箱
+                </DialogDescription>
+              </div>
             </div>
-          </div>
-        </DialogHeader>
+          </DialogHeader>
 
-        {/* 3 步状态进度条 */}
-        <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-secondary/55 p-1.5 text-center text-[11px]">
-          {[
-            { step: 1, label: "1. 填邮箱" },
-            { step: 2, label: "2. 扫码备注" },
-            { step: 3, label: "3. 核账发码" },
-          ].map((item) => (
-            <div
-              key={item.step}
-              className={`rounded-lg py-1 font-medium transition-colors ${
-                activeStep === item.step
-                  ? "bg-card text-primary shadow-xs"
-                  : activeStep > item.step
-                    ? "text-[#2C6E4F]"
-                    : "text-muted-foreground"
-              }`}
-            >
-              {item.label}
-            </div>
-          ))}
+          {/* 3 步状态进度条 */}
+          <div className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-secondary/55 p-1 text-center text-[11px]">
+            {[
+              { step: 1, label: "1. 填邮箱" },
+              { step: 2, label: "2. 扫码备注" },
+              { step: 3, label: "3. 核账发码" },
+            ].map((item) => (
+              <div
+                key={item.step}
+                className={`rounded-lg py-1 font-medium transition-colors ${
+                  activeStep === item.step
+                    ? "bg-card text-primary shadow-xs"
+                    : activeStep > item.step
+                      ? "text-[#2C6E4F]"
+                      : "text-muted-foreground"
+                }`}
+              >
+                {item.label}
+              </div>
+            ))}
+          </div>
         </div>
 
-        {!order ? (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between rounded-xl border border-border bg-secondary/35 px-3.5 py-2.5">
-              <span className="text-xs text-muted-foreground">
-                {tier === "lite" ? "支持聊天截图识别 + 每日更多点数" : "无限点数 + 全部专业模型与截图识别"}
-              </span>
-              <span className="ml-2 shrink-0 text-base font-bold text-primary">
-                ¥{amount}
-              </span>
-            </div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3.5 sm:px-6 sm:py-4">
+          {!order ? (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-secondary/35 px-3.5 py-2.5">
+                <span className="text-xs leading-5 text-muted-foreground">
+                  {tier === "lite"
+                    ? "支持聊天截图识别 + 每日更多点数"
+                    : "无限点数 + 全部专业模型与截图识别"}
+                </span>
+                <span className="shrink-0 text-base font-bold text-primary">
+                  ¥{amount}
+                </span>
+              </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="payment-email" className="text-xs font-medium">
-                接收兑换码的邮箱
-              </Label>
-              <Input
-                id="payment-email"
-                type="email"
-                placeholder="name@example.com"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                className="h-10 rounded-xl border-input shadow-none"
-              />
+              <div className="space-y-2">
+                <Label htmlFor="payment-email" className="text-xs font-medium">
+                  接收兑换码的邮箱
+                </Label>
+                <Input
+                  id="payment-email"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  placeholder="name@example.com"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  className="h-10 rounded-xl border-input text-base shadow-none sm:text-sm"
+                />
+              </div>
             </div>
+          ) : stage === "submitted" ? (
+            <div className="space-y-3 py-4 text-center">
+              <CheckCircle2 className="mx-auto size-11 text-[#2C6E4F]" />
+              <p className="text-sm font-medium text-foreground">
+                已提交付款核账通知
+              </p>
+              <p className="text-xs leading-5 text-muted-foreground">
+                人工核对到账后，兑换码将发送至{" "}
+                <span className="break-all font-medium text-foreground">
+                  {order.email || email}
+                </span>
+                ，您也可以在「会员与兑换中心」查看订单状态。
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="flex items-baseline justify-between rounded-xl bg-secondary/35 px-3.5 py-2">
+                <span className="text-xs text-muted-foreground">需支付金额</span>
+                <span className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                  ¥{amount}
+                </span>
+              </div>
 
+              {order.status === "SUBMITTED" && (
+                <p className="rounded-xl border border-[#F4DFB4] bg-[#FEF6E7] px-3 py-2 text-xs leading-5 text-[#A56312]">
+                  这笔订单已提交核账通知。若刚才未完成付款，可保存下方收款码在支付宝扫码付款；付款后等待人工核账即可。
+                </p>
+              )}
+
+              <div className="space-y-2 rounded-xl border border-border bg-secondary/45 p-3">
+                <p className="text-xs leading-5 text-muted-foreground">
+                  支付宝付款时，请在
+                  <strong className="font-semibold text-foreground">
+                    备注中填写用户名
+                  </strong>
+                  ，方便第一时间核对开通：
+                </p>
+                <div className="flex items-center gap-2">
+                  <Input
+                    value={user?.username || ""}
+                    readOnly
+                    placeholder="未获取到用户名"
+                    aria-label="付款备注用户名"
+                    className="h-9 min-w-0 rounded-lg border-border bg-card text-xs font-medium shadow-none"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={copyUsername}
+                    disabled={!user?.username}
+                    aria-label="复制用户名"
+                    className={`h-9 shrink-0 gap-1 rounded-lg border-border px-2.5 text-xs shadow-none ${
+                      copiedUser
+                        ? "border-[#CCE5D6] bg-[#EEF6F1] text-[#2C6E4F]"
+                        : "bg-card"
+                    }`}
+                  >
+                    {copiedUser ? (
+                      <Check className="size-3.5" />
+                    ) : (
+                      <Copy className="size-3.5" />
+                    )}
+                    {copiedUser ? "已复制" : "复制"}
+                  </Button>
+                </div>
+              </div>
+
+              {/* 收款二维码：桌面端与移动端统一展示 */}
+              <div className="rounded-2xl border border-border bg-card p-3 shadow-xs">
+                <img
+                  className="mx-auto aspect-[1708/2560] w-40 max-w-full rounded-xl object-contain sm:w-44"
+                  style={{ WebkitTouchCallout: "default" }}
+                  src={order.qrImageUrl}
+                  alt="支付宝收款码"
+                />
+                <p className="mt-2 hidden text-center text-[11px] text-muted-foreground md:block">
+                  请使用支付宝扫一扫完成支付
+                </p>
+
+                {/* 移动端操作按钮与扫码指引 */}
+                <div className="mt-2.5 space-y-2 md:hidden">
+                  {inRestrictedBrowser ? (
+                    <>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-9 w-full gap-1.5 rounded-xl border-border bg-card text-xs shadow-none"
+                        onClick={saveQrImage}
+                        disabled={savingQr}
+                      >
+                        <Download className="size-3.5" />
+                        {savingQr ? "保存中..." : "保存收款码"}
+                      </Button>
+                      <p className="text-center text-[11px] leading-4 text-muted-foreground">
+                        当前在微信/应用内浏览器中，请长按或保存上方收款码，再手动打开支付宝「扫一扫」→「相册」选图付款
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <div className="grid grid-cols-2 gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-9 gap-1 rounded-xl border-border bg-card px-2 text-xs whitespace-nowrap shadow-none"
+                          onClick={saveQrImage}
+                          disabled={savingQr}
+                        >
+                          <Download className="size-3.5 shrink-0" />
+                          {savingQr ? "保存中..." : "保存收款码"}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-9 gap-1 rounded-xl border-primary/30 bg-primary/8 px-2 text-xs whitespace-nowrap text-primary shadow-none hover:bg-primary/15 hover:text-primary"
+                          onClick={openMobileAlipayScan}
+                          disabled={loading}
+                        >
+                          <ScanLine className="size-3.5 shrink-0" />
+                          {getPaymentButtonLabel(order.status)}
+                        </Button>
+                      </div>
+                      <p className="text-center text-[11px] leading-4 text-muted-foreground">
+                        长按保存或截图收款码 → 打开支付宝「扫一扫」→ 右下角「相册」选图付款
+                      </p>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="shrink-0 border-t border-border/60 bg-background/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-3.5">
+          {!order ? (
             <Button
               className="h-10 w-full rounded-xl bg-primary text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/92"
               onClick={createOrder}
@@ -235,124 +412,50 @@ export function PaymentDialog({
             >
               继续支付 ¥{amount}
             </Button>
-          </div>
-        ) : stage === "submitted" ? (
-          <div className="space-y-3 py-4 text-center">
-            <CheckCircle2 className="mx-auto size-11 text-[#2C6E4F]" />
-            <p className="text-sm font-medium text-foreground">已提交付款核账通知</p>
-            <p className="text-xs leading-5 text-muted-foreground">
-              人工核对到账后，兑换码将发送至 <span className="font-medium text-foreground">{order.email || email}</span>，您也可以在「会员与兑换中心」查看订单状态。
-            </p>
+          ) : stage === "submitted" ? (
             <Button
               type="button"
               variant="outline"
-              className="mt-2 w-full rounded-xl"
+              className="h-10 w-full rounded-xl"
               onClick={closePaymentDialog}
             >
               知道了
             </Button>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            <div className="text-center">
-              <span className="text-xs text-muted-foreground">需支付金额</span>
-              <p className="text-2xl font-bold tracking-tight text-foreground">
-                ¥{amount}
-              </p>
+          ) : shouldShowPausePayment(order.status) ? (
+            <div className="space-y-1.5">
+              <Button
+                className="h-10 w-full rounded-xl bg-primary text-primary-foreground hover:bg-primary/92"
+                onClick={submitOrder}
+                disabled={loading}
+              >
+                我已完成支付
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                className="h-8 w-full rounded-xl text-xs text-muted-foreground"
+                onClick={pausePayment}
+                disabled={loading}
+              >
+                暂不支付
+              </Button>
             </div>
-
-            {order.status === "SUBMITTED" && (
-              <p className="rounded-xl border border-[#F4DFB4] bg-[#FEF6E7] px-3 py-2 text-xs leading-5 text-[#A56312]">
-                这笔订单已提交核账通知。若刚才没有完成付款，可以继续打开支付宝付款；付款后等待人工核账即可。
+          ) : (
+            <div className="space-y-1.5">
+              <p className="text-center text-[11px] leading-4 text-muted-foreground">
+                已通知核账，完成付款后无需重复提交；若刚才未支付成功，可重新扫码付款。
               </p>
-            )}
-
-            <div className="space-y-2 rounded-xl border border-border bg-secondary/45 p-3">
-              <p className="text-xs leading-5 text-muted-foreground">
-                支付宝付款时，请在<strong className="font-semibold text-foreground">备注中填写用户名</strong>，方便第一时间核对开通：
-              </p>
-              <div className="flex items-center gap-2">
-                <Input
-                  value={user?.username || ""}
-                  readOnly
-                  placeholder="未获取到用户名"
-                  aria-label="付款备注用户名"
-                  className="h-9 rounded-lg border-border bg-card text-xs font-medium shadow-none"
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={copyUsername}
-                  disabled={!user?.username}
-                  aria-label="复制用户名"
-                  className={`h-9 shrink-0 gap-1 rounded-lg border-border px-2.5 text-xs shadow-none ${
-                    copiedUser
-                      ? "border-[#CCE5D6] bg-[#EEF6F1] text-[#2C6E4F]"
-                      : "bg-card"
-                  }`}
-                >
-                  {copiedUser ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-                  {copiedUser ? "已复制" : "复制"}
-                </Button>
-              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                className="h-9 w-full rounded-xl text-sm"
+                onClick={closePaymentDialog}
+              >
+                关闭
+              </Button>
             </div>
-
-            <Button
-              className="h-10 w-full rounded-xl bg-primary text-primary-foreground md:hidden"
-              onClick={openMobilePayment}
-              disabled={loading}
-            >
-              {getPaymentButtonLabel(order.status)}
-            </Button>
-
-            <div className="hidden rounded-2xl border border-border bg-card p-3 shadow-xs md:block">
-              <img
-                className="mx-auto size-52 rounded-lg object-contain"
-                src={order.qrImageUrl}
-                alt="支付宝付款码"
-              />
-              <p className="mt-2 text-center text-[11px] text-muted-foreground">
-                请使用支付宝扫一扫完成支付
-              </p>
-            </div>
-
-            {shouldShowPausePayment(order.status) ? (
-              <div className="space-y-2">
-                <Button
-                  className="h-10 w-full rounded-xl bg-primary text-primary-foreground hover:bg-primary/92"
-                  onClick={submitOrder}
-                  disabled={loading}
-                >
-                  我已完成支付
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="h-9 w-full rounded-xl text-xs text-muted-foreground"
-                  onClick={pausePayment}
-                  disabled={loading}
-                >
-                  暂不支付
-                </Button>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                <p className="text-center text-xs leading-5 text-muted-foreground">
-                  已通知核账，完成付款后无需重复提交；若刚才未支付成功，可重新支付。
-                </p>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="h-9 w-full rounded-xl text-sm"
-                  onClick={closePaymentDialog}
-                >
-                  关闭
-                </Button>
-              </div>
-            )}
-          </div>
-        )}
+          )}
+        </div>
       </DialogContent>
     </Dialog>
   );

@@ -1,9 +1,10 @@
+import { useState, type ReactElement, type SVGProps } from "react";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePwaInstall } from "@/contexts/PwaInstallContext";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
-import { ChevronDown, LogOut, ShieldCheck, Compass, Sun, Moon, Monitor, Clock, Smartphone } from "lucide-react";
+import { ChevronDown, LogOut, ShieldCheck, Compass, Sun, Moon, Monitor, Clock, Smartphone, Headset } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,7 +22,7 @@ import {
   IconRecords,
 } from "@/components/icons/BrandIcons";
 import { QuotaIndicatorCompact } from "@/components/QuotaIndicator";
-import type { ReactElement, SVGProps } from "react";
+import { ContactSupportDialog } from "@/components/ContactSupportDialog";
 
 export type ActivePage =
   | "app"
@@ -83,6 +84,7 @@ export function AppNav({ activePage }: AppNavProps) {
   const { user, logout } = useAuth();
   const { preference, theme, schedule, setPreference, setSchedule } = useTheme();
   const { isStandalone, triggerInstall } = usePwaInstall();
+  const [contactOpen, setContactOpen] = useState(false);
   const formatHour = (h: number) => `${String(h).padStart(2, "0")}:00`;
   const isAdmin = user?.role?.toUpperCase() === "ADMIN";
   const initial = (user?.username || "U").slice(0, 1).toUpperCase();
@@ -288,6 +290,13 @@ export function AppNav({ activePage }: AppNavProps) {
                     <span>TalkType 沟通人格</span>
                   </Link>
                 </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={() => setContactOpen(true)}
+                  className="rounded-lg flex items-center gap-2"
+                >
+                  <Headset className="size-4 text-[#2C6E4F] dark:text-[#6EE7B7]" />
+                  <span>联系客服</span>
+                </DropdownMenuItem>
                 {isAdmin && (
                   <DropdownMenuItem asChild className="rounded-lg">
                     <Link href="/admin" className="flex items-center gap-2">
@@ -309,6 +318,9 @@ export function AppNav({ activePage }: AppNavProps) {
           </div>
         </div>
       </header>
+
+      {/* 联系客服弹窗（置于下拉菜单外部，避免菜单关闭卸载弹窗） */}
+      <ContactSupportDialog open={contactOpen} onOpenChange={setContactOpen} />
 
       {/* 移动端底部固定 TabBar（拇指热区单手切换） */}
       <nav
