@@ -6,8 +6,15 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(__dirname, "..");
 const sitemapPath = path.join(projectRoot, "client/public/sitemap.xml");
 
-const site = process.env.BAIDU_PUSH_SITE || "https://www.higheq.top";
-const token = process.env.BAIDU_PUSH_TOKEN;
+const site = (process.env.BAIDU_PUSH_SITE || "https://www.higheq.top").trim();
+const rawToken = (process.env.BAIDU_PUSH_TOKEN || "").trim();
+const token = rawToken.includes("token=")
+  ? rawToken.split("token=")[1].split("&")[0].trim()
+  : rawToken;
+const offset = Number.parseInt(process.env.BAIDU_PUSH_OFFSET || "0", 10) || 0;
+const limit = process.env.BAIDU_PUSH_LIMIT
+  ? Number.parseInt(process.env.BAIDU_PUSH_LIMIT, 10)
+  : undefined;
 
 if (!token) {
   console.error(
@@ -17,16 +24,19 @@ if (!token) {
 }
 
 const sitemapXml = await fs.readFile(sitemapPath, "utf8");
-const urls = Array.from(sitemapXml.matchAll(/<loc>(.*?)<\/loc>/g))
+const allUrls = Array.from(sitemapXml.matchAll(/<loc>(.*?)<\/loc>/g))
   .map((match) => match[1].trim())
   .filter(Boolean);
+const urls =
+  limit && limit > 0 ? allUrls.slice(offset, offset + limit) : allUrls.slice(offset);
 
 if (!urls.length) {
-  console.error("No URLs found in client/public/sitemap.xml");
+  console.error("No URLs found in client/public/sitemap.xml for the requested range");
   process.exit(1);
 }
 
-const endpoint = `http://data.zz.baidu.com/urls?site=${encodeURIComponent(site)}&token=${encodeURIComponent(token)}`;
+// Baidu push API expects raw site=https://... without percent-encoding colons/slashes.
+const endpoint = `http://data.zz.baidu.com/urls?site=${site}&token=${encodeURIComponent(token)}`;
 const response = await fetch(endpoint, {
   method: "POST",
   headers: {
@@ -36,7 +46,7 @@ const response = await fetch(endpoint, {
 });
 
 const body = await response.text();
-console.log(`HTTP ${response.status}: ${body}`);
+console.log(`Pushed ${urls.length} URL(s) -> HTTP ${response.status}: ${body}`);
 
 if (!response.ok) {
   process.exit(1);
