@@ -8,6 +8,10 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(__dirname, "..");
 const repoRoot = path.resolve(projectRoot, "..");
 
+const indexHtml = fs.readFileSync(
+  path.join(projectRoot, "client/index.html"),
+  "utf8"
+);
 const sitemap = fs.readFileSync(
   path.join(projectRoot, "client/public/sitemap.xml"),
   "utf8"
@@ -62,4 +66,18 @@ test("app-only routes are marked noindex", () => {
 
 test("public SPA routes can serve prerendered html files", () => {
   assert.match(nginxConfig, /try_files\s+\$uri\s+\$uri\.html\s+\$uri\/\s+\/index\.html;/);
+});
+
+test("index.html avoids blocked Google Fonts and declares Baidu responsive meta", () => {
+  assert.doesNotMatch(indexHtml, /fonts\.googleapis\.com|fonts\.gstatic\.com/);
+  assert.match(
+    indexHtml,
+    /<meta\s+name="applicable-device"\s+content="pc,mobile"\s*\/>/
+  );
+  assert.doesNotMatch(indexHtml, /<noscript>[\s\S]*?<h1[\s>]/);
+});
+
+test("prerender strips noscript fallback and refreshes sitemap lastmod", () => {
+  assert.match(prerenderScript, /noscriptBlockPattern/);
+  assert.match(prerenderScript, /refreshSitemapLastmod/);
 });

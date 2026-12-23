@@ -10,6 +10,7 @@
     "preview": "vite preview --host",
     "check": "tsc --noEmit",
     "test:seo": "node --test scripts/seo-config.test.mjs",
+    "seo:baidu-push": "node scripts/baidu-push.mjs",
     "test:talktype": "vitest run client/src/data/talktype/*.test.ts",
     "format": "prettier --write ."
   },

@@ -8,7 +8,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(__dirname, "..");
 const distDir = path.join(projectRoot, "dist");
 const indexPath = path.join(distDir, "index.html");
+const sitemapPath = path.join(distDir, "sitemap.xml");
 const seoBlockPattern = /    <!-- SEO:PAGE_START -->[\s\S]*?    <!-- SEO:PAGE_END -->/;
+const noscriptBlockPattern = /\s*<noscript>[\s\S]*?<\/noscript>\s*/;
 const blockedHosts = new Set([
   "hm.baidu.com",
   "fonts.googleapis.com",
@@ -408,18 +410,35 @@ async function main() {
 
       const prerenderedHtml = indexHtml
         .replace(seoBlockPattern, renderSeoBlock(pageSeo[route.path]))
+        .replace(noscriptBlockPattern, "\n    ")
         .replace('<div id="root"></div>', `<div id="root">${rootHtml}</div>`);
 
       const outputPath = path.join(distDir, route.output);
       await fs.writeFile(outputPath, prerenderedHtml, "utf8");
       console.log(`Prerendered ${route.path} into ${path.relative(projectRoot, outputPath)}`);
     }
+
+    await refreshSitemapLastmod();
   } finally {
     if (browser) {
       await browser.close();
     }
     await closeStaticServer(server);
   }
+}
+
+async function refreshSitemapLastmod() {
+  const existing = await fs.readFile(sitemapPath, "utf8").catch(() => null);
+  if (!existing) {
+    return;
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  const updated = existing.replace(
+    /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/g,
+    `<lastmod>${today}</lastmod>`
+  );
+  await fs.writeFile(sitemapPath, updated, "utf8");
+  console.log(`Updated dist/sitemap.xml lastmod to ${today}`);
 }
 
 main().catch((error) => {
