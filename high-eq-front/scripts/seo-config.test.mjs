@@ -8,6 +8,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(__dirname, "..");
 const repoRoot = path.resolve(projectRoot, "..");
 
+const scenarios = JSON.parse(
+  fs.readFileSync(path.join(projectRoot, "shared/scenarios.json"), "utf8")
+);
 const indexHtml = fs.readFileSync(
   path.join(projectRoot, "client/index.html"),
   "utf8"
@@ -29,9 +32,28 @@ test("sitemap contains only canonical public pages", () => {
   assert.match(sitemap, /<loc>https:\/\/www\.higheq\.top\/<\/loc>/);
   assert.match(sitemap, /<loc>https:\/\/www\.higheq\.top\/talktype<\/loc>/);
   assert.match(sitemap, /<loc>https:\/\/www\.higheq\.top\/high-eq-reply<\/loc>/);
+  assert.match(sitemap, /<loc>https:\/\/www\.higheq\.top\/scenarios<\/loc>/);
+  for (const item of scenarios) {
+    assert.match(
+      sitemap,
+      new RegExp(`<loc>https://www\\.higheq\\.top/scenarios/${item.slug}</loc>`)
+    );
+  }
   assert.doesNotMatch(sitemap, /<loc>https:\/\/www\.higheq\.top\/app<\/loc>/);
   assert.doesNotMatch(sitemap, /<loc>https:\/\/www\.higheq\.top\/eq-score<\/loc>/);
   assert.doesNotMatch(sitemap, /<loc>https:\/\/www\.higheq\.top\/eq-emergency<\/loc>/);
+});
+
+test("scenarios library has 8 complete guides for prerender and SEO", () => {
+  assert.equal(scenarios.length, 8);
+  assert.match(prerenderScript, /shared\/scenarios\.json/);
+  assert.match(prerenderScript, /"\/scenarios"/);
+  for (const item of scenarios) {
+    assert.ok(item.slug && item.title && item.seoTitle && item.seoDescription);
+    assert.ok(item.recommendedReplies.length >= 4);
+    assert.ok(item.avoidExamples.length >= 2);
+    assert.ok(item.faq.length >= 3);
+  }
 });
 
 test("high-eq-reply is a prerendered public SEO route", () => {

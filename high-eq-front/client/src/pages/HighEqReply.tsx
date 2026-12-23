@@ -176,6 +176,14 @@ export default function HighEqReply() {
               size="sm"
               className="hidden rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground sm:inline-flex"
             >
+              <a href="/scenarios">场景话术库</a>
+            </Button>
+            <Button
+              asChild
+              variant="ghost"
+              size="sm"
+              className="hidden rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground sm:inline-flex"
+            >
               <a href="/talktype">沟通人格测试</a>
             </Button>
             <Button
@@ -311,6 +319,26 @@ export default function HighEqReply() {
                     {scenario.description}
                   </p>
                 </div>
+              ))}
+            </div>
+            <div className="mt-6 flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+              <span className="text-muted-foreground">热门场景示范：</span>
+              {[
+                { href: "/scenarios/refuse-colleague", label: "拒绝同事帮忙" },
+                { href: "/scenarios/boss-praise", label: "领导夸奖回复" },
+                { href: "/scenarios/client-pushback", label: "客户催进度/压价" },
+                { href: "/scenarios/crush-reply", label: "暧昧冷场接话" },
+                { href: "/scenarios/blind-date", label: "相亲聊天破冰" },
+                { href: "/scenarios/family-boundaries", label: "亲戚催婚挡回去" },
+                { href: "/scenarios", label: "查看全部场景 →" },
+              ].map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  className="rounded-full border border-border bg-card px-3 py-1 text-foreground/85 transition-colors hover:border-primary/40 hover:text-primary"
+                >
+                  {item.label}
+                </a>
               ))}
             </div>
           </div>

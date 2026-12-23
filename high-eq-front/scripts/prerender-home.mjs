@@ -1,5 +1,6 @@
 import http from "node:http";
 import fs from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
@@ -9,6 +10,9 @@ const projectRoot = path.resolve(__dirname, "..");
 const distDir = path.join(projectRoot, "dist");
 const indexPath = path.join(distDir, "index.html");
 const sitemapPath = path.join(distDir, "sitemap.xml");
+const scenarioGuides = JSON.parse(
+  readFileSync(path.join(projectRoot, "shared/scenarios.json"), "utf8")
+);
 const seoBlockPattern = /    <!-- SEO:PAGE_START -->[\s\S]*?    <!-- SEO:PAGE_END -->/;
 const noscriptBlockPattern = /\s*<noscript>[\s\S]*?<\/noscript>\s*/;
 const blockedHosts = new Set([
@@ -177,12 +181,132 @@ const pageSeo = {
       },
     ],
   },
+  "/scenarios": {
+    title: "高情商回复场景话术库 - 职场、恋爱、相亲、亲戚聊天示范 | HighEQ",
+    description:
+      "精选 8 大高频难回聊天场景：拒绝同事甩锅、领导夸奖回复、客户压价催进度、暧昧冷场接话、相亲破冰、吵架道歉、安慰朋友和应对亲戚催婚，提供可直接复制的高情商示范。",
+    keywords:
+      "高情商回复话术,高情商聊天场景,职场高情商回复,恋爱聊天回复,相亲回复话术,亲戚催婚回复,怎么高情商回消息,HighEQ",
+    canonicalUrl: "https://www.higheq.top/scenarios",
+    twitterCard: "summary",
+    structuredData: [
+      {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        name: "高情商回复场景话术库",
+        url: "https://www.higheq.top/scenarios",
+        description:
+          "覆盖职场拒绝、领导夸奖、客户催进度、暧昧冷场、相亲破冰、吵架道歉、安慰朋友和亲戚催婚等 8 大高频聊天场景的高情商回复示范与避坑指南。",
+        hasPart: scenarioGuides.map((item) => ({
+          "@type": "Article",
+          headline: item.title,
+          url: `https://www.higheq.top/scenarios/${item.slug}`,
+        })),
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "首页",
+            item: "https://www.higheq.top/",
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "高情商回复场景库",
+            item: "https://www.higheq.top/scenarios",
+          },
+        ],
+      },
+    ],
+  },
+  ...Object.fromEntries(
+    scenarioGuides.map((item) => {
+      const canonicalUrl = `https://www.higheq.top/scenarios/${item.slug}`;
+      return [
+        `/scenarios/${item.slug}`,
+        {
+          title: item.seoTitle,
+          description: item.seoDescription,
+          keywords: item.keywords,
+          canonicalUrl,
+          ogType: "article",
+          twitterCard: "summary",
+          structuredData: [
+            {
+              "@context": "https://schema.org",
+              "@type": "Article",
+              headline: item.title,
+              description: item.seoDescription,
+              mainEntityOfPage: canonicalUrl,
+              inLanguage: "zh-CN",
+              author: {
+                "@type": "Organization",
+                name: "HighEQ",
+                url: "https://www.higheq.top/",
+              },
+              publisher: {
+                "@type": "Organization",
+                name: "HighEQ",
+                url: "https://www.higheq.top/",
+              },
+            },
+            {
+              "@context": "https://schema.org",
+              "@type": "BreadcrumbList",
+              itemListElement: [
+                {
+                  "@type": "ListItem",
+                  position: 1,
+                  name: "首页",
+                  item: "https://www.higheq.top/",
+                },
+                {
+                  "@type": "ListItem",
+                  position: 2,
+                  name: "高情商回复场景库",
+                  item: "https://www.higheq.top/scenarios",
+                },
+                {
+                  "@type": "ListItem",
+                  position: 3,
+                  name: item.shortTitle,
+                  item: canonicalUrl,
+                },
+              ],
+            },
+            {
+              "@context": "https://schema.org",
+              "@type": "FAQPage",
+              mainEntity: item.faq.map((faqItem) => ({
+                "@type": "Question",
+                name: faqItem.question,
+                acceptedAnswer: {
+                  "@type": "Answer",
+                  text: faqItem.answer,
+                },
+              })),
+            },
+          ],
+        },
+      ];
+    })
+  ),
 };
 
 const prerenderRoutes = [
   { path: "/", output: "index.html", waitForText: "HighEQ" },
   { path: "/talktype", output: "talktype.html", waitForText: "TalkType 沟通人格测试" },
   { path: "/high-eq-reply", output: "high-eq-reply.html", waitForText: "高情商回复生成器" },
+  { path: "/scenarios", output: "scenarios.html", waitForText: "高情商回复场景话术库" },
+  ...scenarioGuides.map((item) => ({
+    path: `/scenarios/${item.slug}`,
+    output: `scenarios/${item.slug}.html`,
+    waitForText: item.title,
+  })),
 ];
 
 const contentTypes = new Map([
@@ -231,7 +355,7 @@ function renderSeoBlock(seo) {
     renderMetaTag({ name: "keywords", content: seo.keywords }),
     renderMetaTag({ name: "robots", content: "index,follow" }),
     `    <link rel="canonical" href="${escapeHtml(seo.canonicalUrl)}" />`,
-    renderMetaTag({ property: "og:type", content: "website" }),
+    renderMetaTag({ property: "og:type", content: seo.ogType || "website" }),
     renderMetaTag({ property: "og:url", content: seo.canonicalUrl }),
     renderMetaTag({ property: "og:title", content: seo.title }),
     renderMetaTag({ property: "og:description", content: seo.description }),
@@ -414,6 +538,7 @@ async function main() {
         .replace('<div id="root"></div>', `<div id="root">${rootHtml}</div>`);
 
       const outputPath = path.join(distDir, route.output);
+      await fs.mkdir(path.dirname(outputPath), { recursive: true });
       await fs.writeFile(outputPath, prerenderedHtml, "utf8");
       console.log(`Prerendered ${route.path} into ${path.relative(projectRoot, outputPath)}`);
     }

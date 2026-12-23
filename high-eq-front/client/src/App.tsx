@@ -14,6 +14,8 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import { BrandMark } from "./components/icons/BrandIcons";
 
 const HighEqReply = lazy(() => import("./pages/HighEqReply"));
+const ScenariosIndex = lazy(() => import("./pages/ScenariosIndex"));
+const ScenarioDetail = lazy(() => import("./pages/ScenarioDetail"));
 const Login = lazy(() => import("./pages/Login"));
 const Register = lazy(() => import("./pages/Register"));
 const CopilotWorkspace = lazy(() => import("./pages/CopilotWorkspace"));
@@ -62,6 +64,10 @@ function Router() {
         <Switch>
           <Route path={"/"} component={Home} />
           <Route path={"/high-eq-reply"} component={HighEqReply} />
+          <Route path={"/scenarios/:slug"}>
+            {({ slug }: { slug: string }) => <ScenarioDetail slug={slug} />}
+          </Route>
+          <Route path={"/scenarios"} component={ScenariosIndex} />
           <Route path={"/talktype/result/:shareId"}>
             {({ shareId }: { shareId: string }) => <TalkTypeSharedResult shareId={shareId} />}
           </Route>

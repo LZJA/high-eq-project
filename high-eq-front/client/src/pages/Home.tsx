@@ -346,6 +346,14 @@ export default function Home() {
               asChild
               variant="ghost"
               size="sm"
+              className="hidden rounded-lg text-sm text-muted-foreground hover:bg-secondary hover:text-foreground md:inline-flex"
+            >
+              <a href="/scenarios">场景话术库</a>
+            </Button>
+            <Button
+              asChild
+              variant="ghost"
+              size="sm"
               className="hidden rounded-lg text-sm text-muted-foreground hover:bg-secondary hover:text-foreground sm:inline-flex"
             >
               <a href="/talktype">沟通人格测试</a>
@@ -1048,7 +1056,30 @@ export default function Home() {
             <span className="font-bold text-foreground">HighEQ</span>
           </div>
           <p className="text-xs sm:text-sm">高情商回复生成助手 · 让沟通更有温度</p>
-          <p className="mt-3 text-xs text-muted-foreground/80">
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs">
+            <a href="/high-eq-reply" className="text-muted-foreground hover:text-foreground">
+              高情商回复生成器
+            </a>
+            <a href="/scenarios" className="text-muted-foreground hover:text-foreground">
+              场景话术库
+            </a>
+            <a href="/scenarios/refuse-colleague" className="text-muted-foreground hover:text-foreground">
+              拒绝同事帮忙
+            </a>
+            <a href="/scenarios/boss-praise" className="text-muted-foreground hover:text-foreground">
+              领导夸奖回复
+            </a>
+            <a href="/scenarios/crush-reply" className="text-muted-foreground hover:text-foreground">
+              暧昧冷场接话
+            </a>
+            <a href="/scenarios/blind-date" className="text-muted-foreground hover:text-foreground">
+              相亲破冰话术
+            </a>
+            <a href="/talktype" className="text-muted-foreground hover:text-foreground">
+              TalkType 沟通人格测试
+            </a>
+          </div>
+          <p className="mt-4 text-xs text-muted-foreground/80">
             © 2026 HighEQ. All rights reserved.
           </p>
           <div className="mt-2 flex flex-wrap items-center justify-center gap-1 text-xs">
