@@ -7,7 +7,7 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
 }
 
-export type PwaPlatform = "in_app" | "ios" | "android" | "desktop";
+export type PwaPlatform = "in_app" | "ios_safari" | "ios_other" | "android" | "desktop";
 
 interface PwaInstallContextValue {
   /** 是否已经作为桌面独立 App 运行 */
@@ -16,6 +16,8 @@ interface PwaInstallContextValue {
   canNativePrompt: boolean;
   /** 是否是移动设备 */
   isMobile: boolean;
+  /** 是否是 iOS 设备（含 iPadOS） */
+  isIos: boolean;
   /** 当前运行环境分类 */
   platform: PwaPlatform;
   /** 引导弹窗开关 */
@@ -41,20 +43,36 @@ function detectStandalone(): boolean {
   );
 }
 
-function detectEnvironment(): { platform: PwaPlatform; isMobile: boolean } {
-  if (typeof navigator === "undefined") return { platform: "desktop", isMobile: false };
+function detectEnvironment(): { platform: PwaPlatform; isMobile: boolean; isIos: boolean } {
+  if (typeof navigator === "undefined") {
+    return { platform: "desktop", isMobile: false, isIos: false };
+  }
   const ua = navigator.userAgent || "";
-  const isWechatOrInApp = /MicroMessenger|QQ\/|Weibo|DingTalk|BytedanceWebview|Douyin/i.test(ua);
+  const isWechatOrInApp =
+    /MicroMessenger|QQ\/|Weibo|DingTalk|BytedanceWebview|Douyin|AlipayClient|XiaoHongShu|Feishu|Lark/i.test(
+      ua,
+    );
   const isIos =
     /iPad|iPhone|iPod/i.test(ua) ||
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const isAndroid = /Android/i.test(ua);
   const isMobile = isIos || isAndroid || /Mobile/i.test(ua);
 
-  if (isWechatOrInApp) return { platform: "in_app", isMobile: true };
-  if (isIos) return { platform: "ios", isMobile: true };
-  if (isAndroid) return { platform: "android", isMobile: true };
-  return { platform: "desktop", isMobile };
+  if (isWechatOrInApp) return { platform: "in_app", isMobile: true, isIos };
+  if (isIos) {
+    const isIosThirdPartyBrowser =
+      /CriOS|EdgiOS|FxiOS|OPiOS|OPT\/|Quark|UCBrowser|UCWEB|baiduboxapp|baidubrowser|MQQBrowser|SogouMobileBrowser|YaBrowser|DuckDuckGo|GSA\//i.test(
+        ua,
+      );
+    const isIosSafari = /Version\/[\d.]+.*Safari\//i.test(ua) && !isIosThirdPartyBrowser;
+    return {
+      platform: isIosSafari ? "ios_safari" : "ios_other",
+      isMobile: true,
+      isIos: true,
+    };
+  }
+  if (isAndroid) return { platform: "android", isMobile: true, isIos: false };
+  return { platform: "desktop", isMobile, isIos: false };
 }
 
 function isBannerDismissedRecently(): boolean {
@@ -140,6 +158,7 @@ export function PwaInstallProvider({ children }: { children: React.ReactNode }) 
         isStandalone,
         canNativePrompt: Boolean(deferredPrompt),
         isMobile: env.isMobile,
+        isIos: env.isIos,
         platform: env.platform,
         guideOpen,
         setGuideOpen,

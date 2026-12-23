@@ -1,4 +1,18 @@
-import { X, Download, PlusSquare, MoreHorizontal, Compass, CheckCircle2, Smartphone } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+  X,
+  Download,
+  PlusSquare,
+  MoreHorizontal,
+  Compass,
+  CheckCircle2,
+  Smartphone,
+  Copy,
+  Check,
+  ShieldCheck,
+  Monitor,
+} from "lucide-react";
+import { toast } from "sonner";
 import { usePwaInstall } from "@/contexts/PwaInstallContext";
 import { BrandMark } from "@/components/icons/BrandIcons";
 import { Button } from "@/components/ui/button";
@@ -26,7 +40,46 @@ function IosShareIcon({ className = "size-4" }: { className?: string }) {
 }
 
 export function PwaInstallDialog() {
-  const { guideOpen, setGuideOpen, canNativePrompt, platform, triggerInstall } = usePwaInstall();
+  const { guideOpen, setGuideOpen, canNativePrompt, platform, isIos, triggerInstall } =
+    usePwaInstall();
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!guideOpen) setCopied(false);
+  }, [guideOpen]);
+
+  const handleCopyUrl = async () => {
+    const url = window.location.href;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+      } else {
+        const textarea = document.createElement("textarea");
+        textarea.value = url;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.focus();
+        textarea.select();
+        document.execCommand("copy");
+        document.body.removeChild(textarea);
+      }
+      setCopied(true);
+      toast.success(
+        isIos
+          ? "链接已复制，请粘贴到 Safari 浏览器打开"
+          : "链接已复制，请粘贴到 Edge 或 Chrome 浏览器打开",
+      );
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error("复制失败，请手动复制浏览器地址栏链接");
+    }
+  };
+
+  const showCopyAction =
+    !canNativePrompt &&
+    (platform === "in_app" || platform === "ios_other" || platform === "android");
 
   return (
     <Dialog open={guideOpen} onOpenChange={setGuideOpen}>
@@ -41,7 +94,7 @@ export function PwaInstallDialog() {
             <BrandMark className="size-11 shrink-0 shadow-sm" />
             <div className="min-w-0">
               <DialogTitle className="text-[16px] font-semibold tracking-tight text-foreground">
-                添加到手机桌面
+                {platform === "desktop" ? "添加到桌面" : "添加到手机桌面"}
               </DialogTitle>
               <DialogDescription className="mt-0.5 text-xs text-muted-foreground">
                 全屏无地址栏 · 免安装 · 自动同步更新
@@ -59,7 +112,7 @@ export function PwaInstallDialog() {
         </div>
 
         {/* 内容区 */}
-        <div className="min-h-0 flex-1 space-y-3.5 overflow-y-auto px-4 py-4 sm:px-5">
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-3.5 sm:space-y-3.5 sm:px-5 sm:py-4">
           {canNativePrompt ? (
             <div className="rounded-2xl border border-primary/20 bg-primary/[0.04] p-4 text-center space-y-2.5">
               <div className="mx-auto inline-flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -75,22 +128,28 @@ export function PwaInstallDialog() {
           ) : platform === "in_app" ? (
             <div className="space-y-2.5">
               <div className="rounded-xl border border-amber-200/80 bg-amber-50/75 px-3.5 py-2.5 text-xs leading-relaxed text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/35 dark:text-amber-200">
-                当前在微信/应用内置浏览器中，需要先切到手机默认浏览器才能添加到桌面（只需操作一次）。
+                {isIos
+                  ? "当前在微信/应用内置浏览器中，需要先切到系统自带「Safari 浏览器」才能添加到主屏幕（只需操作一次）。"
+                  : "当前在微信/应用内置浏览器中，需先在外部浏览器打开（推荐 Edge 或 Chrome）才能安装为全屏桌面应用。"}
               </div>
               <StepRow
                 index={1}
-                title="点击右上角菜单"
-                desc="点击当前页面右上角的「···」更多按钮"
+                title="点击右上角菜单或复制链接"
+                desc="点击当前页面右上角的「···」更多按钮，或直接点下方按钮复制链接"
                 icon={<MoreHorizontal className="size-4 text-primary" />}
               />
               <StepRow
                 index={2}
-                title="在默认浏览器中打开"
-                desc="选择「在 Safari / 默认浏览器中打开」，进入后按提示点「添加到主屏幕」即可"
+                title={isIos ? "用「Safari 浏览器」打开" : "用「Edge / Chrome」打开"}
+                desc={
+                  isIos
+                    ? "选择「在默认浏览器中打开」（或粘贴到 Safari），再点底部「分享」→「添加到主屏幕」"
+                    : "选择「在浏览器中打开」或粘贴到 Edge（应用商店可直接下载）/ Chrome，按提示点击「安装应用」即可"
+                }
                 icon={<Compass className="size-4 text-primary" />}
               />
             </div>
-          ) : platform === "ios" ? (
+          ) : platform === "ios_safari" ? (
             <div className="space-y-2.5">
               <StepRow
                 index={1}
@@ -101,7 +160,7 @@ export function PwaInstallDialog() {
               <StepRow
                 index={2}
                 title="选择「添加到主屏幕」"
-                desc="在弹出的菜单中稍微向上滑动，点击「添加到主屏幕」"
+                desc="在弹出的菜单中稍微向上滑动，点击「添加到主屏幕」（保持开启「作为网页 App 打开」）"
                 icon={<PlusSquare className="size-4 text-primary" />}
               />
               <StepRow
@@ -111,19 +170,67 @@ export function PwaInstallDialog() {
                 icon={<CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" />}
               />
             </div>
+          ) : platform === "ios_other" ? (
+            <div className="space-y-2.5">
+              <div className="rounded-xl border border-amber-200/80 bg-amber-50/75 px-3.5 py-2.5 text-xs leading-relaxed text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/35 dark:text-amber-200">
+                当前非系统自带 Safari 浏览器，iPhone 需使用 <strong>Safari 浏览器</strong> 才能添加到主屏幕并全屏运行。
+              </div>
+              <StepRow
+                index={1}
+                title="复制当前页面链接"
+                desc="点击下方按钮一键复制当前网址"
+                icon={<Copy className="size-4 text-primary" />}
+              />
+              <StepRow
+                index={2}
+                title="打开系统自带「Safari 浏览器」"
+                desc="在 Safari 地址栏粘贴并打开本页面"
+                icon={<Compass className="size-4 text-primary" />}
+              />
+              <StepRow
+                index={3}
+                title="底部「分享」→「添加到主屏幕」"
+                desc="点击底部中间分享图标，选择「添加到主屏幕」并点右上角「添加」即可"
+                icon={<IosShareIcon className="size-4 text-primary" />}
+              />
+            </div>
+          ) : platform === "android" ? (
+            <div className="space-y-2.5">
+              <div className="rounded-xl border border-amber-200/80 bg-amber-50/75 px-3.5 py-2.5 text-xs leading-relaxed text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/35 dark:text-amber-200">
+                当前浏览器（如夸克、UC 或部分手机自带浏览器）可能没有「安装应用」入口，或打开后仍有地址栏。推荐改用 <strong>Edge</strong> 或 <strong>Chrome</strong> 安装。
+              </div>
+              <StepRow
+                index={1}
+                title="复制链接并用 Edge / Chrome 打开"
+                desc="点击下方按钮复制当前网址，粘贴到 Microsoft Edge（手机应用商店可直接下载）或 Chrome 中打开"
+                icon={<Copy className="size-4 text-primary" />}
+              />
+              <StepRow
+                index={2}
+                title="点击「安装应用」或「添加到手机」"
+                desc="进入页面后点底部一键安装，或在浏览器菜单中选择「添加到手机 / 安装应用」即可全屏使用"
+                icon={<Smartphone className="size-4 text-primary" />}
+              />
+              <StepRow
+                index={3}
+                title="桌面未显示图标时检查权限"
+                desc="如点击添加后桌面无图标，请在手机「设置」中搜索「创建桌面快捷方式」，开启对应浏览器的权限后重试"
+                icon={<ShieldCheck className="size-4 text-emerald-600 dark:text-emerald-400" />}
+              />
+            </div>
           ) : (
             <div className="space-y-2.5">
               <StepRow
                 index={1}
-                title="打开浏览器菜单"
-                desc="点击浏览器底部或右上角的「≡」或「···」菜单按钮"
-                icon={<MoreHorizontal className="size-4 text-primary" />}
+                title="Chrome / Edge 浏览器"
+                desc="点击地址栏右侧「安装」图标，或在右上角菜单选择「投射、保存和分享」→「将网页作为应用安装」"
+                icon={<Monitor className="size-4 text-primary" />}
               />
               <StepRow
                 index={2}
-                title="选择「安装应用」或「添加到主屏幕」"
-                desc="确认后桌面会出现 HighEQ 图标，点开即可像 App 一样全屏使用"
-                icon={<Smartphone className="size-4 text-primary" />}
+                title="Mac Safari 浏览器"
+                desc="点击屏幕顶部菜单栏「文件」→「添加到程序坞」，即可作为独立窗口打开"
+                icon={<Compass className="size-4 text-primary" />}
               />
             </div>
           )}
@@ -152,11 +259,41 @@ export function PwaInstallDialog() {
             <Button
               type="button"
               onClick={() => void triggerInstall()}
-              className="h-11 w-full rounded-xl bg-primary text-[15px] font-medium text-primary-foreground shadow-sm hover:bg-primary/90"
+              className="h-11 w-full gap-1.5 rounded-xl bg-primary text-[15px] font-medium text-primary-foreground shadow-sm hover:bg-primary/90"
             >
-              <Download className="mr-1.5 size-4" />
+              <Download className="size-4" />
               立即添加到桌面
             </Button>
+          ) : showCopyAction ? (
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setGuideOpen(false)}
+                className="h-11 shrink-0 rounded-xl px-3.5 text-sm font-medium sm:px-4"
+              >
+                我知道了
+              </Button>
+              <Button
+                type="button"
+                onClick={() => void handleCopyUrl()}
+                className="h-11 min-w-0 flex-1 gap-1.5 rounded-xl bg-primary px-3 text-sm font-medium text-primary-foreground shadow-sm hover:bg-primary/90 sm:text-[15px]"
+              >
+                {copied ? (
+                  <>
+                    <Check className="size-4 shrink-0" />
+                    <span className="truncate">已复制链接</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="size-4 shrink-0" />
+                    <span className="truncate">
+                      {platform === "ios_other" ? "复制链接去 Safari" : "复制当前链接"}
+                    </span>
+                  </>
+                )}
+              </Button>
+            </div>
           ) : (
             <Button
               type="button"
@@ -189,13 +326,15 @@ function StepRow({
         {icon}
       </span>
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1.5">
-          <span className="inline-flex size-4.5 items-center justify-center rounded-full bg-primary/12 text-[11px] font-semibold tabular-nums text-primary">
+        <div className="flex items-start gap-1.5">
+          <span className="mt-0.5 inline-flex size-4.5 shrink-0 items-center justify-center rounded-full bg-primary/12 text-[11px] font-semibold tabular-nums text-primary">
             {index}
           </span>
-          <span className="text-[13px] font-semibold text-foreground">{title}</span>
+          <span className="break-words text-[13px] font-semibold leading-snug text-foreground">
+            {title}
+          </span>
         </div>
-        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{desc}</p>
+        <p className="mt-1 break-words text-xs leading-relaxed text-muted-foreground">{desc}</p>
       </div>
     </div>
   );
