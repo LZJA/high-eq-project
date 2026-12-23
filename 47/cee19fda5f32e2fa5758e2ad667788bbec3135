@@ -1,0 +1,22 @@
+high-eq-front/scripts/baidu-push.mjs
+  s_6d4be6600a3f19::t_0ab64931f9de20 9-17,27,30-31,34,38-39,49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.40",
+  "base_commit_sha": "47cee19fda5f32e2fa5758e2ad667788bbec3135",
+  "prompts": {},
+  "sessions": {
+    "s_6d4be6600a3f19": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "c6c315f9-3ecc-4cc9-820b-7300965200aa",
+        "model": "gemini-4-neon-high"
+      },
+      "human_author": "lizijian <lizijian@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,devops.console.sdtyun.com,sd"
+      }
+    }
+  }
+}
