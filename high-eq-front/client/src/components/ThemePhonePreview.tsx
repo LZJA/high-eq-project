@@ -165,6 +165,7 @@ export const ThemePhonePreview: React.FC<ThemePhonePreviewProps> = ({
         cardTitle,
         cardSubShort,
         slogan,
+        wishMaskStyle: card?.cfg?.maskStyle === "frost" ? "frost" : "gray",
         countdownTitle: card?.cfg?.label || card?.cfg?.title || "坚持记账",
         sampleAmount: SAMPLE_AMOUNTS[idx % SAMPLE_AMOUNTS.length],
       };
@@ -308,11 +309,38 @@ export const ThemePhonePreview: React.FC<ThemePhonePreviewProps> = ({
                       }}
                     />
                   )}
-                  {card.bgImg && card.maskRgba && (
+                  {card.bgImg && card.maskRgba && card.type !== "wish" && (
                     <div
                       className="pointer-events-none absolute inset-0"
                       style={{ background: card.maskRgba }}
                     />
+                  )}
+                  {card.type === "wish" && (
+                    <>
+                      <div
+                        className="pointer-events-none absolute inset-y-0 right-0"
+                        style={{
+                          left: "62%",
+                          background:
+                            card.wishMaskStyle === "frost"
+                              ? "rgba(255,255,255,0.22)"
+                              : "rgba(24,28,36,0.48)",
+                          backdropFilter:
+                            card.wishMaskStyle === "frost" ? "blur(6px)" : undefined,
+                        }}
+                      />
+                      <div
+                        className="pointer-events-none absolute inset-y-0 w-[1px]"
+                        style={{ left: "62%", background: "rgba(255,255,255,0.85)" }}
+                      />
+                      <div
+                        className="pointer-events-none absolute inset-0"
+                        style={{
+                          background:
+                            "linear-gradient(180deg, rgba(15,23,42,0.08) 0%, rgba(15,23,42,0) 35%, rgba(15,23,42,0.46) 100%)",
+                        }}
+                      />
+                    </>
                   )}
 
                   {/* 卡片内文 */}
@@ -427,6 +455,27 @@ export const ThemePhonePreview: React.FC<ThemePhonePreviewProps> = ({
                           {card.slogan}
                         </span>
                       ) : null
+                    ) : card.type === "wish" ? (
+                      <div className="flex h-full flex-col justify-between text-white">
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="truncate text-[10px] font-extrabold drop-shadow-[0_1px_3px_rgba(0,0,0,0.45)]">
+                            云南旅行心愿
+                          </span>
+                          <span className="shrink-0 rounded-full border border-white/30 bg-slate-900/45 px-1.5 py-0.5 text-[8px] font-extrabold leading-none">
+                            62%
+                          </span>
+                        </div>
+                        <div className="flex items-end justify-between gap-1">
+                          <span className="truncate text-[10px] font-extrabold tabular-nums drop-shadow-[0_1px_3px_rgba(0,0,0,0.45)]">
+                            ¥3,100 <span className="text-[8px] font-semibold opacity-85">/ ¥5,000</span>
+                          </span>
+                          {!card.isCompact && (
+                            <span className="shrink-0 rounded-full border border-white/35 bg-white/20 px-1.5 py-0.5 text-[8px] font-bold leading-none">
+                              + 攒一笔
+                            </span>
+                          )}
+                        </div>
+                      </div>
                     ) : card.type === "wallet" ? (
                       <>
                         <span className="text-[9px] font-bold opacity-90">荷包</span>
