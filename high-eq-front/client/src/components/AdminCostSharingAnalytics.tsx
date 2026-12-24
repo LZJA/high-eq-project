@@ -31,6 +31,39 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import ConversionFunnel, { type FunnelStepCopy } from "@/components/ConversionFunnel";
 
+const TIMELINE_PAGE_LABELS: Record<string, string> = {
+  app: "小程序全局",
+  overview: "首页总览",
+  ledger: "记账本",
+  statistics: "统计报表",
+  home: "分账首页",
+  calculator: "分账计算器",
+  mine: "我的",
+  theme: "主题装扮商店",
+  wallet: "攒钱荷包",
+  wishes: "心愿单墙",
+  ledgerInvite: "账本邀请页",
+  invitation: "分账邀请页",
+  account: "我的账号",
+  export: "导出报表",
+  "pages/overview/index": "首页总览",
+  "pages/ledger/index": "记账本",
+  "pages/statistics/index": "统计报表",
+  "pages/home/home": "分账首页",
+  "pages/mine/index": "我的",
+};
+
+function formatTimelinePage(page?: string): string {
+  const raw = (page || "").trim();
+  if (!raw) return "";
+  if (TIMELINE_PAGE_LABELS[raw]) return TIMELINE_PAGE_LABELS[raw];
+  const lower = raw.toLowerCase();
+  for (const [k, v] of Object.entries(TIMELINE_PAGE_LABELS)) {
+    if (k.toLowerCase() === lower) return v;
+  }
+  return raw;
+}
+
 const COST_SHARING_FUNNEL_COPY: Record<string, FunnelStepCopy> = {
   visited: {
     title: "进入小程序",
@@ -1063,9 +1096,15 @@ export function AdminCostSharingAnalytics() {
                           >
                             {ev.source === "LEDGER" ? "业务入库" : "埋点事件"}
                           </span>
-                          <span className="font-semibold text-foreground">{ev.label}</span>
-                          {ev.page && (
-                            <span className="text-[11px] text-muted-foreground">[{ev.page}]</span>
+                          <span className="font-semibold text-foreground">
+                            {ev.eventName === "page_view" && ev.page
+                              ? `浏览「${formatTimelinePage(ev.page)}」`
+                              : ev.label}
+                          </span>
+                          {ev.page && ev.eventName !== "page_view" && (
+                            <span className="text-[11px] text-muted-foreground">
+                              [{formatTimelinePage(ev.page)}]
+                            </span>
                           )}
                         </div>
                         {ev.detail && (
