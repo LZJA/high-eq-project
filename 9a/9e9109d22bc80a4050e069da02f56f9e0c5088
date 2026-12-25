@@ -1,0 +1,290 @@
+high-eq-backend/src/main/java/com/highiq/service/DoubaoVisionService.java
+  s_f1b5b63226764c::t_ed75c96b8cba8d 6-8,13,175-224
+  s_f1b5b63226764c::t_67e1f9c65a43ee 109-112
+  s_f1b5b63226764c::t_483cfd7a9bf214 225-226
+high-eq-front/client/src/pages/PersonProfileDetail.tsx
+  s_f1b5b63226764c::t_b8e797cf6258c8 368,419
+high-eq-front/client/src/pages/Home.tsx
+  s_f1b5b63226764c::t_d07d50c88ac7ce 438,591,685
+  s_f1b5b63226764c::t_c525003ad96ad3 11,220,285,313-318,320-325
+  s_c54f3f3f229dc5::t_a9021275824bc0 319
+high-eq-backend/src/test/java/com/highiq/payment/ManualPaymentServiceTest.java
+  s_f1b5b63226764c::t_6250a812c66b7b 60-73
+  s_f1b5b63226764c::t_e587f274453437 59
+deployment/nginx-front.conf
+  s_f1b5b63226764c::t_0b20b0f6186918 83,87-89
+high-eq-backend/src/main/java/com/highiq/controller/AdminPaymentController.java
+  s_f1b5b63226764c::t_61b78c01b6038a 43
+high-eq-backend/src/main/java/com/highiq/service/GuestReplyService.java
+  s_f1b5b63226764c::t_f8904f7cd91181 5,12,43-58,60
+  s_f1b5b63226764c::t_62d956df7e24df 59
+  s_f1b5b63226764c::t_465c714c8c2242 61-62
+high-eq-backend/src/main/java/com/highiq/service/OssPresignService.java
+  s_f1b5b63226764c::t_37538f009709f8 14,117-123,125-173
+high-eq-backend/src/main/java/com/highiq/service/QuotaService.java
+  s_f1b5b63226764c::t_19e5d5ce77b2c1 30,118-122,135-136,154-191
+  s_f1b5b63226764c::t_c6c0e270ff94f9 192
+high-eq-backend/src/main/java/com/highiq/service/AdminHighEqAnalyticsService.java
+  s_f1b5b63226764c::t_07a4a97fd3fc8b 294-295,297,301,410-411,413-414,416,419
+high-eq-front/client/src/pages/Orders.tsx
+  s_c54f3f3f229dc5::t_6ce4c6e41f7c41 2,11,44,126,128,227
+  s_f1b5b63226764c::t_8b28f43fb653be 36-40,101-113,116,118
+high-eq-front/client/src/index.css
+  s_9af3fa478c12d2::t_c0e9da07b53f4e 283,369,371
+  s_9af3fa478c12d2::t_9a0b31d8415e2f 374-375
+  s_f1b5b63226764c::t_14d1167b59fdef 346
+  s_9af3fa478c12d2::t_1974d4ea38e6a2 333-339,353,359,378-379,388-389
+high-eq-front/client/src/pages/History.tsx
+  s_f1b5b63226764c::t_fb584d7cf06bf0 322,390
+  s_f1b5b63226764c::t_b3ddfc62527a85 166,183,416
+high-eq-front/client/src/components/QuickAuthDialog.tsx
+  s_f1b5b63226764c::t_f6c494e60e5ffa 1-29,31-44,46-51,53-72,77-82,84-173,195-244
+  s_f1b5b63226764c::t_28709cd33756d2 30
+  s_f1b5b63226764c::t_c3ac4b86178303 45,52,73-76,174-194
+  s_f1b5b63226764c::t_41029148fcf6dc 83
+high-eq-front/client/src/components/icons/BrandIcons.tsx
+  s_c54f3f3f229dc5::t_3b5b15ee5bf6e1 192
+high-eq-backend/src/main/java/com/highiq/enums/SubscriptionTier.java
+  s_f1b5b63226764c::t_e61fea575078af 10
+high-eq-front/client/src/types/index.ts
+  s_f1b5b63226764c::t_e789b400acd5bd 16-17,55,62,69,77
+high-eq-backend/src/main/java/com/highiq/service/CopilotTools.java
+  s_f1b5b63226764c::t_02a16ae9759e6e 34,36-47,53-59
+  s_f1b5b63226764c::t_f04296c4ecbf6a 60-64
+high-eq-backend/src/main/java/com/highiq/dto/QuotaStatusDTO.java
+  s_f1b5b63226764c::t_8d8b222c95b4d7 69-78
+high-eq-backend/src/main/java/com/highiq/service/IncrementalReplyStreamParser.java
+  s_f1b5b63226764c::t_7b866eaa375b3d 6,8,12,14-15,23-24,49,61-75,77-85,93-96,98-99,114,116-144,147-188,190-196,199
+  s_f1b5b63226764c::t_43ac7b63f567cd 1-5,7,9-11,13,16-22,25-48,50-60,76,86-92,97,100-113,115,145-146,189,197-198,200-240
+high-eq-front/client/src/components/ScreenReaderDialog.tsx
+  s_9af3fa478c12d2::t_2fe1666171b832 19,192,239-246
+  s_f1b5b63226764c::t_e00239eccea9f1 70-72,78-80,161,172-173,175-180,481,486,488,493,499-514,517,522-523,525-555,558-579,581
+  s_f1b5b63226764c::t_473877d8a13b54 586-587
+high-eq-backend/src/main/java/com/highiq/service/RedemptionMailService.java
+  s_f1b5b63226764c::t_95baf2a975231d 43-59
+high-eq-front/client/src/components/AdminCostSharingAnalytics.tsx
+  s_f1b5b63226764c::t_5535ee7507f81c 842-861,863-867,915-917,968
+high-eq-front/client/src/lib/screenshotTranscript.ts
+  s_9af3fa478c12d2::t_3d25dd5cb90ae0 1-130
+high-eq-front/client/src/pages/Register.tsx
+  s_f1b5b63226764c::t_6c6ee87a9242b3 10,15-16,28-29,33,51,53-54,56,76,81,88-92,108,115-119,122,132,134-142,168-218,232,237-239,241-249
+  s_f1b5b63226764c::t_a408095deb79ff 44,147-149,151-154,156,159-160,163-165
+  s_f1b5b63226764c::t_5aa17080aa1899 84
+high-eq-backend/src/main/java/com/highiq/service/AiService.java
+  s_f1b5b63226764c::t_cbad6a7cae434f 7,9,108-124,141-154,242,686,694-708,713-714
+  s_f1b5b63226764c::t_a301705af979c6 8,17,156-157,217-241,243-244,623-629,639-640,661,666,668-685,687-693,709-712,715-722
+  s_f1b5b63226764c::t_405dad38f3e04f 29-34,39-40,42-43,254-255,263,307,313,317,320,358-359,366,373,405,416,418-419,459,470
+  s_9af3fa478c12d2::t_a3ca9d87f2d2a3 35-38,41
+  s_f1b5b63226764c::t_2939d7e779eb81 630-638,641-660,662-665,667
+  s_f1b5b63226764c::t_26d87dd284821d 155
+  s_f1b5b63226764c::t_1cd34104d22f95 158
+  s_f1b5b63226764c::t_f70145aa76e985 245
+  s_f1b5b63226764c::t_1cd2298ca0ccf4 723
+high-eq-front/client/src/pages/ReplyChatSession.tsx
+  s_9af3fa478c12d2::t_b40780c454cce5 291-292
+high-eq-front/client/src/pages/CopilotWorkspace.tsx
+  s_f1b5b63226764c::t_a8115bc78f2395 3423-3432
+  s_9af3fa478c12d2::t_0ac124c278d280 266,773,857,1716,1737,2113,2132,2171-2174,2177,2180-2183,2185-2186,2188-2189,2191,2195,2197,2199,2202,2204-2206,2435-2436,2438-2445,2447-2457,2459-2460,2462-2470,2473-2477,2479-2490,2740-2744,2768,2786,2791,2797,2829-2834,2836-2845,2849-2853,3163
+  s_f1b5b63226764c::t_8496cf592f3fa8 311,400
+  s_9af3fa478c12d2::t_e7366be42092d4 381-388,391-394,396-399,401-404,406-412,414-417
+  s_9af3fa478c12d2::t_12dcd1fcbd0cd7 1717-1720,1734-1735,2126-2127,2150-2151,2175-2176,2835
+  s_9af3fa478c12d2::t_ef67452ac14fb4 47,352,429-437,907-908,919,970-973,976-978,980,982-1045,1047,1083,1087,1089-1094,1353-1360,1362-1445,1582,3386,3389
+  s_f1b5b63226764c::t_42c1734e66a332 644-649,660-670,672-684,723-725
+  s_f1b5b63226764c::t_e0f6e3da00e2f2 2940
+  s_f1b5b63226764c::t_af3496bbf883d1 71,245-251,328,333-341,366,689-692,697-711,812-813,823-826,881-884,892-893,1046,1049-1061,1076-1080,1169-1170,1177-1182,1500,2389,2391-2402,2693-2695,2857,2868-2872,2875-2877,3382-3383,3388,3393-3398
+  s_f1b5b63226764c::t_b036fe20449d85 2067,3186
+  s_f1b5b63226764c::t_da9ae14b0ca2a9 2494,2522,2528-2534,2545-2547,2549,2552,2561,2570,2573,2610,2626,2628-2629
+  s_9af3fa478c12d2::t_648653c27f7592 458-461,1589-1592
+  s_f1b5b63226764c::t_4fcc9f766abeef 77-78,329,1062-1075,2858-2860,2862-2867,2873-2874
+  s_9af3fa478c12d2::t_2f75ccf44afa24 549,553
+  s_9af3fa478c12d2::t_cb534b342350f3 267,1743,1745-1746,1750,1752,1754-1755,1760,2025-2026,2028-2032,2036,2038,2044,2052-2053,2058,2060-2061,2065-2066,2078,2080,2084,2100,2115-2125,2128-2131,2133-2149,2152-2170,2178-2179,2184,2187,2190,2192-2194,2196,2198,2203,2207-2209,2244-2255,2275-2283,2286-2287,2297,2299,2313,2326,2338,2353,2425,2428-2429,2431,2437,2446,2461,2472,2478,2638-2651
+  s_f1b5b63226764c::t_3d6f9bb273f426 283-284,1220,2953-2985,2989,2992-2994,2996-2997,3004,3038,3054,3061,3076-3093,3095-3162,3164
+  s_f1b5b63226764c::t_a98a81cec776dd 671,1562-1570,1595-1596
+  s_9af3fa478c12d2::t_491c4ce7e76033 1081-1082,1085,1194-1206,1208-1212,1216,1222-1223,1226,1235-1285,1287-1288,1290-1340,1344-1345,2701,2855-2856,2861,2881,2905,2909,2939
+  s_f1b5b63226764c::t_7eee5dbec9bf65 896-906,909-915,926-927,929,940-942,957,962,964-965,967-968,1048,1098-1101,1104-1159,1163-1166
+  s_f1b5b63226764c::t_1c7f0fc3773444 2200,2726
+  s_9af3fa478c12d2::t_9eaf5c3fca6024 441,979,1721-1733,2114
+  s_9af3fa478c12d2::t_631fbbba3c3674 3214,3217
+  s_9af3fa478c12d2::t_4dc2b52378a6c2 974-975
+  s_9af3fa478c12d2::t_d29e5ad5fd21d0 981
+  s_9af3fa478c12d2::t_5b015fe6063f71 1084
+  s_9af3fa478c12d2::t_a1e3974b64666c 1086
+  s_9af3fa478c12d2::t_f8e23b7cd478ec 1088
+  s_f1b5b63226764c::t_36547b8009a827 3165
+high-eq-backend/src/main/java/com/highiq/config/SecurityConfig.java
+  s_9af3fa478c12d2::t_886444b383cddc 3,46-47
+high-eq-backend/src/main/java/com/highiq/service/ManualPaymentService.java
+  s_f1b5b63226764c::t_714ece528150e1 63-69,71
+high-eq-backend/src/main/java/com/highiq/service/ManualPaymentFulfillmentService.java
+  s_f1b5b63226764c::t_b98437811191cf 6,12,16,19-20,23,30-32,34-36,38-49
+high-eq-backend/src/main/java/com/highiq/service/PersonProfileService.java
+  s_f1b5b63226764c::t_a6d24bd5e57664 301
+high-eq-front/client/src/lib/homeDraft.ts
+  s_f1b5b63226764c::t_7a40f60ea126eb 20,45
+  s_f1b5b63226764c::t_99db803374d850 1-2,5-10,21-23,40-44,46-47
+  s_f1b5b63226764c::t_82bbbc0ef5c08a 11
+high-eq-front/client/src/lib/homeDraft.test.ts
+  s_f1b5b63226764c::t_5d09de2f718353 1-59
+high-eq-front/client/src/lib/screenshotTranscript.test.ts
+  s_9af3fa478c12d2::t_0451d6016b8804 1-58
+high-eq-front/client/src/pages/Favorites.tsx
+  s_f1b5b63226764c::t_6241fd11297701 743
+  s_f1b5b63226764c::t_8a2fa876d0ff03 306,519,549,562,691,818
+high-eq-backend/src/main/java/com/highiq/service/ReplyService.java
+  s_f1b5b63226764c::t_e9ca4f2faa3ad4 54-56,161,175,244-247,522
+  s_f1b5b63226764c::t_582f0216b3579a 32,34,548-563,569-573,583-599,604-618
+high-eq-backend/src/main/java/com/highiq/controller/GuestReplyController.java
+  s_f1b5b63226764c::t_421c3c8fe9f6c1 9,12,14-19,28-32,54-88,101-107
+high-eq-front/client/src/contexts/AuthContext.tsx
+  s_f1b5b63226764c::t_9e7ec8480529a8 96,99-100,102-104,106,118-120
+high-eq-front/client/src/pages/Login.tsx
+  s_f1b5b63226764c::t_3852554a91a401 28
+high-eq-backend/src/test/java/com/highiq/service/CopilotToolsTest.java
+  s_f1b5b63226764c::t_2b87d50fc9d335 39,41-62
+  s_f1b5b63226764c::t_792a1f6f406ae2 26-38
+  s_f1b5b63226764c::t_ab81fe58793178 40
+high-eq-front/client/src/components/ReplySuggestionCard.tsx
+  s_f1b5b63226764c::t_4342cf92deb7b6 313,315,331,358,368
+  s_9af3fa478c12d2::t_5a3efdfa96c12f 298-299,582-583
+  s_f1b5b63226764c::t_7b8a4b34aa9e19 7,9,451,457,459-472,480,485-496,498-511,516-517,519-521,523-533,539,548,557,570-573,577-580,588-589,592-595,598-601,604,611,615
+  s_f1b5b63226764c::t_dafb49bea250a6 8,405,418-419,421-429,435,437
+  s_f1b5b63226764c::t_b485b7e4627424 165,448,456,458,473-479,481-484,497,512-515,518,522,534-538,540-544,546,549-556,558-569,574-576,581,590,596,602-603,605-610,612-614,617-618,621
+  s_f1b5b63226764c::t_eab5e4693bfb67 306,355
+  s_f1b5b63226764c::t_d8932f7eab8787 5,73-74,109-110,112,114,116,138-144,324-330,332-345,374-404,406-417,420,430-434,436,438-442
+  s_9af3fa478c12d2::t_00268390bf6aac 156-160,184-191,267-295,300-303,584-587,591,597
+high-eq-backend/src/main/java/com/highiq/controller/ReplyChatSessionController.java
+  s_f1b5b63226764c::t_cdf6f067a83f43 15,18,30-35,45-49,140-152,155-178
+  s_9af3fa478c12d2::t_d20b8890555429 180,196-230
+  s_f1b5b63226764c::t_e0280df1951df1 153-154
+  s_9af3fa478c12d2::t_1c8f0e9c8c2500 181
+high-eq-backend/src/test/java/com/highiq/service/IncrementalReplyStreamParserTest.java
+  s_f1b5b63226764c::t_5450c024abb6d1 8,17,19-21,25-28,41,46-51,53-58
+  s_f1b5b63226764c::t_1d01461645eec2 1-7,9-16,18,22-24,29-40,42-45,52,59-60
+high-eq-front/client/src/components/PwaInstallDialog.tsx
+  s_f1b5b63226764c::t_f790a197c6f26d 125,241
+high-eq-front/client/src/components/RelationshipMemoryPanel.tsx
+  s_f1b5b63226764c::t_dfc22793a3ddba 540
+high-eq-front/client/src/components/AssistantTools.tsx
+  s_f1b5b63226764c::t_a637599eae1ce7 95,102,104,215-261,263-280
+  s_f1b5b63226764c::t_58abe6bd04dc80 262
+high-eq-front/client/src/pages/GuestReplyChatSession.tsx
+  s_9af3fa478c12d2::t_2069335c1f0146 110,133,235,325-326
+  s_f1b5b63226764c::t_692707d942f56b 127-128
+  s_f1b5b63226764c::t_c361ab57cc0e24 4,73-84,87-109,111-123,142,651-653
+  s_f1b5b63226764c::t_a5a02289861316 35-36,68-69,72,124-126,129-132,135-141,145-146,196,198-203,284,286-291,392,645-650,654
+  s_f1b5b63226764c::t_bdede5242f1b8b 166-169
+  s_f1b5b63226764c::t_7e6909740d4ed8 13-14,40-41,64-67,228-229,231-232,236-262,276,295,299-301,543-553,564-590
+  s_9af3fa478c12d2::t_7ed4818d145279 70,185-186,209-223,225-227,233-234,324
+  s_9af3fa478c12d2::t_e173cb68a0346d 3,50,53,85-86,143-144,381-391,394
+  s_f1b5b63226764c::t_5d2ea52f35b505 134
+high-eq-front/client/src/components/AdminPaymentOrders.tsx
+  s_f1b5b63226764c::t_911e840a50a024 53,57,88,138,162,182,215,239
+high-eq-backend/src/main/java/com/highiq/service/ReplyChatSessionService.java
+  s_f1b5b63226764c::t_4679efe4e878d5 615,732,769-846
+  s_f1b5b63226764c::t_cc99dfa926c2b7 560,573,596,609
+  s_9af3fa478c12d2::t_029da3a7b97e70 132-133,239-240,242-245,316,328,336,514-515,725-731
+  s_f1b5b63226764c::t_0b3de043aef209 68-70,648-663
+  s_9af3fa478c12d2::t_5c6f393aebad47 398-418,442-444,447-475
+  s_f1b5b63226764c::t_129b0b8b6aea76 39,41,259-279,312-314,339-362,579-595,597-608,610-613
+  s_f1b5b63226764c::t_67c056ae1ef587 614
+  s_f1b5b63226764c::t_d846c6bd850a44 616
+  s_f1b5b63226764c::t_dfc8bfa42ea6f2 733
+high-eq-front/client/src/data/pricingPlans.ts
+  s_c54f3f3f229dc5::t_d910f8842fc759 38,53
+  s_f1b5b63226764c::t_ab48fbbabc973b 17,19-23,31-32,36-37,46,50-52
+high-eq-backend/src/main/resources/db/migration/V25__free_vision_trial_and_direct_payment.sql
+  s_f1b5b63226764c::t_23770e45c43deb 1-6
+high-eq-backend/src/test/java/com/highiq/payment/ManualPaymentFulfillmentServiceTest.java
+  s_f1b5b63226764c::t_7a8415560e2f14 1-68
+high-eq-front/client/src/components/ProtectedRoute.tsx
+  s_f1b5b63226764c::t_ffa14ae88fc4b8 29
+high-eq-backend/src/test/java/com/highiq/service/ReplyChatSessionServiceTest.java
+  s_9af3fa478c12d2::t_8739d45213b31b 1-134
+high-eq-front/client/src/pages/GuestReplyApp.tsx
+  s_f1b5b63226764c::t_38fa710180d7dc 403
+  s_f1b5b63226764c::t_0df6ee2cc74145 27-28,101-108,135-136,143-150,153-170,275,277-282,361,368,372,381-383,387,390,518-541,695-701,704,706,774-788,836-843
+  s_f1b5b63226764c::t_b572167c25156e 33-34,94-96,222-224,226-263,286,290-292,728-738
+high-eq-front/client/src/pages/ReplyChatHistory.tsx
+  s_f1b5b63226764c::t_df1efa84284da3 143
+high-eq-backend/src/main/java/com/highiq/entity/User.java
+  s_f1b5b63226764c::t_ada56dd9c3f62f 52-53
+high-eq-backend/src/main/java/com/highiq/service/PaymentAdminNotificationService.java
+  s_f1b5b63226764c::t_e09c93a3ff2cc3 49,54,56
+high-eq-front/client/src/components/ReplyDeck.tsx
+  s_f1b5b63226764c::t_15a9d44ea46425 1,3-6,15-16
+high-eq-front/client/src/components/PaymentDialog.tsx
+  s_f1b5b63226764c::t_3699e0b5df4763 4,14-15,40,42-43,47,53-85,91-94,96-116,124-125,135,212-213,234-236,242-243,245-246,265-268,270-288,304,306-309,318,360,420,422-425,427,429,432,435,444,463,467
+  s_c54f3f3f229dc5::t_755b6e318d7822 291,305,459
+high-eq-front/client/src/components/AppNav.tsx
+  s_9af3fa478c12d2::t_e0857d6ec1280a 328,330
+  s_f1b5b63226764c::t_239414108857f1 55-56,168
+  s_9af3fa478c12d2::t_ecc43d4662d603 95,99,102,104,339,345
+  s_c54f3f3f229dc5::t_bc09dc969646c8 141,272
+high-eq-front/client/src/components/ModelSelector.tsx
+  s_f1b5b63226764c::t_157c5f9fbc010e 17,21,23,27-38,40,71,77,80,86
+high-eq-backend/src/test/java/com/highiq/enums/AiModelTest.java
+  s_f1b5b63226764c::t_1006155c5a6047 25
+high-eq-backend/src/main/java/com/highiq/service/QwenVisionService.java
+  s_f1b5b63226764c::t_b7b75795290f95 7-9,14,163-209
+  s_f1b5b63226764c::t_19576a3a6cfe25 107-110
+  s_f1b5b63226764c::t_b0df1b5682438e 210-211
+high-eq-front/client/src/components/UpgradePromptDialog.tsx
+  s_f1b5b63226764c::t_b2505d10252458 48
+  s_f1b5b63226764c::t_8bc05da833b546 1-47,49-169
+high-eq-front/client/src/contexts/QuotaContext.tsx
+  s_f1b5b63226764c::t_32372d659ccb9f 13,61-62,73
+high-eq-front/client/src/lib/api.ts
+  s_f1b5b63226764c::t_11809a6ee3f390 237,253,262-263,276-277,285,287,310,313,333,350-354,359-361,369-373,375-378,929-930
+  s_9af3fa478c12d2::t_46d780f4d175c0 608-609,613-642
+  s_9af3fa478c12d2::t_6c91a0b9814fa1 344-347,349
+  s_f1b5b63226764c::t_6fe58dd2e064cd 565-578,580-582
+  s_f1b5b63226764c::t_267661b0beb366 734
+  s_f1b5b63226764c::t_763d7fec4dd9b2 214-236,238-252,254-261,264-275,278-282,288-309,311-312,314-323,325,327-332,334-343,348,355-358,366-368,374,379-380,579,583-596,906-928,931
+  s_f1b5b63226764c::t_3f3aac31d471eb 283-284,286,324,326,362-365
+  s_f1b5b63226764c::t_292bc10d167518 597-598
+  s_9af3fa478c12d2::t_6a6f7dbdb9068e 643-644
+  s_f1b5b63226764c::t_2adda5a533bf7d 932-933
+high-eq-front/client/src/components/QuotaIndicator.tsx
+  s_f1b5b63226764c::t_898ec7d6f5a034 7,26,36,124-134
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.41",
+  "base_commit_sha": "9a9e9109d22bc80a4050e069da02f56f9e0c5088",
+  "prompts": {},
+  "sessions": {
+    "s_9af3fa478c12d2": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "5f37b89d-8d8c-4148-b44f-dabf7a3cea7d",
+        "model": "gemini-4-neon-high"
+      },
+      "human_author": "lizijian <lizijian@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,devops.console.sdtyun.com,sd"
+      }
+    },
+    "s_c54f3f3f229dc5": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "f8136685-9cee-4c89-b2f5-a1b968154986",
+        "model": "gemini-4-neon-high"
+      },
+      "human_author": "lizijian <lizijian@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,devops.console.sdtyun.com,sd"
+      }
+    },
+    "s_f1b5b63226764c": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "82b40de7-fdf1-4594-a783-943d24fbdc7b",
+        "model": "gemini-4-neon-high"
+      },
+      "human_author": "lizijian <lizijian@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,devops.console.sdtyun.com,sd"
+      }
+    }
+  }
+}
