@@ -1,0 +1,29 @@
+high-eq-front/client/src/components/PaymentActivationWatcher.tsx
+  s_4d800b18dabe17::t_207c5289d8399c 1,20-21,25-26,34-38,48-49,51-78,81,84,88-89,124-138,141-144,148-158,160-169,171-187,189-197,201-218,220-221,223-224,226-234
+high-eq-front/client/src/components/PaymentDialog.tsx
+  s_4d800b18dabe17::t_8bb02173d1d336 58,137,143-153,155-156,158-164,408-423
+high-eq-front/client/src/components/paymentDialogState.test.ts
+  s_4d800b18dabe17::t_047f47e0c17fc5 8,11,160-171
+  s_4d800b18dabe17::t_585a1ebf493f2f 172
+high-eq-front/client/src/components/paymentDialogState.ts
+  s_4d800b18dabe17::t_fbc61bba6931fc 113-155
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.41",
+  "base_commit_sha": "d8a1cc0df35682b6c827aedf60a1df31aef6afbd",
+  "prompts": {},
+  "sessions": {
+    "s_4d800b18dabe17": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "f6a2d3fd-d779-4859-a762-d6f1f67243a1",
+        "model": "gemini-4-neon-high"
+      },
+      "human_author": "lizijian <lizijian@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,devops.console.sdtyun.com,sd"
+      }
+    }
+  }
+}
