@@ -502,7 +502,7 @@ export function AdminCostSharingThemes() {
 
   // OSS 废弃图片扫描与清理弹层状态
   const [ossModalOpen, setOssModalOpen] = useState(false);
-  const [ossScope, setOssScope] = useState<"official-themes" | "user-uploads" | "all">("official-themes");
+  const [ossScope, setOssScope] = useState<"official-themes" | "category-icons" | "user-uploads" | "all">("official-themes");
   const [ossMinAgeHours, setOssMinAgeHours] = useState<number>(24);
   const [ossScanning, setOssScanning] = useState(false);
   const [ossDeleting, setOssDeleting] = useState(false);
@@ -512,7 +512,7 @@ export function AdminCostSharingThemes() {
 
   const runOssOrphanScan = useCallback(
     async (
-      targetScope: "official-themes" | "user-uploads" | "all" = ossScope,
+      targetScope: "official-themes" | "category-icons" | "user-uploads" | "all" = ossScope,
       targetHours: number = ossMinAgeHours
     ) => {
       setOssScanning(true);
@@ -2373,7 +2373,7 @@ export function AdminCostSharingThemes() {
                   </h3>
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  仅扫描 <code className="rounded bg-secondary px-1">cost-sharing/</code> 目录，自动比对全库 8 张业务表（含用户首页、我的主题、下架主题与各类封面），删除前实时二次复检，确保零误删。
+                  仅扫描 <code className="rounded bg-secondary px-1">cost-sharing/</code> 目录，自动比对全库 9 张业务表（含官方主题、用户类目皮肤、我的主题、下架主题与各类封面），删除前实时二次复检，确保零误删。
                 </p>
               </div>
               <button
@@ -2393,6 +2393,7 @@ export function AdminCostSharingThemes() {
                   {(
                     [
                       ["official-themes", "官方主题图"],
+                      ["category-icons", "类目图片"],
                       ["user-uploads", "用户上传图"],
                       ["all", "全部目录"],
                     ] as const
