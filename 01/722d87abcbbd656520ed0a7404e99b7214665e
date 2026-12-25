@@ -1,0 +1,70 @@
+high-eq-front/client/src/index.css
+  s_4d800b18dabe17::t_f0855da9185607 43-66,104-129,180-205,277-279
+  s_4d800b18dabe17::t_57436ce4f0f6cc 280-281
+high-eq-front/client/src/components/UpgradePromptDialog.tsx
+  s_4d800b18dabe17::t_d5c9ecfae8969f 50
+  s_4d800b18dabe17::t_0411b93943d9d0 15,66,107-111,117,138-143
+  s_4d800b18dabe17::t_7c0b21dc97af6f 71,75
+  s_4d800b18dabe17::t_5004e08c27b24f 158-160
+high-eq-front/client/src/components/paymentDialogState.ts
+  s_4d800b18dabe17::t_2df5b825f5ebe3 25-68
+  s_4d800b18dabe17::t_6cd49c81147143 69-84
+high-eq-front/client/src/contexts/QuotaContext.tsx
+  s_4d800b18dabe17::t_fe7016421b5d8e 1,24,28-30,35,53
+high-eq-front/client/src/pages/CopilotWorkspace.tsx
+  s_4d800b18dabe17::t_b8e4fac16554d3 3428
+high-eq-front/client/src/components/paymentDialogState.test.ts
+  s_4d800b18dabe17::t_d5e7a55b0def91 13,15,18,113-133
+  s_4d800b18dabe17::t_82fbd2f64d43a8 7,134-152
+high-eq-backend/src/main/java/com/highiq/service/ManualPaymentService.java
+  s_4d800b18dabe17::t_b7f5351300c1fe 59-64
+high-eq-front/client/src/pages/Orders.tsx
+  s_4d800b18dabe17::t_3ff8e649ebae40 2,29-34,40,45,50,56,71,82,98-101,105-111,115-119,133-150,152-156,158,236-237,243,245,247,287,295,326,344-348
+  s_4d800b18dabe17::t_da8ff8950ae524 90-93,276-280
+  s_4d800b18dabe17::t_aa723c4ea695e4 194,203-220,244,246
+  s_4d800b18dabe17::t_1bcc2ebc75f45a 15-18,238-242,272-275,281-282
+  s_4d800b18dabe17::t_0d5990574f90aa 1,87,120-129
+high-eq-front/client/src/components/QuotaIndicator.tsx
+  s_4d800b18dabe17::t_dd9ca04e44b3dd 42,44-61,68-70,78,84,86-87,89-91,146
+high-eq-front/client/src/pages/Home.tsx
+  s_4d800b18dabe17::t_41535d4e038b9f 12-15,17,161,167,173,179,185,227,288-291,464,526,583,616,704,709,723-724,736,746,750,767,784,791,823,866,886,974-988,990,992-1006,1008-1012,1015-1026,1028-1039,1042-1058
+  s_4d800b18dabe17::t_09cfe276befc55 989,991
+high-eq-backend/src/test/java/com/highiq/service/QuotaServiceUpgradeTest.java
+  s_4d800b18dabe17::t_0826dcd6b6379a 1-64
+high-eq-front/client/src/components/PaymentDialog.tsx
+  s_4d800b18dabe17::t_1ec65415740d4c 63-67
+  s_4d800b18dabe17::t_e8c2b1aac6fe67 248,515
+  s_4d800b18dabe17::t_a2a532a6340e3f 22,44,272-276,369-375,382-383
+  s_4d800b18dabe17::t_58d453252f0e72 277-279,376-381
+  s_4d800b18dabe17::t_cbb6324292dc29 1-2,26,30,45,53,97-114,117,126,129-134,137,139,141,145-146,148-151,153-167,242-247
+  s_4d800b18dabe17::t_bee88c7ab1e05d 384
+high-eq-front/client/src/components/icons/BrandIcons.tsx
+  s_4d800b18dabe17::t_173e2adf851df4 600
+  s_4d800b18dabe17::t_a3912740e55bc5 599
+  s_4d800b18dabe17::t_203a498f7a5077 601
+high-eq-backend/src/test/java/com/highiq/payment/ManualPaymentServiceTest.java
+  s_4d800b18dabe17::t_c8479ff9bde4f5 75-86
+  s_4d800b18dabe17::t_6938399b203066 74
+high-eq-backend/src/main/java/com/highiq/service/QuotaService.java
+  s_4d800b18dabe17::t_b5447bbbd1c258 8,15,224-226,235,239-265
+  s_4d800b18dabe17::t_c278d0d88c8047 266-267
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.41",
+  "base_commit_sha": "01722d87abcbbd656520ed0a7404e99b7214665e",
+  "prompts": {},
+  "sessions": {
+    "s_4d800b18dabe17": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "f6a2d3fd-d779-4859-a762-d6f1f67243a1",
+        "model": "gemini-4-neon-high"
+      },
+      "human_author": "lizijian <lizijian@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,devops.console.sdtyun.com,sd"
+      }
+    }
+  }
+}
