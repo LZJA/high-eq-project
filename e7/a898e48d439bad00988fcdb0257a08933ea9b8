@@ -1,0 +1,28 @@
+high-eq-front/client/src/components/paymentDialogState.test.ts
+  s_4d800b18dabe17::t_c9f580c972ce3f 6,105-106,111-112,115-116
+high-eq-front/client/src/components/paymentDialogState.ts
+  s_4d800b18dabe17::t_9520aa8b51fb35 113-116,119-123
+high-eq-front/client/src/pages/Orders.tsx
+  s_4d800b18dabe17::t_15161c28d548ea 132-133,135,137,141,161-170,382
+high-eq-front/client/src/components/PaymentDialog.tsx
+  s_4d800b18dabe17::t_a1d22c79c9f806 21,70-77,81,163,166-190,193,200-201,210,215,235-238,284,349,351,353,400,453,502,517,534
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.41",
+  "base_commit_sha": "e7a898e48d439bad00988fcdb0257a08933ea9b8",
+  "prompts": {},
+  "sessions": {
+    "s_4d800b18dabe17": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "f6a2d3fd-d779-4859-a762-d6f1f67243a1",
+        "model": "gemini-4-neon-high"
+      },
+      "human_author": "lizijian <lizijian@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,devops.console.sdtyun.com,sd"
+      }
+    }
+  }
+}
