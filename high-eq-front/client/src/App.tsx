@@ -8,6 +8,7 @@ import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { QuotaProvider } from "./contexts/QuotaContext";
 import { PwaInstallProvider } from "./contexts/PwaInstallContext";
 import { PwaInstallDialog } from "./components/PwaInstallDialog";
+import { PaymentActivationWatcher } from "./components/PaymentActivationWatcher";
 import { HelmetProvider } from "react-helmet-async";
 import Home from "./pages/Home";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -187,6 +188,7 @@ function App() {
                 <TooltipProvider>
                   <Toaster />
                   <PwaInstallDialog />
+                  <PaymentActivationWatcher />
                   <Router />
                 </TooltipProvider>
               </PwaInstallProvider>

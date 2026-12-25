@@ -22,6 +22,7 @@ export function QuotaProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const hasLoadedRef = useRef(false);
+  const lastFetchedAtRef = useRef(0);
 
   const loadQuota = useCallback(async () => {
     try {
@@ -33,6 +34,7 @@ export function QuotaProvider({ children }: { children: ReactNode }) {
       if (response.code === 200) {
         setQuota(response.data);
         hasLoadedRef.current = true;
+        lastFetchedAtRef.current = Date.now();
       } else {
         setError(response.message || '获取配额失败');
       }
@@ -51,6 +53,7 @@ export function QuotaProvider({ children }: { children: ReactNode }) {
 
     if (!isAuthenticated) {
       hasLoadedRef.current = false;
+      lastFetchedAtRef.current = 0;
       setQuota(null);
       setError(null);
       setIsLoading(false);
@@ -59,6 +62,23 @@ export function QuotaProvider({ children }: { children: ReactNode }) {
 
     loadQuota();
   }, [isAuthenticated, isAuthLoading, loadQuota]);
+
+  // 切回 App / 浏览器标签页时，若距离上次拉取超过 15 秒则静默刷新一次配额，确保后台核账或跨端开通及时同步
+  useEffect(() => {
+    if (isAuthLoading || !isAuthenticated) return;
+    const handleResume = () => {
+      if (document.hidden) return;
+      if (Date.now() - lastFetchedAtRef.current >= 15000) {
+        void loadQuota();
+      }
+    };
+    document.addEventListener('visibilitychange', handleResume);
+    window.addEventListener('focus', handleResume);
+    return () => {
+      document.removeEventListener('visibilitychange', handleResume);
+      window.removeEventListener('focus', handleResume);
+    };
+  }, [isAuthLoading, isAuthenticated, loadQuota]);
 
   const tier: SubscriptionTier = (quota?.tier as SubscriptionTier) || 'free';
   const remainingQuota = quota?.remainingQuota ?? 0;

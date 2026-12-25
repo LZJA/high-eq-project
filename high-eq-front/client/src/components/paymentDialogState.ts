@@ -78,6 +78,38 @@ export function shouldRedirectToWorkspaceAfterPayment(pathname: string) {
   return !isWorkspaceRoute(pathname);
 }
 
+export const PAYMENT_SUBMITTED_EVENT = "higheq:payment-submitted";
+export const PAYMENT_ACTIVATED_EVENT = "higheq:payment-activated";
+
+export type PaymentLifecycleDetail = {
+  orderId?: string;
+  tier?: PaymentTier;
+};
+
+let activePaymentDialogCount = 0;
+
+export function markPaymentDialogMounted() {
+  activePaymentDialogCount += 1;
+}
+
+export function markPaymentDialogUnmounted() {
+  activePaymentDialogCount = Math.max(0, activePaymentDialogCount - 1);
+}
+
+export function isPaymentDialogCurrentlyOpen() {
+  return activePaymentDialogCount > 0;
+}
+
+export function emitPaymentSubmitted(detail: PaymentLifecycleDetail) {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent(PAYMENT_SUBMITTED_EVENT, { detail }));
+}
+
+export function emitPaymentActivated(detail: PaymentLifecycleDetail) {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent(PAYMENT_ACTIVATED_EVENT, { detail }));
+}
+
 export function isActivatedOrderStatus(status: string) {
   return status === "ACTIVATED" || status === "MAILED" || status === "ISSUED";
 }

@@ -17,6 +17,8 @@ import { Check, CheckCircle2, Copy, Download, RefreshCw, ScanLine } from "lucide
 import { toast } from "sonner";
 import { IconMembership } from "@/components/icons/BrandIcons";
 import {
+  emitPaymentActivated,
+  emitPaymentSubmitted,
   forgetPaymentAttempt,
   getDefaultQrImageUrl,
   getInitialPaymentEmail,
@@ -26,7 +28,11 @@ import {
   getQrDownloadFilename,
   isActivatedOrderStatus,
   isRestrictedInAppBrowser,
+  markPaymentDialogMounted,
+  markPaymentDialogUnmounted,
   openAlipayPayment,
+  PAYMENT_ACTIVATED_EVENT,
+  PaymentLifecycleDetail,
   rememberPaymentAttempt,
   shouldRedirectToWorkspaceAfterPayment,
   shouldShowPausePayment,
@@ -87,14 +93,39 @@ export function PaymentDialog({
     }
   };
 
-  const finishActivation = useCallback(async () => {
+  const finishActivation = useCallback(async (orderId?: string) => {
     if (handledActivationRef.current) return;
     handledActivationRef.current = true;
     setActivated(true);
     forgetPaymentAttempt(sessionStorage);
+    emitPaymentActivated({ orderId, tier });
     await refreshQuota();
     toast.success(`${tier === "lite" ? "Lite" : "PRO"} 会员已开通生效！`);
   }, [refreshQuota, tier]);
+
+  useEffect(() => {
+    if (!open) return;
+    markPaymentDialogMounted();
+    return () => {
+      markPaymentDialogUnmounted();
+    };
+  }, [open]);
+
+  // 若全局监听器在弹窗打开期间先检测到生效，立即同步切换本弹窗为升级成功态
+  useEffect(() => {
+    if (!open || !order || activated) return;
+    const onGlobalActivated = (event: Event) => {
+      const detail = (event as CustomEvent<PaymentLifecycleDetail>).detail;
+      if (detail?.orderId && detail.orderId === order.id && !handledActivationRef.current) {
+        handledActivationRef.current = true;
+        setActivated(true);
+        setOrder((prev) => (prev ? { ...prev, status: "ACTIVATED" } : prev));
+        toast.success(`${tier === "lite" ? "Lite" : "PRO"} 会员已开通生效！`);
+      }
+    };
+    window.addEventListener(PAYMENT_ACTIVATED_EVENT, onGlobalActivated);
+    return () => window.removeEventListener(PAYMENT_ACTIVATED_EVENT, onGlobalActivated);
+  }, [open, order, activated, tier]);
 
   useEffect(() => {
     if (!open) return;
@@ -122,7 +153,7 @@ export function PaymentDialog({
         const latest = (res?.data || []).find((item: PaymentOrder) => item.id === order.id);
         if (latest && isActivatedOrderStatus(latest.status)) {
           setOrder(latest);
-          await finishActivation();
+          await finishActivation(latest.id);
         }
       } catch {
         // ignore transient poll errors
@@ -169,6 +200,7 @@ export function PaymentDialog({
       if (targetOrder.status === "SUBMITTED") {
         setOrder(targetOrder);
         rememberPaymentAttempt(sessionStorage, { tier, email: targetOrder.email || "" });
+        emitPaymentSubmitted({ orderId: targetOrder.id, tier });
         toast.success("已提交核账，核对到账后将自动为您开通会员");
         return;
       }
@@ -179,6 +211,7 @@ export function PaymentDialog({
       };
       setOrder(nextOrder);
       rememberPaymentAttempt(sessionStorage, { tier, email: nextOrder.email || "" });
+      emitPaymentSubmitted({ orderId: nextOrder.id, tier });
       toast.success("已提交核账，核对到账后将自动为您开通会员");
     } catch (error: any) {
       toast.error(error?.response?.data?.message || error?.message || "提交失败");

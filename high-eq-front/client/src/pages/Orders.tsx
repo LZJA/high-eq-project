@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useLocation } from "wouter";
 import { paymentAPI } from "@/lib/api";
 import { analytics } from "@/lib/analytics";
 import { useQuota } from "@/contexts/QuotaContext";
@@ -7,22 +6,15 @@ import { PageShell } from "@/components/PageShell";
 import { QuotaIndicator } from "@/components/QuotaIndicator";
 import { PaymentDialog } from "@/components/PaymentDialog";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "sonner";
-import { Check, CheckCircle2, Crown } from "lucide-react";
+import { Check, Crown } from "lucide-react";
 import { PRICING_PLANS } from "@/data/pricingPlans";
 import { IconMembership, IllustrationEmptyRecords } from "@/components/icons/BrandIcons";
 import {
   getLiteToProConversionPreview,
-  isActivatedOrderStatus,
+  PAYMENT_ACTIVATED_EVENT,
+  PAYMENT_SUBMITTED_EVENT,
 } from "@/components/paymentDialogState";
 
 type Order = {
@@ -87,11 +79,9 @@ function getOrderStatusMeta(status: string): { label: string; className: string 
 }
 
 export default function Orders() {
-  const [, setLocation] = useLocation();
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoadingOrders, setIsLoadingOrders] = useState(true);
   const [paymentTier, setPaymentTier] = useState<"lite" | "pro" | null>(null);
-  const [activatedTier, setActivatedTier] = useState<"lite" | "pro" | null>(null);
   const { quota, refresh } = useQuota();
   const prevQuotaSignatureRef = useRef<string | null>(null);
 
@@ -119,11 +109,24 @@ export default function Orders() {
       });
   }, []);
 
+  // 进入会员与订单页时同时拉取最新配额与订单，确保无需手动刷新或重进 App 即可看到最新会员状态
   useEffect(() => {
     loadOrders();
+    void refresh();
+  }, [loadOrders, refresh]);
+
+  // 监听全局支付提交与生效事件，实时静默刷新订单列表（核账轮询与升级成功弹窗由全局 PaymentActivationWatcher 统一承接）
+  useEffect(() => {
+    const syncOrders = () => loadOrders(true);
+    window.addEventListener(PAYMENT_SUBMITTED_EVENT, syncOrders);
+    window.addEventListener(PAYMENT_ACTIVATED_EVENT, syncOrders);
+    return () => {
+      window.removeEventListener(PAYMENT_SUBMITTED_EVENT, syncOrders);
+      window.removeEventListener(PAYMENT_ACTIVATED_EVENT, syncOrders);
+    };
   }, [loadOrders]);
 
-  // 当配额状态（如从配额条弹窗开通会员）发生变化时，静默同步订单列表
+  // 当配额状态发生变化时，静默同步订单列表
   useEffect(() => {
     if (!quota) return;
     const signature = `${quota.tier}|${quota.subscriptionEndTime ?? ""}|${quota.dailyQuota}`;
@@ -136,47 +139,6 @@ export default function Orders() {
       loadOrders(true);
     }
   }, [quota, loadOrders]);
-
-  useEffect(() => {
-    // 当支付弹窗或升级成功弹窗打开时，暂停订单页轮询，避免重复检测
-    if (paymentTier !== null || activatedTier !== null) return;
-    if (!orders.some((o) => o.status === "SUBMITTED")) return;
-    let cancelled = false;
-    const poll = () => {
-      if (cancelled || document.hidden) return;
-      paymentAPI
-        .getMyOrders()
-        .then((r) => {
-          if (cancelled) return;
-          if (r.code === 200) {
-            const nextOrders: Order[] = r.data || [];
-            const newlyActivatedOrder = nextOrders.find(
-              (n) =>
-                isActivatedOrderStatus(n.status) &&
-                orders.some((prev) => prev.id === n.id && !isActivatedOrderStatus(prev.status)),
-            );
-            setOrders(nextOrders);
-            if (newlyActivatedOrder) {
-              void refresh();
-              const nextTier = newlyActivatedOrder.tier === "pro" ? "pro" : "lite";
-              setActivatedTier(nextTier);
-              toast.success(`${nextTier === "lite" ? "Lite" : "PRO"} 会员已开通生效！`);
-            }
-          }
-        })
-        .catch(() => {});
-    };
-    const id = setInterval(poll, 10000);
-    const onVisible = () => {
-      if (!document.hidden) poll();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      cancelled = true;
-      clearInterval(id);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, [orders, paymentTier, activatedTier, refresh]);
 
   const currentTierName =
     quota?.tier === "pro" ? "PRO 专业会员" : quota?.tier === "lite" ? "Lite 轻享会员" : "免费体验版";
@@ -326,9 +288,7 @@ export default function Orders() {
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-base font-semibold text-foreground">我的订单</h2>
             <span className="text-xs text-muted-foreground">
-              {orders.some((o) => o.status === "SUBMITTED") && activatedTier === null
-                ? "每 10 秒更新 · "
-                : ""}
+              {orders.some((o) => o.status === "SUBMITTED") ? "核账自动检测中 · " : ""}
               共 {orders.length} 笔
             </span>
           </div>
@@ -395,45 +355,6 @@ export default function Orders() {
           }}
         />
       )}
-
-      <Dialog
-        open={activatedTier !== null}
-        onOpenChange={(open) => {
-          if (!open) setActivatedTier(null);
-        }}
-      >
-        <DialogContent className="w-[calc(100%-1.5rem)] max-w-sm rounded-2xl border-border p-6 text-center">
-          <DialogHeader className="items-center text-center">
-            <CheckCircle2 className="mx-auto mb-2 size-12 text-tone-sage" />
-            <DialogTitle className="text-base font-semibold text-foreground">
-              {activatedTier === "pro" ? "PRO" : "Lite"} 会员已升级成功！
-            </DialogTitle>
-            <DialogDescription className="mt-1 text-xs leading-5 text-muted-foreground">
-              您的会员权益与每日点数已立即生效，点击下方按钮即可前往回复工作台使用。
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="mt-2 flex-col gap-2 sm:flex-col">
-            <Button
-              type="button"
-              className="h-10 w-full rounded-xl bg-primary text-primary-foreground hover:bg-primary/92"
-              onClick={() => {
-                setActivatedTier(null);
-                setLocation("/app");
-              }}
-            >
-              立即去使用
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              className="h-8 w-full rounded-xl text-xs text-muted-foreground"
-              onClick={() => setActivatedTier(null)}
-            >
-              留在本页查看订单
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </PageShell>
   );
 }
