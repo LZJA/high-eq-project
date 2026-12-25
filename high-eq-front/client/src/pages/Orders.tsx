@@ -129,12 +129,16 @@ export default function Orders() {
   }, [quota, loadOrders]);
 
   useEffect(() => {
+    // 当支付弹窗打开时，由 PaymentDialog 独立负责核账监听与跳转，避免重复轮询和竞态弹窗
+    if (paymentTier !== null) return;
     if (!orders.some((o) => ["SUBMITTED", "PENDING"].includes(o.status))) return;
+    let cancelled = false;
     const poll = () => {
-      if (document.hidden) return;
+      if (cancelled || document.hidden) return;
       paymentAPI
         .getMyOrders()
         .then((r) => {
+          if (cancelled) return;
           if (r.code === 200) {
             const nextOrders: Order[] = r.data || [];
             const newlyActivated = nextOrders.some(
@@ -154,8 +158,16 @@ export default function Orders() {
         .catch(() => {});
     };
     const id = setInterval(poll, 10000);
-    return () => clearInterval(id);
-  }, [orders, refresh, setLocation]);
+    const onVisible = () => {
+      if (!document.hidden) poll();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [orders, paymentTier, refresh, setLocation]);
 
   const currentTierName =
     quota?.tier === "pro" ? "PRO 专业会员" : quota?.tier === "lite" ? "Lite 轻享会员" : "免费体验版";
@@ -367,7 +379,7 @@ export default function Orders() {
           onOpenChange={(open) => {
             if (!open) {
               setPaymentTier(null);
-              loadOrders();
+              loadOrders(true);
             }
           }}
         />

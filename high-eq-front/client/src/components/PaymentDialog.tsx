@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import { IconMembership } from "@/components/icons/BrandIcons";
 import {
   forgetPaymentAttempt,
+  getDefaultQrImageUrl,
   getInitialPaymentEmail,
   getLiteToProConversionPreview,
   getPaymentButtonLabel,
@@ -66,29 +67,21 @@ export function PaymentDialog({
       return;
     }
     try {
-      const existingRes = await paymentAPI.getMyOrders().catch(() => ({ data: [] }));
-      const existingOrder = (existingRes?.data || []).find(
+      // 打开弹窗时不提前创建待支付订单，仅恢复已有的待核账/待支付记录；
+      // 真正点击「我已完成支付」时再按需创建并提交核账，避免误点查看就残留待支付订单。
+      const existingRes = await paymentAPI.getMyOrders().catch(() => null);
+      const existingOrders: PaymentOrder[] = existingRes?.data || [];
+      const submittedOrder = existingOrders.find(
+        (item: PaymentOrder) => item.tier === tier && item.status === "SUBMITTED",
+      );
+      const pendingOrder = existingOrders.find(
         (item: PaymentOrder) =>
           item.tier === tier && getPaymentDialogStage(item.status) === "payment",
       );
+      const existingOrder = submittedOrder || pendingOrder || null;
       if (existingOrder) {
         setOrder(existingOrder);
-        rememberPaymentAttempt(sessionStorage, {
-          tier,
-          email: existingOrder.email || getInitialPaymentEmail(sessionStorage, user?.email),
-        });
-        return;
       }
-
-      const defaultEmail = getInitialPaymentEmail(sessionStorage, user?.email);
-      const created = await paymentAPI.createOrder({
-        tier,
-        email: defaultEmail || undefined,
-      });
-      setOrder(created.data);
-      rememberPaymentAttempt(sessionStorage, { tier, email: defaultEmail || "" });
-    } catch (error: any) {
-      setInitError(error?.response?.data?.message || "加载收款码失败，请重试");
     } finally {
       setInitializing(false);
     }
@@ -167,41 +160,59 @@ export function PaymentDialog({
   }, [open, order, activated, finishActivation]);
 
   const submitOrder = async () => {
-    if (!order) return;
+    if (loading) return;
     setLoading(true);
     try {
-      await paymentAPI.submitOrder(order.id);
-      setOrder({ ...order, status: "SUBMITTED" });
-      rememberPaymentAttempt(sessionStorage, { tier, email: order.email || "" });
+      let targetOrder = order;
+      if (!targetOrder) {
+        const defaultEmail = getInitialPaymentEmail(sessionStorage, user?.email);
+        const created = await paymentAPI.createOrder({
+          tier,
+          email: defaultEmail || undefined,
+        });
+        targetOrder = created.data;
+      }
+      if (!targetOrder) {
+        throw new Error("创建支付订单失败，请重试");
+      }
+      if (targetOrder.status === "SUBMITTED") {
+        setOrder(targetOrder);
+        rememberPaymentAttempt(sessionStorage, { tier, email: targetOrder.email || "" });
+        toast.success("已提交核账，核对到账后将自动为您开通会员");
+        return;
+      }
+      const submitted = await paymentAPI.submitOrder(targetOrder.id);
+      const nextOrder: PaymentOrder = submitted?.data || {
+        ...targetOrder,
+        status: "SUBMITTED",
+      };
+      setOrder(nextOrder);
+      rememberPaymentAttempt(sessionStorage, { tier, email: nextOrder.email || "" });
       toast.success("已提交核账，核对到账后将自动为您开通会员");
     } catch (error: any) {
-      toast.error(error.response?.data?.message || "提交失败");
+      toast.error(error?.response?.data?.message || error?.message || "提交失败");
     } finally {
       setLoading(false);
     }
   };
 
   const rememberCurrentPaymentAttempt = () => {
-    if (!order) return;
-    rememberPaymentAttempt(sessionStorage, { tier, email: order.email || "" });
+    const email = order?.email || getInitialPaymentEmail(sessionStorage, user?.email);
+    rememberPaymentAttempt(sessionStorage, { tier, email });
   };
 
   const openMobileAlipayScan = () => {
-    if (!order) return;
     rememberCurrentPaymentAttempt();
     openAlipayPayment(window.location);
   };
 
   const saveQrImage = async () => {
-    if (!order?.qrImageUrl) {
-      toast.error("收款码尚未加载，请重新打开支付弹窗后再试");
-      return;
-    }
+    const activeQrUrl = order?.qrImageUrl || getDefaultQrImageUrl(tier);
     rememberCurrentPaymentAttempt();
     setSavingQr(true);
     const filename = getQrDownloadFilename(tier, amount);
     try {
-      const response = await fetch(order.qrImageUrl);
+      const response = await fetch(activeQrUrl);
       if (!response.ok) throw new Error("Failed to fetch QR image");
       const blob = await response.blob();
       const objectUrl = URL.createObjectURL(blob);
@@ -221,7 +232,10 @@ export function PaymentDialog({
   };
 
   const pausePayment = async () => {
-    if (!order) return;
+    if (!order || order.status !== "PENDING") {
+      closePaymentDialog();
+      return;
+    }
     setLoading(true);
     try {
       await paymentAPI.cancelOrder(order.id);
@@ -267,6 +281,7 @@ export function PaymentDialog({
     : tier === "lite"
       ? "4.99"
       : "9.99";
+  const qrImageUrl = order?.qrImageUrl || getDefaultQrImageUrl(tier);
   const isSubmitted = order?.status === "SUBMITTED";
   const activeStep = activated ? 3 : isSubmitted ? 2 : 1;
   const liteConversionPreview = getLiteToProConversionPreview(
@@ -331,11 +346,11 @@ export function PaymentDialog({
           {initializing ? (
             <div className="flex flex-col items-center justify-center gap-2.5 py-12 text-center">
               <Spinner />
-              <p className="text-xs text-muted-foreground">正在准备支付宝收款码…</p>
+              <p className="text-xs text-muted-foreground">正在检查订单状态…</p>
             </div>
-          ) : initError || !order ? (
+          ) : initError ? (
             <div className="space-y-3 py-8 text-center">
-              <p className="text-sm text-destructive">{initError || "加载订单失败"}</p>
+              <p className="text-sm text-destructive">{initError}</p>
               <Button
                 type="button"
                 variant="outline"
@@ -382,7 +397,7 @@ export function PaymentDialog({
                 </div>
               )}
 
-              {order.status === "SUBMITTED" && (
+              {order?.status === "SUBMITTED" && (
                 <div className="rounded-xl border border-tone-sage-border bg-tone-sage-soft px-3 py-2.5 text-xs leading-5 text-tone-sage">
                   <p className="font-semibold">已通知管理员核账，到账后自动开通</p>
                   <p className="mt-0.5 text-[11px] opacity-90">
@@ -435,7 +450,7 @@ export function PaymentDialog({
                 <img
                   className="mx-auto aspect-[1708/2560] w-40 max-w-full rounded-xl object-contain sm:w-44"
                   style={{ WebkitTouchCallout: "default" }}
-                  src={order.qrImageUrl}
+                  src={qrImageUrl}
                   alt="支付宝收款码"
                 />
                 <p className="mt-2 hidden text-center text-[11px] text-muted-foreground md:block">
@@ -484,7 +499,7 @@ export function PaymentDialog({
                           disabled={loading}
                         >
                           <ScanLine className="size-3.5 shrink-0" />
-                          {getPaymentButtonLabel(order.status)}
+                          {getPaymentButtonLabel(order?.status)}
                         </Button>
                       </div>
                       <p className="text-center text-[11px] leading-4 text-muted-foreground">
@@ -499,7 +514,7 @@ export function PaymentDialog({
         </div>
 
         <div className="shrink-0 border-t border-border/60 bg-background/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-3.5">
-          {initializing || !order ? (
+          {initializing || initError ? (
             <Button
               type="button"
               variant="ghost"
@@ -516,7 +531,7 @@ export function PaymentDialog({
             >
               立即去使用
             </Button>
-          ) : shouldShowPausePayment(order.status) ? (
+          ) : shouldShowPausePayment(order?.status) ? (
             <div className="space-y-1.5">
               <Button
                 className="h-10 w-full rounded-xl bg-primary text-primary-foreground hover:bg-primary/92"

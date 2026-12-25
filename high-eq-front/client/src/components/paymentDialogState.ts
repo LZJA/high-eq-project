@@ -110,11 +110,17 @@ export function getQrDownloadFilename(tier: PaymentTier, amount: string) {
   return `higheq-alipay-${tier}-${amount}.jpg`;
 }
 
-export function shouldShowPausePayment(status: string) {
-  return status === "PENDING";
+export function getDefaultQrImageUrl(tier: PaymentTier) {
+  return tier === "lite"
+    ? "/images/payment/alipay-lite.jpg"
+    : "/images/payment/alipay-pro.jpg";
 }
 
-export function getPaymentButtonLabel(status: string) {
+export function shouldShowPausePayment(status?: string) {
+  return !status || status === "PENDING";
+}
+
+export function getPaymentButtonLabel(status?: string) {
   return status === "SUBMITTED" ? "再次打开扫一扫" : "打开支付宝扫一扫";
 }
 

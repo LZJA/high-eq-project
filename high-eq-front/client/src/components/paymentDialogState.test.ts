@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   ALIPAY_SCAN_SCHEME,
   forgetPaymentAttempt,
+  getDefaultQrImageUrl,
   getInitialPaymentEmail,
   getLiteToProConversionPreview,
   getMobilePaymentHref,
@@ -101,14 +102,18 @@ describe("payment dialog state", () => {
     expect(getQrDownloadFilename("pro", "9.99")).toBe("higheq-alipay-pro-9.99.jpg");
   });
 
-  it("shows pause payment only before the user submits payment for review", () => {
+  it("shows pause payment before creating or submitting an order", () => {
+    expect(shouldShowPausePayment(undefined)).toBe(true);
     expect(shouldShowPausePayment("PENDING")).toBe(true);
     expect(shouldShowPausePayment("SUBMITTED")).toBe(false);
   });
 
-  it("labels mobile scan button cleanly for pending and submitted orders", () => {
+  it("labels mobile scan button cleanly before and after submission", () => {
+    expect(getPaymentButtonLabel(undefined)).toBe("打开支付宝扫一扫");
     expect(getPaymentButtonLabel("PENDING")).toBe("打开支付宝扫一扫");
     expect(getPaymentButtonLabel("SUBMITTED")).toBe("再次打开扫一扫");
+    expect(getDefaultQrImageUrl("lite")).toBe("/images/payment/alipay-lite.jpg");
+    expect(getDefaultQrImageUrl("pro")).toBe("/images/payment/alipay-pro.jpg");
   });
 
   it("recognizes activated order statuses across current and legacy records", () => {
