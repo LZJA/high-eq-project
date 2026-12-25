@@ -122,7 +122,7 @@ export function PwaInstallDialog() {
                 你的浏览器支持一键安装到桌面
               </p>
               <p className="text-xs leading-relaxed text-muted-foreground">
-                点击下方按钮即可在桌面创建 HighEQ 图标，点开就像原生 App 一样直接进入工作台。
+                点击下方按钮即可在桌面创建 HighEQ 图标，点开就像原生 App 一样直接进入高情商回复。
               </p>
             </div>
           ) : platform === "in_app" ? (
@@ -238,7 +238,7 @@ export function PwaInstallDialog() {
           {/* 价值亮点条 */}
           <div className="grid grid-cols-3 gap-2 pt-1 text-center">
             {[
-              { title: "秒开工作台", desc: "桌面图标直达" },
+              { title: "秒开回复", desc: "桌面图标直达" },
               { title: "全屏沉浸", desc: "隐藏地址栏" },
               { title: "不占空间", desc: "免更新安装包" },
             ].map((item) => (

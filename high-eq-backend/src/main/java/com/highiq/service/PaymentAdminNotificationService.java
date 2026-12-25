@@ -46,14 +46,14 @@ public class PaymentAdminNotificationService {
         message.setFrom(from);
         message.setTo(adminEmail.trim());
         message.setSubject("[HighEQ] 新的待核账订单 " + order.getOrderNo());
-        message.setText("有一笔订单已提交付款通知，请登录后台核对支付宝到账后再发码。\n\n"
+        message.setText("有一笔订单已提交付款通知，请登录后台核对支付宝到账后一键开通会员。\n\n"
                 + "订单号：" + order.getOrderNo() + "\n"
                 + "用户名：" + valueOrDash(order.getUsername()) + "\n"
                 + "套餐：" + valueOrDash(order.getTier()).toUpperCase(Locale.ROOT) + "\n"
                 + "金额：¥" + formatAmount(order.getAmountCents()) + "\n"
-                + "兑换码邮箱：" + valueOrDash(order.getEmail()) + "\n"
+                + "通知邮箱：" + valueOrDash(order.getEmail()) + "\n"
                 + "提交时间：" + formatTime(order.getSubmittedTime()) + "\n"
-                + "\n请勿仅凭此邮件发码，必须先核对支付宝账单。\n");
+                + "\n请勿仅凭此邮件开通，必须先核对支付宝账单。\n");
 
         try {
             sender.send(message);

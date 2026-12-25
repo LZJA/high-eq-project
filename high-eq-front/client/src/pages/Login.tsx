@@ -25,7 +25,7 @@ export default function Login() {
 
     setIsLoading(true);
     try {
-      await login(formData.username, formData.password);
+      await login(formData.username.trim(), formData.password);
       toast.success("登录成功！");
       window.location.href = "/app";
     } catch (error: any) {

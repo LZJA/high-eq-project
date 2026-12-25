@@ -10,6 +10,7 @@ interface QuotaContextType {
   tier: SubscriptionTier;
   remainingQuota: number;
   isUnlimited: boolean;
+  freeVisionTrialRemaining: number;
   refresh: () => Promise<void>;
 }
 
@@ -57,6 +58,8 @@ export function QuotaProvider({ children }: { children: ReactNode }) {
   const tier: SubscriptionTier = (quota?.tier as SubscriptionTier) || 'free';
   const remainingQuota = quota?.remainingQuota ?? 0;
   const isUnlimited = quota?.isUnlimited ?? false;
+  const freeVisionTrialRemaining =
+    tier === 'free' ? (quota?.freeVisionTrialRemaining ?? 0) : -1;
 
   return (
     <QuotaContext.Provider
@@ -67,6 +70,7 @@ export function QuotaProvider({ children }: { children: ReactNode }) {
         tier,
         remainingQuota,
         isUnlimited,
+        freeVisionTrialRemaining,
         refresh: loadQuota,
       }}
     >

@@ -50,11 +50,11 @@ export function AdminPaymentOrders() {
     setLoadingId(id);
     try {
       await adminPaymentAPI.issue(id);
-      toast.success("兑换码已发送");
+      toast.success("已核账并直接为用户开通会员");
       await load();
     } catch (error: any) {
       toast.error(
-        error.response?.data?.message || "发码失败，请核对收件邮箱后重试"
+        error.response?.data?.message || "开通失败，请稍后重试"
       );
     } finally {
       setLoadingId(null);
@@ -85,7 +85,7 @@ export function AdminPaymentOrders() {
             待核账订单
           </h2>
           <p className="text-xs text-muted-foreground">
-            共 {orders.length} 笔等待确认发码
+            共 {orders.length} 笔等待确认直通开通
           </p>
         </div>
         <Button
@@ -135,7 +135,7 @@ export function AdminPaymentOrders() {
                 </span>
               </div>
               <div className="mt-2 space-y-0.5 text-xs text-muted-foreground">
-                <p className="break-all">邮箱：{order.email}</p>
+                <p className="break-all">邮箱：{order.email || "直通开通（未填）"}</p>
                 <p>
                   提交：
                   {order.submittedTime
@@ -159,7 +159,7 @@ export function AdminPaymentOrders() {
                   disabled={loadingId === order.id}
                   className="h-9 rounded-lg bg-primary text-xs text-primary-foreground hover:bg-primary/92"
                 >
-                  {loadingId === order.id ? "发送中..." : "确认并发码"}
+                  {loadingId === order.id ? "开通中..." : "确认并开通"}
                 </Button>
               </div>
             </div>
@@ -179,7 +179,7 @@ export function AdminPaymentOrders() {
               <th className="px-3 py-2.5 text-left font-medium">用户名</th>
               <th className="px-3 py-2.5 text-left font-medium">套餐</th>
               <th className="px-3 py-2.5 text-left font-medium">金额</th>
-              <th className="px-3 py-2.5 text-left font-medium">收件邮箱</th>
+              <th className="px-3 py-2.5 text-left font-medium">通知邮箱</th>
               <th className="px-3 py-2.5 text-left font-medium">提交时间</th>
               <th className="px-3 py-2.5 text-right font-medium">操作</th>
             </tr>
@@ -212,7 +212,7 @@ export function AdminPaymentOrders() {
                     ¥{(order.amountCents / 100).toFixed(2)}
                   </td>
                   <td className="px-3 py-3 text-xs text-muted-foreground">
-                    {order.email}
+                    {order.email || "直通开通（未填）"}
                   </td>
                   <td className="px-3 py-3 text-xs text-muted-foreground">
                     {order.submittedTime
@@ -236,7 +236,7 @@ export function AdminPaymentOrders() {
                         disabled={loadingId === order.id}
                         className="h-8 rounded-lg bg-primary text-xs text-primary-foreground hover:bg-primary/92"
                       >
-                        {loadingId === order.id ? "发送中..." : "确认并发码"}
+                        {loadingId === order.id ? "开通中..." : "确认并开通"}
                       </Button>
                     </div>
                   </td>

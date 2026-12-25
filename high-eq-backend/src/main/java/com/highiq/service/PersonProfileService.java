@@ -298,7 +298,7 @@ public class PersonProfileService extends ServiceImpl<PersonProfileMapper, Perso
                 .roleBackground(history.getRoleBackground())
                 .userIntent(history.getUserIntent())
                 .modelUsed(history.getModelUsed())
-                .chatImage(history.getChatImage())
+                .chatImage(null)
                 .isFavorite(history.getIsFavorite() != null && history.getIsFavorite() == 1)
                 .createTime(history.getCreateTime() != null ? history.getCreateTime().format(HISTORY_TIME_FORMATTER) : null)
                 .suggestions(suggestions)

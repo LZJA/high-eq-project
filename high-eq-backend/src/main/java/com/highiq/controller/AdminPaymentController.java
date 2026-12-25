@@ -40,7 +40,7 @@ public class AdminPaymentController {
     public ApiResponse<Void> issue(@RequestHeader("Authorization") String authorization, @PathVariable String orderId) {
         String adminId = requireAdmin(authorization);
         fulfillmentService.issue(orderId, adminId);
-        return ApiResponse.success("兑换码已发送到用户邮箱", null);
+        return ApiResponse.success("已核账并直接开通会员", null);
     }
 
     @PostMapping("/{orderId}/reject")

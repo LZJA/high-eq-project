@@ -24,11 +24,14 @@ import { toast } from "sonner";
 import { Check, LogIn, Plus, X, Zap } from "lucide-react";
 import { createGuestChatSession } from "@/lib/guestReplyChat";
 import { consumeHomeReplyDraft, saveHomeReplyDraft } from "@/lib/homeDraft";
-import { BrandMark, IconCompose, IllustrationEmptyReplies } from "@/components/icons/BrandIcons";
+import { BrandMark, IconCompose, IconScreenshot, IllustrationEmptyReplies } from "@/components/icons/BrandIcons";
+import { QuickAuthDialog } from "@/components/QuickAuthDialog";
 import { SubtextInsightCard } from "@/components/SubtextInsightCard";
 import {
   ReplySuggestionCard,
   ReplySkeletonList,
+  StreamingReplyDeck,
+  type StreamingReplyItem,
   type SuggestionCardData,
 } from "@/components/ReplySuggestionCard";
 
@@ -88,10 +91,21 @@ export default function GuestReplyApp() {
   const [userIntent, setUserIntent] = useState("");
   const [insight, setInsight] = useState<SubtextInsight | null>(null);
   const [suggestions, setSuggestions] = useState<SuggestionCardData[]>([]);
+  const [streamingStage, setStreamingStage] = useState("");
+  const [streamingInsight, setStreamingInsight] = useState<SubtextInsight | null>(null);
+  const [streamingSuggestions, setStreamingSuggestions] = useState<StreamingReplyItem[]>([]);
   const [auto, setAuto] = useState(false);
   const [remainingQuota, setRemainingQuota] = useState(3);
   const [continueSuggestion, setContinueSuggestion] = useState<SuggestionCardData | null>(null);
   const [sentReplyDraft, setSentReplyDraft] = useState("");
+  const [authDialog, setAuthDialog] = useState<{
+    open: boolean;
+    mode: "register" | "login";
+    title?: string;
+    description?: string;
+    perk?: string;
+    postAction?: "screenshot";
+  }>({ open: false, mode: "register" });
 
   useEffect(() => {
     loadQuota();
@@ -118,17 +132,42 @@ export default function GuestReplyApp() {
     }
   };
 
-  const navigateWithDraft = (targetPath: string) => {
-    if (chatContent.trim() || draftReply.trim()) {
+  const persistGuestWorkBeforeAuth = (postAuthAction?: "screenshot") => {
+    if (chatContent.trim() || draftReply.trim() || suggestions.length > 0 || postAuthAction) {
       saveHomeReplyDraft({
         mode,
         chatContent: chatContent.trim() || undefined,
         draftReply: draftReply.trim() || undefined,
         roleBackground: roleBackground || undefined,
         userIntent: userIntent.trim() || undefined,
+        guestInsight: insight,
+        guestSuggestions: suggestions.map((s) => ({
+          id: s.id,
+          content: s.content,
+          reason: s.reason,
+          styleLabel: s.styleLabel,
+        })),
+        postAuthAction,
       });
     }
-    navigate(targetPath);
+  };
+
+  const openQuickAuth = (options?: {
+    mode?: "register" | "login";
+    title?: string;
+    description?: string;
+    perk?: string;
+    postAction?: "screenshot";
+  }) => {
+    persistGuestWorkBeforeAuth(options?.postAction);
+    setAuthDialog({
+      open: true,
+      mode: options?.mode || "register",
+      title: options?.title,
+      description: options?.description,
+      perk: options?.perk,
+      postAction: options?.postAction,
+    });
   };
 
   const handleApplyExample = (example: (typeof GUEST_EXAMPLES)[number]) => {
@@ -180,44 +219,77 @@ export default function GuestReplyApp() {
     setIsGenerating(true);
     setSuggestions([]);
     setInsight(null);
+    setStreamingStage(mode === "rewrite" ? "正在诊断原草稿语气风险…" : "正在拆解对方潜台词…");
+    setStreamingInsight(null);
+    setStreamingSuggestions([]);
     try {
-      const response = await guestApi.generateReplies({
-        mode,
-        chatContent: chatContent.trim() || undefined,
-        draftReply: mode === "rewrite" ? draftReply.trim() : undefined,
-        rewriteGoals: mode === "rewrite" ? rewriteGoals : undefined,
-        roleBackground: effectiveRole,
-        talkTypeContext: loadUseTalkTypePref(false)
-          ? loadCopilotTalkTypeProfile()?.contextPrompt
-          : undefined,
-        userIntent: userIntent.trim() || undefined,
-      });
+      const response = await guestApi.generateRepliesStream(
+        {
+          mode,
+          chatContent: chatContent.trim() || undefined,
+          draftReply: mode === "rewrite" ? draftReply.trim() : undefined,
+          rewriteGoals: mode === "rewrite" ? rewriteGoals : undefined,
+          roleBackground: effectiveRole,
+          talkTypeContext: loadUseTalkTypePref(false)
+            ? loadCopilotTalkTypeProfile()?.contextPrompt
+            : undefined,
+          userIntent: userIntent.trim() || undefined,
+        },
+        {
+          onStage: (nextStage) => setStreamingStage(nextStage),
+          onInsight: (incInsight) => {
+            setStreamingInsight(incInsight);
+            setStreamingStage("潜台词已拆解，正在实时生成回复…");
+          },
+          onSuggestion: (inc) => {
+            setStreamingSuggestions((prev) => {
+              const next = [...prev];
+              const idx = next.findIndex((item) => item.index === inc.index);
+              const updated: StreamingReplyItem = {
+                index: inc.index,
+                id: inc.id,
+                content: inc.content,
+                reason: inc.reason,
+                styleLabel: inc.styleLabel,
+                complete: inc.complete,
+              };
+              if (idx >= 0) next[idx] = updated;
+              else next.push(updated);
+              next.sort((a, b) => a.index - b.index);
+              return next;
+            });
+          },
+        },
+      );
 
       if (response.code === 200) {
         setInsight(response.data?.insight || null);
         setSuggestions(response.data?.suggestions || []);
         setRemainingQuota((prev) => Math.max(0, prev - 1));
         toast.success(mode === "rewrite" ? "草稿润色完成" : "回复建议已生成");
-        setTimeout(
-          () => document.getElementById("guest-results")?.scrollIntoView({ behavior: "smooth" }),
-          60,
-        );
       } else {
         toast.error(response.message || "生成失败");
       }
     } catch (error: any) {
       if (error.response?.status === 429) {
-        toast.error("今日免费点数已用完，注册后即可保留当前内容继续使用", {
+        toast.error("今日游客免费点数已用完，10 秒注册即可继续使用", {
           action: {
-            label: "去注册",
-            onClick: () => navigateWithDraft("/register"),
+            label: "免费注册",
+            onClick: () =>
+              openQuickAuth({
+                title: "今日游客点数已用完",
+                description: "10 秒设个用户名和密码，立即获得每日 5 点额度并保留当前内容",
+              }),
           },
         });
       } else {
-        toast.error(error.response?.data?.message || "生成失败，请稍后重试");
+        toast.error(error.response?.data?.message || error.message || "生成失败，请稍后重试");
       }
     } finally {
       setIsGenerating(false);
+      setStreamingInsight(null);
+      setStreamingSuggestions([]);
+      setStreamingStage("");
     }
   };
 
@@ -286,18 +358,18 @@ export default function GuestReplyApp() {
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => navigateWithDraft("/login")}
+              onClick={() => openQuickAuth({ mode: "login" })}
               className="hidden h-8 rounded-lg text-xs sm:inline-flex"
             >
               登录
             </Button>
             <Button
               size="sm"
-              onClick={() => navigateWithDraft("/register")}
+              onClick={() => openQuickAuth({ mode: "register" })}
               className="h-8 rounded-lg bg-primary px-3 text-xs text-primary-foreground hover:bg-primary/90"
             >
               <LogIn className="mr-1.5 size-3.5" />
-              注册解锁完整副驾
+              免费注册 · 送2次识图
             </Button>
           </div>
         </div>
@@ -306,15 +378,16 @@ export default function GuestReplyApp() {
       <main className="container mx-auto max-w-6xl flex-1 py-6 sm:py-8">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D5DDF7] bg-[#EEF1FB]/65 px-4 py-3 text-xs text-[#3444B5]">
           <span>
-            无需注册即可每日免费体验 3
-            次（含潜台词诊断与草稿润色）；注册登录后自动带回当前草稿，解锁单条微调、个人话术库与完整多轮会话记忆。
+            游客每日可免费体验 3 次；10 秒极简注册即送{" "}
+            <strong className="font-semibold">2 次聊天截图识别</strong>
+            ，解锁单条微调、个人话术库与完整多轮会话记忆（当前内容会自动保留）。
           </span>
           <button
             type="button"
-            onClick={() => navigateWithDraft("/register")}
+            onClick={() => openQuickAuth({ mode: "register" })}
             className="shrink-0 font-semibold underline underline-offset-4 hover:opacity-80"
           >
-            立即免费注册 →
+            10 秒免费注册 →
           </button>
         </div>
 
@@ -327,7 +400,7 @@ export default function GuestReplyApp() {
                   <IconCompose className="size-5" />
                 </div>
                 <div>
-                  <h1 className="text-lg font-semibold text-foreground">高情商沟通副驾</h1>
+                  <h1 className="text-lg font-semibold text-foreground">高情商回复</h1>
                   <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
                     先拆解潜台词，再为你提供 5 个不同角度的自然回复
                   </p>
@@ -442,9 +515,30 @@ export default function GuestReplyApp() {
               {mode === "reply" ? (
                 <>
                   <div className="space-y-2">
-                    <label className="text-sm font-medium text-foreground">
-                      对方说了什么 <span className="text-[#D96B4F]">*</span>
-                    </label>
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="text-sm font-medium text-foreground">
+                        对方说了什么 <span className="text-[#D96B4F]">*</span>
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openQuickAuth({
+                            mode: "register",
+                            title: "注册立送 2 次聊天截图识别",
+                            description: "不用手动打字，直接传微信/QQ 聊天截图，自动识别对话并生成高情商回复",
+                            perk: "新用户免费赠送 2 次截图识别体验，无需填邮箱或手机号",
+                            postAction: "screenshot",
+                          })
+                        }
+                        className="inline-flex items-center gap-1 rounded-full border border-[#D5DDF7] bg-[#EEF1FB]/85 px-2.5 py-1 text-xs font-medium text-[#3444B5] transition-colors hover:bg-[#E1E7FA]"
+                      >
+                        <IconScreenshot className="size-3.5" />
+                        <span>传截图</span>
+                        <span className="rounded-full bg-primary px-1.5 py-0.2 text-[10px] text-primary-foreground">
+                          送2次
+                        </span>
+                      </button>
+                    </div>
                     <VoiceTextareaShell
                       label="语音输入对方消息"
                       disabled={isGenerating}
@@ -598,12 +692,18 @@ export default function GuestReplyApp() {
                   今日游客免费点数已用完，
                   <button
                     type="button"
-                    onClick={() => navigateWithDraft("/register")}
+                    onClick={() =>
+                      openQuickAuth({
+                        mode: "register",
+                        title: "今日游客点数已用完",
+                        description: "10 秒极简注册，立即获得每日 5 点额度 + 2 次截图识图，当前内容自动保留",
+                      })
+                    }
                     className="mx-1 font-semibold underline underline-offset-2"
                   >
-                    注册登录
+                    10 秒免费注册
                   </button>
-                  即可保留当前内容并获得每日更多点数。
+                  即可保留当前内容继续使用。
                 </p>
               )}
             </div>
@@ -625,7 +725,17 @@ export default function GuestReplyApp() {
             </div>
 
             {isGenerating ? (
-              <ReplySkeletonList />
+              streamingInsight || streamingSuggestions.length > 0 ? (
+                <StreamingReplyDeck
+                  insight={streamingInsight}
+                  items={streamingSuggestions}
+                  mode={mode}
+                  stage={streamingStage}
+                  onCopy={handleCopy}
+                />
+              ) : (
+                <ReplySkeletonList subtitle={streamingStage || "正在解读潜台词并准备 5 种表达角度…"} />
+              )
             ) : suggestions.length === 0 ? (
               <div className="warm-card flex flex-col items-center px-6 py-11 text-center">
                 <IllustrationEmptyReplies className="mb-4 size-18" />
@@ -661,6 +771,21 @@ export default function GuestReplyApp() {
                       suggestion={suggestion}
                       onCopy={handleCopy}
                       onContinue={handleOpenContinue}
+                      onRefine={async (_s, goal) => {
+                        openQuickAuth({
+                          mode: "register",
+                          title: "注册解锁单条原地微调",
+                          description: `想把这句话改得「${goal.slice(0, 10)}…」？10 秒注册后将自动保留这 5 条回复，立刻就能微调`,
+                        });
+                        return null;
+                      }}
+                      onSavePhrase={() => {
+                        openQuickAuth({
+                          mode: "register",
+                          title: "注册保存到个人话术库",
+                          description: "10 秒注册后即可永久收藏好用话术，并自动带回当前全部回复结果",
+                        });
+                      }}
                     />
                   )}
                 </ReplyDeck>
@@ -708,6 +833,14 @@ export default function GuestReplyApp() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <QuickAuthDialog
+        open={authDialog.open}
+        onOpenChange={(open) => setAuthDialog((prev) => ({ ...prev, open }))}
+        defaultMode={authDialog.mode}
+        title={authDialog.title}
+        description={authDialog.description}
+        perkHighlight={authDialog.perk}
+      />
     </div>
   );
 }

@@ -52,8 +52,8 @@ interface PrimaryNavItem {
 const PRIMARY_NAV_ITEMS: PrimaryNavItem[] = [
   {
     href: "/app",
-    label: "沟通工作台",
-    mobileLabel: "工作台",
+    label: "高情商回复",
+    mobileLabel: "回复",
     matchPages: ["app"],
     icon: IconCompose,
   },
@@ -92,16 +92,16 @@ export function AppNav({ activePage }: AppNavProps) {
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-border/90 bg-card/90 backdrop-blur-md pt-[env(safe-area-inset-top)]">
-        <div className="container mx-auto flex h-15 items-center justify-between gap-3">
+        <div className="container mx-auto flex h-12 md:h-15 items-center justify-between gap-2 md:gap-3">
           {/* 品牌标识 */}
           <Link
             href="/"
-            className="flex shrink-0 items-center gap-2.5 transition-opacity hover:opacity-90"
+            className="flex shrink-0 items-center gap-2 transition-opacity hover:opacity-90"
             aria-label="HighEQ 首页"
           >
-            <BrandMark className="size-8 shrink-0" />
+            <BrandMark className="size-7 md:size-8 shrink-0" />
             <div className="flex flex-col">
-              <span className="text-[17px] font-bold tracking-tight text-foreground leading-none">
+              <span className="text-[15px] md:text-[17px] font-bold tracking-tight text-foreground leading-none">
                 HighEQ
               </span>
               <span className="mt-0.5 hidden text-[10px] text-muted-foreground sm:block">
@@ -138,7 +138,7 @@ export function AppNav({ activePage }: AppNavProps) {
           <div className="flex items-center gap-2 sm:gap-2.5">
             <Link
               href="/orders"
-              title="查看会员与兑换码"
+              title="查看会员与订单"
               className="transition-opacity hover:opacity-85"
             >
               <QuotaIndicatorCompact />
@@ -165,7 +165,7 @@ export function AppNav({ activePage }: AppNavProps) {
                   <p className="truncate text-sm font-semibold text-foreground">
                     {user?.username || "当前用户"}
                   </p>
-                  <p className="text-xs font-normal text-muted-foreground">高情商沟通工作台</p>
+                  <p className="text-xs font-normal text-muted-foreground">高情商回复助手</p>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <div className="px-2 py-1.5">
@@ -269,7 +269,7 @@ export function AppNav({ activePage }: AppNavProps) {
                 <DropdownMenuItem asChild className="rounded-lg">
                   <Link href="/orders" className="flex items-center gap-2">
                     <IconMembership className="size-4 text-[#C4553A]" />
-                    <span>会员与兑换码</span>
+                    <span>会员与订单</span>
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild className="rounded-lg">
@@ -325,9 +325,9 @@ export function AppNav({ activePage }: AppNavProps) {
       {/* 移动端底部固定 TabBar（拇指热区单手切换） */}
       <nav
         aria-label="移动端主导航"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 backdrop-blur-md md:hidden pb-[env(safe-area-inset-bottom)]"
+        className="fixed inset-x-0 bottom-0 z-30 h-[var(--tab-height)] border-t border-border bg-card md:hidden pb-[env(safe-area-inset-bottom)] [transform:translate3d(0,0,0)] [backface-visibility:hidden]"
       >
-        <div className="grid grid-cols-4 px-2 py-1.5">
+        <div className="grid h-[51px] grid-cols-4 items-center px-2">
           {PRIMARY_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = !!activePage && item.matchPages.includes(activePage);
@@ -336,13 +336,13 @@ export function AppNav({ activePage }: AppNavProps) {
                 key={item.href}
                 href={item.href}
                 aria-current={isActive ? "page" : undefined}
-                className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] transition-colors ${
+                className={`flex flex-col items-center justify-center gap-0.5 rounded-lg py-1 text-[10px] leading-tight transition-colors ${
                   isActive
                     ? "bg-accent/70 font-semibold text-accent-foreground"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                <Icon className="size-5" />
+                <Icon className="size-[18px]" />
                 <span>{item.mobileLabel}</span>
               </Link>
             );

@@ -211,6 +211,173 @@ export interface ReplyChatSuggestionItem {
   isAdopted?: number | boolean;
 }
 
+export interface StreamSuggestionEvent {
+  index: number;
+  id: string;
+  content: string;
+  reason?: string;
+  styleLabel?: string;
+  complete?: boolean;
+}
+
+export interface ReplyStreamHandlers {
+  onStage?: (stage: string) => void;
+  onInsight?: (insight: SubtextInsight) => void;
+  onSuggestion?: (suggestion: StreamSuggestionEvent) => void;
+}
+
+async function consumeReplySseStream(
+  url: string,
+  headers: Record<string, string>,
+  body: unknown,
+  handlers: ReplyStreamHandlers | undefined,
+  signal: AbortSignal | undefined,
+  fallback: () => Promise<any>,
+  onUnauthorized?: () => void,
+  allowMidstreamFallback = false,
+) {
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream',
+        ...headers,
+      },
+      body: JSON.stringify(body),
+      signal,
+    });
+  } catch (err: any) {
+    if (err?.name === 'AbortError' || signal?.aborted) throw err;
+    handlers?.onStage?.('流式连接异常，已自动切换普通模式…');
+    return fallback();
+  }
+
+  const contentType = response.headers.get('content-type') || '';
+  if (response.status === 401 && onUnauthorized) {
+    onUnauthorized();
+    throw new Error('登录状态已失效，请重新登录');
+  }
+  if ([404, 405, 501, 502, 503, 504].includes(response.status)) {
+    handlers?.onStage?.('流式通道不可用，已自动切换普通模式…');
+    return fallback();
+  }
+  if (contentType.includes('application/json')) {
+    const json = await response.json();
+    if (!response.ok) {
+      const err: any = new Error(json?.message || '生成失败，请稍后重试');
+      err.response = { status: response.status, data: json };
+      throw err;
+    }
+    return json;
+  }
+  if (!response.ok || !contentType.includes('text/event-stream') || !response.body) {
+    handlers?.onStage?.('流式通道异常，已自动切换普通模式…');
+    return fallback();
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder('utf-8');
+  let buffer = '';
+  const streamState: {
+    finalPayload: any;
+    receivedContent: boolean;
+    error: { code?: number; message: string } | null;
+  } = { finalPayload: null, receivedContent: false, error: null };
+
+  const dispatchBlock = (block: string) => {
+    const lines = block.split(/\r?\n/);
+    let eventName = 'message';
+    const dataLines: string[] = [];
+    for (const rawLine of lines) {
+      if (rawLine.startsWith('event:')) {
+        eventName = rawLine.slice(6).trim();
+      } else if (rawLine.startsWith('data:')) {
+        dataLines.push(rawLine.slice(5).trim());
+      }
+    }
+    if (!dataLines.length) return;
+    let parsed: any;
+    try {
+      parsed = JSON.parse(dataLines.join('\n'));
+    } catch {
+      return;
+    }
+    if (eventName === 'stage' && parsed?.stage) {
+      handlers?.onStage?.(parsed.stage);
+    } else if (eventName === 'insight') {
+      streamState.receivedContent = true;
+      handlers?.onInsight?.(parsed);
+    } else if (eventName === 'suggestion') {
+      streamState.receivedContent = true;
+      const idx = Number(parsed?.index ?? 0);
+      handlers?.onSuggestion?.({
+        index: Number.isNaN(idx) ? 0 : idx,
+        id: String(parsed?.id || `stream-${idx}`),
+        content: String(parsed?.content || ''),
+        reason: parsed?.reason ? String(parsed.reason) : undefined,
+        styleLabel: parsed?.styleLabel ? String(parsed.styleLabel) : undefined,
+        complete: parsed?.complete === true || parsed?.complete === 'true',
+      });
+    } else if (eventName === 'done') {
+      streamState.finalPayload = parsed;
+    } else if (eventName === 'error') {
+      streamState.error = {
+        code: typeof parsed?.code === 'number' ? parsed.code : undefined,
+        message: parsed?.message || '生成失败，请稍后重试',
+      };
+    }
+  };
+
+  let transportBroken = false;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const blocks = buffer.split(/\r?\n\r?\n/);
+      buffer = blocks.pop() || '';
+      for (const block of blocks) {
+        if (block.trim()) dispatchBlock(block);
+      }
+      if (streamState.finalPayload) {
+        await reader.cancel().catch(() => {});
+        break;
+      }
+    }
+    if (!streamState.finalPayload && buffer.trim()) dispatchBlock(buffer);
+  } catch (err: any) {
+    if (err?.name === 'AbortError' || signal?.aborted) throw err;
+    if (!streamState.finalPayload) {
+      transportBroken = true;
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  if (streamState.finalPayload) {
+    return { code: 200, message: '回复生成成功', data: streamState.finalPayload };
+  }
+  if (streamState.error) {
+    const err: any = new Error(streamState.error.message);
+    if (streamState.error.code) {
+      err.response = { status: streamState.error.code, data: { message: streamState.error.message } };
+    }
+    throw err;
+  }
+
+  // 流在未收到 done/error 前中断
+  if (allowMidstreamFallback) {
+    handlers?.onStage?.('流式传输中断，已自动切换普通模式…');
+    return fallback();
+  }
+  const err: any = new Error(transportBroken ? '流式连接中断，正在核对结果' : '回复流提前中断，正在核对结果');
+  err.streamInterrupted = true;
+  err.receivedContent = streamState.receivedContent;
+  throw err;
+}
+
 export interface ReplyChatSessionDetail {
   lastDraft?:string; lastGoals?:string; lastIntent?:string;
   id: string;
@@ -395,6 +562,40 @@ export const replyChatAPI = {
     return response.data;
   },
 
+  generateSuggestionsStream: async (
+    sessionId: string,
+    data: {
+      opponentMessage?: string;
+      chatImage?: string | null;
+      userIntent?: string;
+      modelPreference?: string;
+      excludeSuggestionIds?: string[];
+      mode?: 'reply' | 'rewrite';
+      draftReply?: string;
+      rewriteGoals?: string[];
+      talkTypeContext?: string;
+      roleBackground?: string;
+    },
+    handlers?: ReplyStreamHandlers,
+    signal?: AbortSignal,
+  ) => {
+    const token = localStorage.getItem('access_token');
+    return consumeReplySseStream(
+      `${API_BASE_URL}/reply/chat-sessions/${sessionId}/suggestions/stream`,
+      token ? { Authorization: `Bearer ${token}` } : {},
+      data,
+      handlers,
+      signal,
+      () => replyChatAPI.generateSuggestions(sessionId, data, signal),
+      () => {
+        localStorage.removeItem('access_token');
+        localStorage.removeItem('refresh_token');
+        localStorage.removeItem('user');
+        window.dispatchEvent(new Event('auth_logout'));
+      },
+    );
+  },
+
   regenerateSuggestions: async (sessionId: string, data?: {
     userIntent?: string;
     modelPreference?: string;
@@ -404,9 +605,41 @@ export const replyChatAPI = {
     rewriteGoals?: string[];
     talkTypeContext?: string;
     roleBackground?: string;
-  }) => {
-    const response = await apiClient.post(`/reply/chat-sessions/${sessionId}/suggestions/regenerate`, data || {}, { timeout: 0 });
+  }, signal?: AbortSignal) => {
+    const response = await apiClient.post(`/reply/chat-sessions/${sessionId}/suggestions/regenerate`, data || {}, { timeout: 0, signal });
     return response.data;
+  },
+
+  regenerateSuggestionsStream: async (
+    sessionId: string,
+    data?: {
+      userIntent?: string;
+      modelPreference?: string;
+      excludeSuggestionIds?: string[];
+      mode?: 'reply' | 'rewrite';
+      draftReply?: string;
+      rewriteGoals?: string[];
+      talkTypeContext?: string;
+      roleBackground?: string;
+    },
+    handlers?: ReplyStreamHandlers,
+    signal?: AbortSignal,
+  ) => {
+    const token = localStorage.getItem('access_token');
+    return consumeReplySseStream(
+      `${API_BASE_URL}/reply/chat-sessions/${sessionId}/suggestions/regenerate/stream`,
+      token ? { Authorization: `Bearer ${token}` } : {},
+      data || {},
+      handlers,
+      signal,
+      () => replyChatAPI.regenerateSuggestions(sessionId, data, signal),
+      () => {
+        localStorage.removeItem('access_token');
+        localStorage.removeItem('refresh_token');
+        localStorage.removeItem('user');
+        window.dispatchEvent(new Event('auth_logout'));
+      },
+    );
   },
 
   adoptSuggestion: async (sessionId: string, data: {
@@ -498,14 +731,10 @@ export interface PaymentOrder {
 }
 
 export const paymentAPI = {
-  createOrder: async (data: { tier: 'lite' | 'pro'; email: string }) => (await apiClient.post('/payment/orders', data)).data,
+  createOrder: async (data: { tier: 'lite' | 'pro'; email?: string }) => (await apiClient.post('/payment/orders', data)).data,
   submitOrder: async (orderId: string) => (await apiClient.post(`/payment/orders/${orderId}/submit`)).data,
   cancelOrder: async (orderId: string) => (await apiClient.post(`/payment/orders/${orderId}/cancel`)).data,
   getMyOrders: async () => (await apiClient.get('/payment/orders')).data,
-};
-
-export const redemptionAPI = {
-  redeem: async (code: string) => (await apiClient.post('/redemption/redeem', { code })).data,
 };
 
 export const adminPaymentAPI = {
@@ -672,6 +901,34 @@ export const guestApi = {
       headers: guestHeaders(),
     });
     return response.data;
+  },
+
+  /**
+   * 游客流式生成回复（边生成边展示潜台词与 5 条回复）
+   */
+  generateRepliesStream: async (
+    data: {
+      chatContent?: string;
+      roleBackground?: string;
+      userIntent?: string;
+      mode?: 'reply' | 'rewrite';
+      draftReply?: string;
+      rewriteGoals?: string[];
+      talkTypeContext?: string;
+    },
+    handlers?: ReplyStreamHandlers,
+    signal?: AbortSignal,
+  ) => {
+    return consumeReplySseStream(
+      `${API_BASE_URL}/guest/reply/generate/stream`,
+      guestHeaders(),
+      data,
+      handlers,
+      signal,
+      () => guestApi.generateReplies(data),
+      undefined,
+      true,
+    );
   },
 
   /**

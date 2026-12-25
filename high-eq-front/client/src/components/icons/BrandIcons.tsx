@@ -189,7 +189,7 @@ export function IconScreenshot({ className = "size-4", ...props }: IconProps) {
   );
 }
 
-/** 会员与兑换礼券图标 */
+/** 会员权益图标 */
 export function IconMembership({ className = "size-5", ...props }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true" {...props}>

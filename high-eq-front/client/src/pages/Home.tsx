@@ -8,6 +8,7 @@ import { analytics } from "@/lib/analytics";
 import { toast } from "sonner";
 import ContactSidebar from "@/components/ContactSidebar";
 import { PaymentDialog } from "@/components/PaymentDialog";
+import { QuickAuthDialog } from "@/components/QuickAuthDialog";
 import { getRecoverablePaymentTier } from "@/components/paymentDialogState";
 import { useAuth } from "@/contexts/AuthContext";
 import { saveHomeReplyDraft } from "@/lib/homeDraft";
@@ -216,6 +217,7 @@ export default function Home() {
   const [copiedHero, setCopiedHero] = useState(false);
   const [activePersonaIdx, setActivePersonaIdx] = useState(1);
   const [paymentTier, setPaymentTier] = useState<"lite" | "pro" | null>(null);
+  const [pendingUpgradeTier, setPendingUpgradeTier] = useState<"lite" | "pro" | null>(null);
   const trackedRecoveredRef = useRef(false);
   const { isAuthenticated } = useAuth();
 
@@ -280,7 +282,7 @@ export default function Home() {
     const targetTier = planId === "lite" ? "lite" : "pro";
     await analytics.trackUpgradeClick(targetTier);
     if (!isAuthenticated) {
-      navigate("/login");
+      setPendingUpgradeTier(targetTier);
       return;
     }
     setPaymentTier(targetTier);
@@ -308,6 +310,19 @@ export default function Home() {
           onOpenChange={(open) => !open && setPaymentTier(null)}
         />
       )}
+      <QuickAuthDialog
+        open={!!pendingUpgradeTier}
+        onOpenChange={(open) => !open && setPendingUpgradeTier(null)}
+        defaultMode="register"
+        title={`注册或登录后开通 ${pendingUpgradeTier === "lite" ? "Lite" : "PRO"} 会员`}
+        description="只需 10 秒完成账号创建，马上直达扫码开通，无需填邮箱"
+        perkHighlight="扫码付款核账后直接自动开通到您的账号"
+        onSuccess={() => {
+          const tierToOpen = pendingUpgradeTier;
+          setPendingUpgradeTier(null);
+          if (tierToOpen) setPaymentTier(tierToOpen);
+        }}
+      />
 
       {/* 顶部导航（含官网锚点） */}
       <nav className="sticky top-0 z-40 border-b border-border/90 bg-card/88 backdrop-blur-md">
@@ -420,7 +435,7 @@ export default function Home() {
                   className="h-10 shrink-0 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/92"
                 >
                   <IconCompose className="mr-1.5 size-4" />
-                  {quickInput.trim() ? "直接生成 · 1 点" : "去工作台试试"}
+                  {quickInput.trim() ? "直接生成 · 1 点" : "立即去试试"}
                 </Button>
               </form>
 
@@ -573,7 +588,7 @@ export default function Home() {
                         onClick={() => handleTryScenarioInApp(currentScenario)}
                         className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline underline-offset-4"
                       >
-                        带入工作台生成完整 5 条
+                        一键带入生成完整 5 条
                         <ArrowRight className="size-3.5" />
                       </button>
                     </div>
@@ -667,7 +682,7 @@ export default function Home() {
           <div className="mx-auto mb-10 max-w-2xl text-center">
             <p className="text-xs font-semibold tracking-wider text-primary">核心能力</p>
             <h2 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              从回一句到聊下去，一整套顺手的沟通工作台
+              从回一句到聊下去，一整套顺手的高情商回复助手
             </h2>
           </div>
 

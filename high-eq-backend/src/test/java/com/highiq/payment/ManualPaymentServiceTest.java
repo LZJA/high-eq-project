@@ -57,6 +57,21 @@ class ManualPaymentServiceTest {
     }
 
     @Test
+    void createsOrderWithoutEmailForFrictionlessDirectActivation() {
+        when(orderMapper.selectOpenOrder("user-1", "pro")).thenReturn(null);
+        CreatePaymentOrderRequest request = new CreatePaymentOrderRequest();
+        request.setTier("pro");
+        when(userMapper.selectById("user-1")).thenReturn(User.builder().id("user-1").username("bob").build());
+
+        PaymentOrderDTO order = service.createOrder("user-1", request);
+
+        assertThat(order.getTier()).isEqualTo("pro");
+        assertThat(order.getAmountCents()).isEqualTo(999);
+        assertThat(order.getEmail()).isEmpty();
+        verify(orderMapper).insert(any(ManualPaymentOrder.class));
+    }
+
+    @Test
     void preventsAnotherUserFromSubmittingAnOrder() {
         when(orderMapper.selectById("order-1")).thenReturn(ManualPaymentOrder.builder()
                 .id("order-1").userId("user-1").status("PENDING").build());

@@ -291,13 +291,14 @@ public class AdminHighEqAnalyticsService {
 
         for (ManualPaymentOrder o : orders) {
             String st = o.getStatus() == null ? "" : o.getStatus().toUpperCase();
-            boolean actuallyIssuedCode = "MAILED".equals(st)
+            boolean actuallyPaid = "ACTIVATED".equals(st)
+                    || ("MAILED".equals(st)
                     && o.getActivationCodeId() != null && !o.getActivationCodeId().isBlank()
-                    && o.getMailedTime() != null;
+                    && o.getMailedTime() != null);
             if ("SUBMITTED".equals(st)) {
                 pendingOrderCount++;
                 if (o.getUserId() != null) orderSubmittedUsers.add(o.getUserId());
-            } else if (actuallyIssuedCode) {
+            } else if (actuallyPaid) {
                 paidOrderCount++;
                 long cents = nvl(o.getAmountCents());
                 totalRevenueCents += cents;
@@ -406,14 +407,16 @@ public class AdminHighEqAnalyticsService {
         for (ManualPaymentOrder o : orders) {
             String st = o.getStatus() == null ? "" : o.getStatus().toUpperCase();
             LocalDateTime eventDt = o.getMailedTime() != null ? o.getMailedTime()
-                    : (o.getSubmittedTime() != null ? o.getSubmittedTime() : o.getCreateTime());
+                    : (o.getIssuedTime() != null ? o.getIssuedTime()
+                    : (o.getSubmittedTime() != null ? o.getSubmittedTime() : o.getCreateTime()));
             if (!inRange(eventDt, startDate, today, allTime)) continue;
-            boolean actuallyIssuedCode = "MAILED".equals(st)
+            boolean actuallyPaid = "ACTIVATED".equals(st)
+                    || ("MAILED".equals(st)
                     && o.getActivationCodeId() != null && !o.getActivationCodeId().isBlank()
-                    && o.getMailedTime() != null;
+                    && o.getMailedTime() != null);
             if ("SUBMITTED".equals(st)) {
                 if (o.getUserId() != null) rangeOrderSubmittedUsers.add(o.getUserId());
-            } else if (actuallyIssuedCode) {
+            } else if (actuallyPaid) {
                 rangePaidOrderCount++;
                 rangeRevenueCents += nvl(o.getAmountCents());
                 if (o.getUserId() != null) {

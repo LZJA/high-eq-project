@@ -4,6 +4,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.highiq.dto.SubtextInsightDTO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.MediaType;
+import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 
@@ -11,6 +14,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * AI 服务类 - 调用 DeepSeek API（支持潜台词诊断、草稿润色、多轮继续聊、单条原地微调）
@@ -21,6 +25,21 @@ public class AiService {
     public static final int DEFAULT_REPLY_COUNT = 5;
     private static final int REPLY_MAX_TOKENS = 2100;
     private static final int REFINE_MAX_TOKENS = 420;
+
+    private static final String HUMAN_WECHAT_WRITING_RULES =
+            "# 真实微信聊天去 AI 味规范（最高优先级）\n" +
+            "- 必须像真人在手机微信里随手打出来的字，严禁客服腔、说教腔、心理咨询师腔、鸡汤升华与翻译腔。\n" +
+            "- 严禁出现：“收到，感谢理解”“我能理解你的感受”“给你带来不便”“如果你愿意的话可以随时告诉我”“既……又……”“不仅……而且……”以及破折号“——”和排比句。\n" +
+            "- 标点与口吻：亲密/朋友/平级日常聊天，句尾尽量不加书面句号“。”（用自然停顿、逗号或问号即可），不复述对方原话凑字数，不替对方贴情绪标签（少说“你是不是委屈/失落了”），不强行堆砌“呀/啦/呢/哦”或 emoji；仅职场正式/长辈沟通保留克制标点。\n" +
+            "- 长度呼应：对方只发了很短的词（如“好”“嗯”“行”“没事”）时，绝不写小作文，整体更克制简短。\n" +
+            "- 5 条候选必须在内部拉开篇幅与节奏梯度（均直接可复制发送）：\n" +
+            "  * 第 1 条：最贴合用户意图的自然口语（15-35 字），稳妥顺口；\n" +
+            "  * 第 2 条：极简短句（6-18 字），越短越像真人，不显得刻意或讨好；\n" +
+            "  * 第 3 条：两句连发节奏（用 1 个换行符 \\n 拆成两句短消息，总计 16-42 字，如第一行轻接态度、第二行抛动作或话题）；\n" +
+            "  * 第 4 条：轻松松弛 / 轻幽默或恰当留白（14-36 字），化解紧绷但不油腻；\n" +
+            "  * 第 5 条：更有温度或更有边界的完整表达（32-65 字），适合需要认真交代或讲清立场的场合。\n" +
+            "- 每条 styleLabel 为 2-6 个中文字、5 条互不重复，必须紧扣当前聊天语境提炼「具体情绪或沟通策略」（如“稳住期待”“温柔接住”“轻松逗乐”“干脆利落”“温和立边界”“顺台阶翻篇”），严禁照抄上面的结构说明词（绝对不要出现“主推自然”“极简秒回”“极简短句”“分段连发”“完整表达”等固定模板词）。\n" +
+            "- 每条 reason（12-28 字）写成具体的「发完效果预判」：直接告诉用户发出去后对方大概率会怎么反应、适合什么心态（如“极简不显讨好，对方大概率顺着接话”“先给台阶再转话题，能自然把冷场翻篇”），不要写空泛夸奖。\n";
 
     @Value("${ai.deepseek.api-key}")
     private String apiKey;
@@ -86,6 +105,23 @@ public class AiService {
         }
     }
 
+    public AiGenerationResult generateRepliesWithInsightStream(
+            String chatContent,
+            String roleBackground,
+            String userIntent,
+            String talkTypeContext,
+            String requestedModel,
+            Consumer<SubtextInsightDTO> onInsight,
+            Consumer<Map<String, String>> onSuggestion) {
+        try {
+            String prompt = buildReplyWithInsightPrompt(chatContent, roleBackground, userIntent, talkTypeContext, DEFAULT_REPLY_COUNT);
+            return callAndParseStructuredStream(prompt, requestedModel, DEFAULT_REPLY_COUNT, onInsight, onSuggestion);
+        } catch (Exception e) {
+            log.error("Failed to stream replies with insight", e);
+            throw new RuntimeException("AI 服务调用失败: " + e.getMessage());
+        }
+    }
+
     public AiGenerationResult generateRewriteReplies(
             String draftReply,
             String chatContent,
@@ -98,6 +134,24 @@ public class AiService {
             return callAndParseStructured(prompt, requestedModel, DEFAULT_REPLY_COUNT);
         } catch (Exception e) {
             log.error("Failed to rewrite draft replies", e);
+            throw new RuntimeException("草稿润色失败: " + e.getMessage());
+        }
+    }
+
+    public AiGenerationResult generateRewriteRepliesStream(
+            String draftReply,
+            String chatContent,
+            String roleBackground,
+            List<String> rewriteGoals,
+            String talkTypeContext,
+            String requestedModel,
+            Consumer<SubtextInsightDTO> onInsight,
+            Consumer<Map<String, String>> onSuggestion) {
+        try {
+            String prompt = buildRewritePrompt(draftReply, chatContent, roleBackground, rewriteGoals, talkTypeContext, DEFAULT_REPLY_COUNT);
+            return callAndParseStructuredStream(prompt, requestedModel, DEFAULT_REPLY_COUNT, onInsight, onSuggestion);
+        } catch (Exception e) {
+            log.error("Failed to stream rewrite draft replies", e);
             throw new RuntimeException("草稿润色失败: " + e.getMessage());
         }
     }
@@ -160,6 +214,35 @@ public class AiService {
         }
     }
 
+    public AiGenerationResult generateContinueChatWithInsightStream(
+            String roleBackground,
+            String initialChatContent,
+            String initialUserIntent,
+            String sessionSummary,
+            List<String> recentMessages,
+            String opponentMessage,
+            String userIntent,
+            String mode,
+            String draftReply,
+            List<String> rewriteGoals,
+            String talkTypeContext,
+            String requestedModel,
+            List<String> excludeContents,
+            Consumer<SubtextInsightDTO> onInsight,
+            Consumer<Map<String, String>> onSuggestion) {
+        try {
+            String prompt = "rewrite".equalsIgnoreCase(mode) && draftReply != null && !draftReply.isBlank()
+                    ? buildContinueRewritePrompt(roleBackground, sessionSummary, recentMessages, opponentMessage,
+                    draftReply, rewriteGoals, userIntent, talkTypeContext, excludeContents)
+                    : buildContinueChatPrompt(roleBackground, initialChatContent, initialUserIntent,
+                    sessionSummary, recentMessages, opponentMessage, userIntent, talkTypeContext, excludeContents);
+            return callAndParseStructuredStream(prompt, requestedModel, DEFAULT_REPLY_COUNT, onInsight, onSuggestion);
+        } catch (Exception e) {
+            log.error("Failed to stream continue chat replies", e);
+            throw new RuntimeException("AI 服务调用失败: " + e.getMessage());
+        }
+    }
+
     public String refineSingleReply(
             String originalContent,
             String refineGoal,
@@ -168,8 +251,8 @@ public class AiService {
             String requestedModel) {
         String prompt = String.format(
                 "# 任务\n" +
-                "你是一位高情商沟通顾问。请根据用户的微调要求，原地改写下面这条回复。\n" +
-                "保持可以直接发出去的微信/私聊口吻，自然、有分寸，不要说教、不要官方客服腔。\n\n" +
+                "你是一位高情商微信沟通顾问。请根据用户的微调要求，原地改写下面这条回复。\n" +
+                "必须像真人在微信里随手打出的话：去 AI 味、去书面句号和客服腔、严禁破折号和鸡汤说教；如需极简可直接 6-18 字，如需分段连发可用 1 个 \\n 换行。\n\n" +
                 "# 上下文\n" +
                 "- 对方关系：%s\n" +
                 "- 对方说的话：%s\n" +
@@ -177,7 +260,7 @@ public class AiService {
                 "- 微调方向：%s\n\n" +
                 "# 输出格式\n" +
                 "只输出一个 JSON 对象，不要输出 Markdown 代码块或额外文字：\n" +
-                "{\"styleLabel\":\"2-6字新风格标签\",\"content\":\"改写后的回复(15-90字)\",\"reason\":\"8-24字改写说明\"}",
+                "{\"styleLabel\":\"2-6字新风格标签\",\"content\":\"改写后的自然微信回复(6-75字)\",\"reason\":\"12-28字发完效果预判（说明发出去对方大概率怎么反应）\"}",
                 nullToFallback(roleBackground, "日常聊天对象"),
                 nullToFallback(opponentMessage, "未提供"),
                 originalContent,
@@ -221,24 +304,20 @@ public class AiService {
 
         return String.format(
                 "# 角色设定\n" +
-                "你是一位高情商沟通副驾，擅长先帮用户看懂对方潜台词与情绪，再给出可直接发出的微信/私聊回复。\n" +
-                "回复要有生活感和人情味，避免官方、客服式、说教式或像 AI 总结的表达。\n\n" +
+                "你是一位极懂人情世故的高情商回复顾问，擅长先一眼看穿对方潜台词与情绪，再写出像真人随手发出的微信/私聊回复。\n\n" +
                 "# 场景信息\n" +
                 "- 对方信息：%s\n" +
                 "- 对方消息：\"%s\"\n" +
                 "- 用户的真实意图：%s\n" +
                 "%s\n" +
+                HUMAN_WECHAT_WRITING_RULES + "\n" +
                 "# 输出要求\n" +
                 "1. 先给出精炼的潜台词诊断 insight：\n" +
                 "   - emotion：4-10字概括对方当下情绪状态（如“略带委屈与试探”“焦虑催进度”）\n" +
-                "   - subtext：15-40字点破对方没直说的真实诉求或心理\n" +
+                "   - subtext：15-40字直白点破对方没直说的真实诉求或心理\n" +
                 "   - warning：12-32字一句具体避坑提醒（不要怎么回）\n" +
                 "   - memoryCategory / memoryContent（可选）：仅当本轮聊天透露了值得长期记住的新信息（且不在已有记忆中）时填写，分类限定为 preference(喜好偏好)/taboo(雷区忌讳)/promise(约定待办)/fact(重要事实)，内容 12-55 字客观陈述；普通寒暄或无新信息时均留空 \"\"\n" +
-                "2. 再严格生成 %d 条风格迥异的回复建议 suggestions：\n" +
-                "   - 数量必须严格等于 %d 条\n" +
-                "   - 每条 20-80 字，直接可复制发送\n" +
-                "   - 每条 styleLabel 为 2-6 个中文字，且 5 条风格标签必须互不重复\n" +
-                "   - 每条 reason 控制在 8-24 个中文字\n\n" +
+                "2. 再严格生成 %d 条风格与篇幅梯度迥异的回复建议 suggestions（数量必须严格等于 %d 条，严格遵守上述去 AI 味与节奏规范）。\n\n" +
                 "# 输出格式\n" +
                 "只输出一个 JSON 对象，不要输出 Markdown 代码块或任何额外文字：\n" +
                 "{\n" +
@@ -276,21 +355,22 @@ public class AiService {
 
         return String.format(
                 "# 角色设定\n" +
-                "你是一位高情商沟通润色顾问。用户已经写好了一句草稿，但担心说重了、太卑微或不够得体，请你帮 TA 润色改写。\n" +
-                "必须保留用户核心立场，改写成可以直接发出去的自然微信/私聊消息。\n\n" +
+                "你是一位高情商微信润色顾问。用户已经写好了一句草稿，但担心说重了、太卑微或不够自然，请你帮 TA 润色改写。\n" +
+                "必须守住用户核心立场，改写成真正像本人在微信里随手发出的自然口语。\n\n" +
                 "# 润色信息\n" +
                 "- 对方关系：%s\n" +
                 "- 对方之前说的话（参考）：%s\n" +
                 "- 用户原本想发的草稿：\"%s\"\n" +
                 "- 期望改写方向：%s\n" +
                 "%s\n" +
+                HUMAN_WECHAT_WRITING_RULES + "\n" +
                 "# 输出要求\n" +
                 "1. 先给出对用户原草稿的简短诊断 insight：\n" +
                 "   - emotion：4-10字概括原草稿容易传达出的语气风险（如“略显生硬对抗”“过于委屈退让”）\n" +
                 "   - subtext：15-40字提炼用户真正想守住的核心立场\n" +
                 "   - warning：12-32字提醒原句里容易引发误解的表达点\n" +
                 "   - memoryCategory / memoryContent（可选）：仅当对话中出现值得长期记住的新偏好/雷区/约定/事实时填写（分类 preference/taboo/promise/fact，12-55字），无新信息留空 \"\"\n" +
-                "2. 再严格生成 %d 条不同分寸的润色版本 suggestions（数量必须等于 %d，每条 18-85 字，styleLabel 2-6字且互不重复，reason 8-24字）。\n\n" +
+                "2. 再严格生成 %d 条不同分寸与篇幅梯度的润色版本 suggestions（数量必须等于 %d，严格遵守上述去 AI 味、短句/分段梯度与发完效果预判规范）。\n\n" +
                 "# 输出格式\n" +
                 "只输出一个 JSON 对象，不要输出 Markdown 代码块或任何额外文字：\n" +
                 "{\n" +
@@ -322,8 +402,7 @@ public class AiService {
 
         return String.format(
                 "# 角色设定\n" +
-                "你是一位高情商沟通副驾。请结合已发生的真实对话脉络，先判断对方最新这句话背后的情绪和潜台词，再生成 5 条可以直接发出的微信/私聊回复。\n" +
-                "回复要自然、有生活感和人情味，避免官方、客服式、说教式或 AI 总结腔。\n\n" +
+                "你是一位极懂人情世故的高情商回复顾问。请结合已发生的真实对话脉络，先判断对方最新这句话背后的情绪、潜台词以及多轮对话中的情绪转折点，再生成 5 条像真人随手发出的微信/私聊回复。\n\n" +
                 "# 关系背景\n" +
                 "对方信息：%s\n" +
                 "会话最初对方说：\"%s\"\n" +
@@ -334,9 +413,10 @@ public class AiService {
                 "# 对方最新消息\n\"%s\"\n\n" +
                 "# 用户这次真实想法\n%s\n\n" +
                 "# 已生成过的候选（不要重复这些表达和角度）\n%s\n\n" +
+                HUMAN_WECHAT_WRITING_RULES + "\n" +
                 "# 输出要求\n" +
-                "1. insight：emotion(4-10字对方当下情绪)、subtext(15-40字对方最新潜台词)、warning(12-32字避坑提醒)；若本轮出现值得长期记住且未记录的新偏好/雷区/约定/事实，补充 memoryCategory(preference/taboo/promise/fact) 与 memoryContent(12-55字)，否则留空 \"\"。\n" +
-                "2. suggestions：严格 5 条，优先回应最新消息，不重复用户已说过的话，不推翻已发送的内容；每条 20-80 字，5 个 styleLabel 互不重复，reason 8-24字。\n\n" +
+                "1. insight：emotion(4-10字对方当下情绪)、subtext(15-40字对方最新潜台词；若上文对话出现明显降温/赌气/敷衍等情绪转折，直接点出转折原因)、warning(12-32字避坑提醒)；若本轮出现值得长期记住且未记录的新偏好/雷区/约定/事实，补充 memoryCategory(preference/taboo/promise/fact) 与 memoryContent(12-55字)，否则留空 \"\"。\n" +
+                "2. suggestions：严格 5 条，优先紧扣对方最新消息推进对话，绝不重复用户刚才已经发过的话、不推翻已发送内容；严格遵守上述去 AI 味、篇幅梯度与发完效果预判规范。\n\n" +
                 "# 输出格式\n" +
                 "只输出一个 JSON 对象，不要输出 Markdown 或额外文字：\n" +
                 "{\n" +
@@ -376,7 +456,7 @@ public class AiService {
 
         return String.format(
                 "# 角色设定\n" +
-                "你是一位高情商沟通副驾。请结合前面聊天上下文，把用户准备发出的草稿润色成 5 条更得体的微信/私聊消息。\n\n" +
+                "你是一位高情商微信润色顾问。请结合前面聊天上下文，把用户准备发出的草稿润色成 5 条更自然、像本人随手发出的微信/私聊消息。\n\n" +
                 "# 关系与上下文\n" +
                 "- 对方信息：%s\n" +
                 "- 会话摘要：%s\n" +
@@ -387,6 +467,7 @@ public class AiService {
                 "# 期望润色方向：%s\n" +
                 "%s" +
                 "# 避免重复：\n%s\n\n" +
+                HUMAN_WECHAT_WRITING_RULES + "\n" +
                 "# 输出格式\n" +
                 "只输出一个 JSON 对象，不要输出 Markdown 或额外文字：\n" +
                 "{\n" +
@@ -537,6 +618,107 @@ public class AiService {
 
     private String nullToFallback(String value, String fallback) {
         return value == null || value.isBlank() ? fallback : value;
+    }
+
+    private AiGenerationResult callAndParseStructuredStream(
+            String prompt,
+            String requestedModel,
+            int expectedCount,
+            Consumer<SubtextInsightDTO> onInsight,
+            Consumer<Map<String, String>> onSuggestion) {
+        String resolvedModel = requestedModel == null || requestedModel.isBlank() ? model : requestedModel;
+        IncrementalReplyStreamParser parser = new IncrementalReplyStreamParser(objectMapper, onInsight, onSuggestion);
+
+        try {
+            if (com.highiq.enums.AiModel.QWEN3_VL_PLUS.getId().equals(resolvedModel)) {
+                qwen.streamText(prompt, REPLY_MAX_TOKENS, parser::append);
+            } else if (com.highiq.enums.AiModel.DOUBAO_SEED_2_PRO.getId().equals(resolvedModel)) {
+                doubao.streamText(prompt, REPLY_MAX_TOKENS, parser::append);
+            } else {
+                streamDeepSeekApi(prompt, resolvedModel, REPLY_MAX_TOKENS, parser::append);
+            }
+
+            String fullContent = parser.getFullText();
+            if (fullContent != null && !fullContent.isBlank()) {
+                Map<String, Object> synthetic = Map.of(
+                        "choices", List.of(Map.of("message", Map.of("content", fullContent)))
+                );
+                AiGenerationResult parsed = parseStructuredResponse(synthetic);
+                List<String> replies = new ArrayList<>(parsed.suggestions());
+                if (!replies.isEmpty()) {
+                    if (replies.size() > expectedCount) {
+                        replies = replies.subList(0, expectedCount);
+                    } else if (replies.size() < expectedCount) {
+                        log.warn("Streamed AI ({}) returned {} replies, expected {}.", resolvedModel, replies.size(), expectedCount);
+                    }
+                    return new AiGenerationResult(parsed.insight(), replies);
+                }
+            }
+            log.warn("Streamed AI ({}) returned empty or unparseable output, falling back to non-streaming call", resolvedModel);
+        } catch (Exception e) {
+            log.warn("Streamed AI ({}) failed ({}), falling back to non-streaming call", resolvedModel, e.getMessage());
+        }
+
+        // 后端兜底：任一模型上游流式失败或解析为空时，自动无缝回退到传统同步调用，不重复扣点
+        AiGenerationResult fallbackResult = callAndParseStructured(prompt, resolvedModel, expectedCount);
+        if (fallbackResult.insight() != null && onInsight != null) {
+            onInsight.accept(fallbackResult.insight());
+        }
+        return fallbackResult;
+    }
+
+    @SuppressWarnings("unchecked")
+    private void streamDeepSeekApi(String prompt, String requestedModel, Integer maxTokensOverride, Consumer<String> onDelta) {
+        Map<String, Object> requestBody = new HashMap<>();
+        requestBody.put("model", requestedModel);
+        requestBody.put("temperature", temperature);
+        requestBody.put("max_tokens", maxTokensOverride == null ? maxTokens : maxTokensOverride);
+        requestBody.put("stream", true);
+
+        List<Map<String, String>> messages = new ArrayList<>();
+        Map<String, String> message = new HashMap<>();
+        message.put("role", "user");
+        message.put("content", prompt);
+        messages.add(message);
+        requestBody.put("messages", messages);
+
+        try {
+            ParameterizedTypeReference<ServerSentEvent<String>> sseType = new ParameterizedTypeReference<>() {};
+            webClient.post()
+                    .uri(apiUrl + "/chat/completions")
+                    .header("Authorization", "Bearer " + apiKey)
+                    .header("Content-Type", "application/json")
+                    .accept(MediaType.TEXT_EVENT_STREAM)
+                    .bodyValue(requestBody)
+                    .retrieve()
+                    .bodyToFlux(sseType)
+                    .doOnNext(event -> {
+                        String data = event.data();
+                        if (data == null || data.isBlank() || "[DONE]".equals(data.trim())) return;
+                        try {
+                            Map<String, Object> payload = objectMapper.readValue(data.trim(), Map.class);
+                            Object choicesObj = payload.get("choices");
+                            if (choicesObj instanceof List<?> choices && !choices.isEmpty()) {
+                                Object first = choices.get(0);
+                                if (first instanceof Map<?, ?> choiceMap) {
+                                    Object deltaObj = choiceMap.get("delta");
+                                    if (deltaObj instanceof Map<?, ?> deltaMap) {
+                                        Object deltaContent = deltaMap.get("content");
+                                        if (deltaContent instanceof String s && !s.isEmpty()) {
+                                            onDelta.accept(s);
+                                        }
+                                    }
+                                }
+                            }
+                        } catch (Exception ignored) {
+                            // Ignore heartbeat/comment events
+                        }
+                    })
+                    .blockLast();
+        } catch (Exception e) {
+            log.error("DeepSeek streaming API call failed", e);
+            throw new RuntimeException("调用 DeepSeek 流式 API 失败: " + e.getMessage());
+        }
     }
 
     @SuppressWarnings("unchecked")

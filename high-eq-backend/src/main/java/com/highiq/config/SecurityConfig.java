@@ -1,5 +1,6 @@
 package com.highiq.config;
 
+import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -42,6 +43,8 @@ public class SecurityConfig {
 
             // 配置授权规则
             .authorizeHttpRequests(auth -> auth
+                // 放行异步流式响应（SseEmitter）完成时的 ASYNC 二次分派及容器错误分派（初始 REQUEST 仍完整鉴权）
+                .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
                 // 注册和登录接口允许匿名访问
                 .requestMatchers("/auth/register", "/auth/login", "/auth/refresh", "/status", "/actuator/health").permitAll()
                 // 游客接口允许匿名访问

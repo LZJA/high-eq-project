@@ -66,4 +66,14 @@ public class QuotaStatusDTO {
      * 当前订阅是否已过期
      */
     private Boolean subscriptionExpired;
+
+    /**
+     * 免费聊天截图识别体验总次数（付费会员为 -1 表示不限体验次数）
+     */
+    private Integer freeVisionTrialTotal;
+
+    /**
+     * 免费聊天截图识别剩余体验次数（付费会员为 -1）
+     */
+    private Integer freeVisionTrialRemaining;
 }

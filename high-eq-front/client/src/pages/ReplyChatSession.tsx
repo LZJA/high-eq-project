@@ -288,6 +288,8 @@ export default function ReplyChatSession({ sessionId }: ReplyChatSessionProps) {
       setSession(response.data);
       setAdoptingSuggestion(null);
       setFinalContent("");
+      setOpponentMessage("");
+      setUserIntent("");
       toast.success("已保存到这段继续聊");
     } catch (error: any) {
       toast.error(error.response?.data?.message || "保存失败");

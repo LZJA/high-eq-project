@@ -93,22 +93,17 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
   }, []);
 
   /**
-   * 登录
+   * 登录（不触发全局 isLoading，避免登录失败时卸载游客页与原地认证弹窗）
    */
   const login = async (username: string, password: string) => {
-    setIsLoading(true);
-    try {
-      const response = await authAPI.login({ username, password });
-      const { token, refreshToken, user: userData } = response.data;
+    const response = await authAPI.login({ username, password });
+    const { token, refreshToken, user: userData } = response.data;
 
-      localStorage.setItem("access_token", token);
-      localStorage.setItem("refresh_token", refreshToken);
-      localStorage.setItem("user", JSON.stringify(userData));
+    localStorage.setItem("access_token", token);
+    localStorage.setItem("refresh_token", refreshToken);
+    localStorage.setItem("user", JSON.stringify(userData));
 
-      setUser(userData);
-    } finally {
-      setIsLoading(false);
-    }
+    setUser(userData);
   };
 
   /**
@@ -120,14 +115,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
     email?: string,
     phone?: string
   ) => {
-    setIsLoading(true);
-    try {
-      await authAPI.register({ username, password, email, phone });
-      // 注册成功后自动登录
-      await login(username, password);
-    } finally {
-      setIsLoading(false);
-    }
+    await authAPI.register({ username, password, email, phone });
+    // 注册成功后自动登录
+    await login(username, password);
   };
 
   /**

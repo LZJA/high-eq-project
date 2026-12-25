@@ -60,8 +60,15 @@ public class ManualPaymentService {
         if (existing != null) {
             return toDto(existing);
         }
+        String normalizedEmail = request.getEmail() == null ? "" : request.getEmail().trim();
+        if (!normalizedEmail.isEmpty() && !normalizedEmail.matches("^\\S+@\\S+\\.\\S+$")) {
+            throw new IllegalArgumentException("邮箱格式不正确");
+        }
+        if (normalizedEmail.isEmpty() && user.getEmail() != null && !user.getEmail().isBlank()) {
+            normalizedEmail = user.getEmail().trim();
+        }
         ManualPaymentOrder order = ManualPaymentOrder.builder()
-                .orderNo(nextOrderNo()).userId(userId).username(user.getUsername()).email(request.getEmail().trim())
+                .orderNo(nextOrderNo()).userId(userId).username(user.getUsername()).email(normalizedEmail)
                 .tier(plan.getTier()).amountCents(plan.getAmountCents()).status("PENDING")
                 .expiresTime(LocalDateTime.now().plusMinutes(pendingExpireMinutes)).build();
         orderMapper.insert(order);

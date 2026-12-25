@@ -22,14 +22,12 @@ import { Heart, Trash2, Search } from "lucide-react";
 import { PageShell } from "@/components/PageShell";
 import { RecordsTabs } from "@/components/RecordsTabs";
 import { Pagination } from "@/components/ui/pagination";
-import { ImagePreview } from "@/components/ImagePreview";
 import { IllustrationEmptyRecords, getRelationshipPalette } from "@/components/icons/BrandIcons";
 import { ReplySuggestionCard, type SuggestionCardData } from "@/components/ReplySuggestionCard";
 
 interface HistoryItem {
   id: string;
   chatContent: string;
-  chatImage?: string;
   roleBackground: string;
   userIntent: string;
   createTime: string;
@@ -39,7 +37,6 @@ interface HistoryItem {
 interface HistoryDetail {
   id: string;
   chatContent: string;
-  chatImage?: string;
   roleBackground: string;
   userIntent: string;
   suggestions: Array<{
@@ -64,7 +61,6 @@ export default function History() {
   const [pageSize] = useState(8);
   const [total, setTotal] = useState(0);
   const [keyword, setKeyword] = useState("");
-  const [previewImage, setPreviewImage] = useState<string | null>(null);
 
   useEffect(() => {
     loadHistory();
@@ -167,7 +163,7 @@ export default function History() {
         sentReply: suggestion.content,
       });
       if (res?.code === 200 && res?.data?.id) {
-        toast.success("已转入沟通副驾继续聊");
+        toast.success("已转入对话继续聊");
         navigate(`/reply-chat/${res.data.id}`);
       } else {
         throw new Error(res?.message || "创建会话失败");
@@ -184,7 +180,7 @@ export default function History() {
       roleBackground: selectedHistory.roleBackground,
       userIntent: selectedHistory.userIntent,
     });
-    toast.success("已带回沟通工作台");
+    toast.success("已带回回复页");
     navigate("/app");
   };
 
@@ -322,19 +318,8 @@ export default function History() {
                       </div>
                     </div>
 
-                    {item.chatImage && (
-                      <img
-                        src={item.chatImage}
-                        alt="聊天截图"
-                        className="mb-1.5 h-14 w-14 rounded-lg border border-border object-cover"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setPreviewImage(item.chatImage!);
-                        }}
-                      />
-                    )}
                     <p className="line-clamp-2 text-xs leading-5 text-foreground">
-                      {item.chatContent || "（聊天截图）"}
+                      {item.chatContent || "（历史截图识别记录，原图已销毁）"}
                     </p>
                     <p className="mt-1.5 text-[11px] text-muted-foreground">
                       {formatDate(item.createTime)}
@@ -398,23 +383,11 @@ export default function History() {
                 </Button>
               </div>
 
-              {selectedHistory.chatImage && (
-                <div>
-                  <p className="mb-2 text-xs font-medium text-muted-foreground">聊天截图</p>
-                  <img
-                    src={selectedHistory.chatImage}
-                    alt="聊天截图"
-                    className="h-28 w-28 cursor-pointer rounded-xl border border-border object-cover"
-                    onClick={() => setPreviewImage(selectedHistory.chatImage!)}
-                  />
-                </div>
-              )}
-
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="rounded-xl bg-secondary/50 p-3.5">
                   <p className="mb-1 text-xs font-medium text-muted-foreground">对方说的话</p>
                   <p className="whitespace-pre-wrap text-sm leading-6 text-foreground">
-                    {selectedHistory.chatContent || "（图片内容）"}
+                    {selectedHistory.chatContent || "（历史截图识别记录，原图已销毁）"}
                   </p>
                 </div>
                 <div className="rounded-xl bg-secondary/50 p-3.5">
@@ -440,7 +413,7 @@ export default function History() {
                       onContinue={handleContinueChat}
                       continueLabel="以此继续聊"
                       secondaryAction={{
-                        label: "带回工作台",
+                        label: "带回回复页",
                         onClick: () => handleBringToWorkspace(),
                       }}
                       compact
@@ -452,12 +425,6 @@ export default function History() {
           )}
         </section>
       </div>
-
-      <ImagePreview
-        src={previewImage}
-        open={!!previewImage}
-        onOpenChange={(open) => !open && setPreviewImage(null)}
-      />
     </PageShell>
   );
 }

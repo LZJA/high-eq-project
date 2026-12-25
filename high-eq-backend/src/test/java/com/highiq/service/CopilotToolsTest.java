@@ -23,6 +23,43 @@ class CopilotToolsTest {
         when(vision.readConversation(urls)).thenReturn("对方：你好");
         assertThat(tools.analyze("u", new CopilotTools.Analysis("read","","qwen3-vl-plus",urls))).isEqualTo("对方：你好");
         verify(quota).checkAndConsumeQuota("u","qwen3-vl-plus","截图识别");
+        verify(oss).deleteChatImages("u", urls);
+    }
+
+    @Test void deletesTemporaryScreenshotsEvenWhenVisionFails() {
+        var urls = List.of("img-err");
+        when(quota.isModelAvailable("u", "qwen3-vl-plus")).thenReturn(true);
+        when(oss.ownsChatImage("u", "img-err")).thenReturn(true);
+        when(quota.checkAndConsumeQuota("u", "qwen3-vl-plus", "截图识别")).thenReturn(true);
+        when(vision.readConversation(urls)).thenThrow(new IllegalArgumentException("未识别到对话"));
+
+        assertThatThrownBy(() -> tools.analyze("u", new CopilotTools.Analysis("read", "", "qwen3-vl-plus", urls)))
+                .isInstanceOf(IllegalArgumentException.class);
+        verify(oss).deleteChatImages("u", urls);
+    }
+
+    @Test void allowsFreeUserVisionTrialWithoutPointDeduction() {
+        var urls = List.of("img-1");
+        when(quota.isModelAvailable("free-u", "qwen3-vl-plus")).thenReturn(false);
+        when(quota.hasFreeVisionTrial("free-u")).thenReturn(true);
+        when(oss.ownsChatImage("free-u", "img-1")).thenReturn(true);
+        when(quota.consumeFreeVisionTrial("free-u", "截图识别（免费体验）")).thenReturn(true);
+        when(vision.readConversation(urls)).thenReturn("对方：今晚有空吗");
+
+        assertThat(tools.analyze("free-u", new CopilotTools.Analysis("read", "", "qwen3-vl-plus", urls)))
+                .isEqualTo("对方：今晚有空吗");
+        verify(quota).consumeFreeVisionTrial("free-u", "截图识别（免费体验）");
+        verify(quota, never()).checkAndConsumeQuota(anyString(), anyString(), anyString());
+    }
+
+    @Test void rejectsFreeUserVisionReadWhenTrialExhausted() {
+        when(quota.isModelAvailable("free-u", "qwen3-vl-plus")).thenReturn(false);
+        when(quota.hasFreeVisionTrial("free-u")).thenReturn(false);
+
+        assertThatThrownBy(() -> tools.analyze("free-u", new CopilotTools.Analysis("read", "", "qwen3-vl-plus", List.of("img-1"))))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("免费截图体验次数已用完");
+        verifyNoInteractions(vision);
     }
 
     @Test void rejectsForeignOrTooManyScreenshotsBeforeBilling() {

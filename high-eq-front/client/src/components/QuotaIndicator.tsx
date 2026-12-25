@@ -4,8 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Zap, Crown } from 'lucide-react';
 import { analytics } from '@/lib/analytics';
 import { PaymentDialog } from '@/components/PaymentDialog';
+import { QuickAuthDialog } from '@/components/QuickAuthDialog';
 import { useAuth } from '@/contexts/AuthContext';
-import { useLocation } from 'wouter';
 import { useState } from 'react';
 
 type UpgradeTier = 'lite' | 'pro';
@@ -22,8 +22,8 @@ export function QuotaIndicator({
 } = {}) {
   const { quota, isLoading, tier, remainingQuota: hookRemainingQuota, isUnlimited } = useQuota();
   const { isAuthenticated } = useAuth();
-  const [, navigate] = useLocation();
   const [paymentTier, setPaymentTier] = useState<UpgradeTier | null>(null);
+  const [pendingTier, setPendingTier] = useState<UpgradeTier | null>(null);
   const remainingQuota = overrideRemainingQuota ?? hookRemainingQuota;
   const subscriptionRemainingText = showSubscriptionRemaining
     ? formatSubscriptionRemaining(quota?.subscriptionRemainingSeconds)
@@ -33,7 +33,7 @@ export function QuotaIndicator({
     const targetTier: UpgradeTier = tier === 'free' ? 'lite' : 'pro';
     await analytics.trackUpgradeClick(targetTier);
     if (!isAuthenticated) {
-      navigate('/login');
+      setPendingTier(targetTier);
       return;
     }
     setPaymentTier(targetTier);
@@ -121,6 +121,17 @@ export function QuotaIndicator({
           onOpenChange={(open) => !open && setPaymentTier(null)}
         />
       )}
+      <QuickAuthDialog
+        open={!!pendingTier}
+        onOpenChange={(open) => !open && setPendingTier(null)}
+        defaultMode="register"
+        title={`注册或登录后升级 ${pendingTier === 'lite' ? 'Lite' : 'PRO'} 会员`}
+        onSuccess={() => {
+          const next = pendingTier;
+          setPendingTier(null);
+          if (next) setPaymentTier(next);
+        }}
+      />
     </>
   );
 }

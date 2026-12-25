@@ -29,7 +29,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 /**
@@ -48,6 +50,9 @@ public class ReplyService extends ServiceImpl<HistoryMapper, History> {
     private final QuotaService quotaService;
     private final PersonProfileService personProfileService;
     private final StatisticsService statisticsService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private OssPresignService ossPresignService;
 
     public ReplyService(AiService aiService, QwenVisionService qwenVisionService, DoubaoVisionService doubaoVisionService,
                        ReplySuggestionMapper replySuggestionMapper,
@@ -153,7 +158,7 @@ public class ReplyService extends ServiceImpl<HistoryMapper, History> {
                         .roleBackground(request.getRoleBackground())
                         .userIntent(effectiveIntent)
                         .modelUsed(modelUsed)
-                        .chatImage(request.getChatImage())
+                        .chatImage(null)
                         .status(1)
                         .isFavorite(0)
                         .build();
@@ -167,7 +172,7 @@ public class ReplyService extends ServiceImpl<HistoryMapper, History> {
                         .roleBackground(request.getRoleBackground())
                         .userIntent(effectiveIntent)
                         .modelUsed(modelUsed)
-                        .chatImage(request.getChatImage())
+                        .chatImage(null)
                         .status(1)
                         .isFavorite(0)
                         .build();
@@ -236,6 +241,10 @@ public class ReplyService extends ServiceImpl<HistoryMapper, History> {
         } catch (Exception e) {
             log.error("Failed to generate replies", e);
             throw new RuntimeException("生成回复失败: " + e.getMessage());
+        } finally {
+            if (ossPresignService != null && request.getChatImage() != null && !request.getChatImage().isBlank()) {
+                ossPresignService.deleteChatImage(userId, request.getChatImage());
+            }
         }
     }
 
@@ -510,7 +519,7 @@ public class ReplyService extends ServiceImpl<HistoryMapper, History> {
                 .roleBackground(history.getRoleBackground())
                 .userIntent(history.getUserIntent())
                 .modelUsed(history.getModelUsed())
-                .chatImage(history.getChatImage())
+                .chatImage(null)
                 .isFavorite(history.getIsFavorite() != null && history.getIsFavorite() == 1)
                 .createTime(history.getCreateTime() != null ? history.getCreateTime().format(formatter) : null)
                 .suggestions(suggestions)
@@ -536,11 +545,32 @@ public class ReplyService extends ServiceImpl<HistoryMapper, History> {
      * 游客生成回复（不保存数据库，支持 v2.0 潜台词诊断、可选意图与草稿润色）
      */
     public GenerateReplyResponse generateRepliesForGuest(GenerateReplyRequest request) {
+        return generateRepliesForGuestInternal(request, null, null, null);
+    }
+
+    public GenerateReplyResponse generateRepliesForGuestStream(
+            GenerateReplyRequest request,
+            Consumer<String> onStage,
+            Consumer<SubtextInsightDTO> onInsight,
+            Consumer<Map<String, String>> onSuggestion) {
+        return generateRepliesForGuestInternal(request, onStage, onInsight, onSuggestion);
+    }
+
+    private GenerateReplyResponse generateRepliesForGuestInternal(
+            GenerateReplyRequest request,
+            Consumer<String> onStage,
+            Consumer<SubtextInsightDTO> onInsight,
+            Consumer<Map<String, String>> onSuggestion) {
         long startTime = System.currentTimeMillis();
 
         try {
             boolean isRewrite = "rewrite".equalsIgnoreCase(request.getMode());
             String effectiveIntent = request.getUserIntent() != null ? request.getUserIntent().trim() : "";
+            boolean streaming = onInsight != null || onSuggestion != null;
+
+            if (onStage != null) {
+                onStage.accept(isRewrite ? "正在诊断原草稿语气风险…" : "正在拆解对方潜台词…");
+            }
 
             AiGenerationResult aiResult;
             if (isRewrite) {
@@ -550,25 +580,42 @@ public class ReplyService extends ServiceImpl<HistoryMapper, History> {
                 if (draft == null || draft.isBlank()) {
                     throw new RuntimeException("请填写你想润色的回复草稿");
                 }
-                aiResult = aiService.generateRewriteReplies(
-                        draft,
-                        request.getChatContent(),
-                        request.getRoleBackground(),
-                        request.getRewriteGoals(),
-                        request.getTalkTypeContext(),
-                        AiModel.DEFAULT_MODEL
-                );
+                aiResult = streaming
+                        ? aiService.generateRewriteRepliesStream(
+                                draft,
+                                request.getChatContent(),
+                                request.getRoleBackground(),
+                                request.getRewriteGoals(),
+                                request.getTalkTypeContext(),
+                                AiModel.DEFAULT_MODEL,
+                                onInsight,
+                                onSuggestion)
+                        : aiService.generateRewriteReplies(
+                                draft,
+                                request.getChatContent(),
+                                request.getRoleBackground(),
+                                request.getRewriteGoals(),
+                                request.getTalkTypeContext(),
+                                AiModel.DEFAULT_MODEL);
             } else {
                 if (request.getChatContent() == null || request.getChatContent().isBlank()) {
                     throw new RuntimeException("请填写对方发来的消息内容");
                 }
-                aiResult = aiService.generateRepliesWithInsight(
-                        request.getChatContent(),
-                        request.getRoleBackground(),
-                        effectiveIntent,
-                        request.getTalkTypeContext(),
-                        AiModel.DEFAULT_MODEL
-                );
+                aiResult = streaming
+                        ? aiService.generateRepliesWithInsightStream(
+                                request.getChatContent(),
+                                request.getRoleBackground(),
+                                effectiveIntent,
+                                request.getTalkTypeContext(),
+                                AiModel.DEFAULT_MODEL,
+                                onInsight,
+                                onSuggestion)
+                        : aiService.generateRepliesWithInsight(
+                                request.getChatContent(),
+                                request.getRoleBackground(),
+                                effectiveIntent,
+                                request.getTalkTypeContext(),
+                                AiModel.DEFAULT_MODEL);
             }
 
             List<String> aiSuggestions = aiResult.suggestions();

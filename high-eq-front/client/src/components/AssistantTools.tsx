@@ -92,13 +92,16 @@ export function AssistantTools({
   onStyle,
   draft,
   onUse,
+  collapsedByDefault = false,
 }: {
   user: string;
   onScenario: (role: string, intent: string) => void;
   onStyle: (s: Style) => void;
   draft: string;
   onUse: (text: string) => void;
+  collapsedByDefault?: boolean;
 }) {
+  const [expanded, setExpanded] = useState(!collapsedByDefault);
   const [tool, setTool] = useState("");
   const [scenarioTab, setScenarioTab] = useState<"全部" | "职场" | "亲密关系" | "社交">("全部");
   const [savedStyle, setSavedStyle] = useState<Style>(() => readLocal(user + ":style", {}));
@@ -209,39 +212,72 @@ export function AssistantTools({
 
   return (
     <>
-      <div className="grid grid-cols-3 gap-1.5">
-        {toolEntries.map(({ name, icon: Icon, badge }) => {
-          const isStyled = name === "我的风格" && !!badge;
-          return (
-            <button
-              key={name}
-              type="button"
-              onClick={() => {
-                setTool(name);
-                setReport("");
-                setText(draft);
-                setExtractOpen(false);
-                const latest = readLocal<Style>(user + ":style", {});
-                setSavedStyle(latest);
-                setStyle(latest);
-              }}
-              className={`inline-flex h-9 min-w-0 items-center justify-center gap-1 rounded-xl border px-1.5 text-[12px] font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
-                isStyled
-                  ? "border-primary/25 bg-primary/[0.08] text-primary hover:bg-primary/12"
-                  : "border-border/80 bg-secondary/40 text-foreground/80 hover:border-primary/25 hover:bg-secondary/80 hover:text-primary"
-              }`}
-            >
-              <Icon className="size-3.5 shrink-0 text-primary" />
-              <span>{name}</span>
-              {isStyled && (
-                <span className="inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none tabular-nums text-primary-foreground">
-                  {badge}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
+      {collapsedByDefault && !expanded ? (
+        <button
+          type="button"
+          onClick={() => setExpanded(true)}
+          className="flex w-full items-center justify-between gap-2 rounded-xl border border-border/75 bg-secondary/30 px-3 py-2 text-xs text-muted-foreground transition-colors hover:border-primary/25 hover:bg-secondary/60 hover:text-foreground"
+        >
+          <span className="flex min-w-0 items-center gap-1.5 truncate">
+            <SlidersHorizontal className="size-3.5 shrink-0 text-primary" />
+            <span className="truncate font-medium text-foreground/80">
+              辅助工具
+            </span>
+            <span className="truncate text-[11px] text-muted-foreground">
+              · 场景策略 / 我的风格{activeSavedCount > 0 ? `（已设 ${activeSavedCount} 项）` : ""} / 发送前检查
+            </span>
+          </span>
+          <ChevronDown className="size-3.5 shrink-0" />
+        </button>
+      ) : (
+        <div className="space-y-1.5">
+          {collapsedByDefault && (
+            <div className="flex items-center justify-between px-0.5 text-[11px] text-muted-foreground">
+              <span>辅助工具</span>
+              <button
+                type="button"
+                onClick={() => setExpanded(false)}
+                className="font-medium hover:text-foreground"
+              >
+                收起
+              </button>
+            </div>
+          )}
+          <div className="grid grid-cols-3 gap-1.5">
+            {toolEntries.map(({ name, icon: Icon, badge }) => {
+              const isStyled = name === "我的风格" && !!badge;
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  onClick={() => {
+                    setTool(name);
+                    setReport("");
+                    setText(draft);
+                    setExtractOpen(false);
+                    const latest = readLocal<Style>(user + ":style", {});
+                    setSavedStyle(latest);
+                    setStyle(latest);
+                  }}
+                  className={`inline-flex h-8 min-w-0 items-center justify-center gap-1 rounded-lg border px-1.5 text-[11.5px] font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
+                    isStyled
+                      ? "border-primary/25 bg-primary/[0.08] text-primary hover:bg-primary/12"
+                      : "border-border/80 bg-secondary/40 text-foreground/80 hover:border-primary/25 hover:bg-secondary/80 hover:text-primary"
+                  }`}
+                >
+                  <Icon className="size-3.5 shrink-0 text-primary" />
+                  <span>{name}</span>
+                  {isStyled && (
+                    <span className="inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none tabular-nums text-primary-foreground">
+                      {badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       <Dialog
         open={!!tool}

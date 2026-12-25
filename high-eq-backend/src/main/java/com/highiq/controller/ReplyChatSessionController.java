@@ -12,8 +12,10 @@ import com.highiq.dto.ReplyChatSessionListItemDTO;
 import com.highiq.dto.UpdateReplyChatSessionRequest;
 import com.highiq.service.ReplyChatSessionService;
 import com.highiq.util.JwtUtil;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,6 +27,12 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+
+import java.io.IOException;
+import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 @Slf4j
 @RestController
@@ -34,6 +42,11 @@ public class ReplyChatSessionController {
 
     private final ReplyChatSessionService chatSessionService;
     private final JwtUtil jwtUtil;
+    private final ExecutorService streamExecutor = Executors.newCachedThreadPool(runnable -> {
+        Thread thread = new Thread(runnable, "reply-sse-worker");
+        thread.setDaemon(true);
+        return thread;
+    });
 
     public ReplyChatSessionController(ReplyChatSessionService chatSessionService, JwtUtil jwtUtil) {
         this.chatSessionService = chatSessionService;
@@ -124,6 +137,48 @@ public class ReplyChatSessionController {
         }
     }
 
+    @PostMapping(value = "/{sessionId}/suggestions/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter generateSuggestionsStream(
+            @PathVariable String sessionId,
+            @Valid @RequestBody GenerateChatSuggestionsRequest request,
+            @RequestHeader("Authorization") String authHeader,
+            HttpServletResponse response) {
+        response.setHeader("X-Accel-Buffering", "no");
+        response.setHeader("Cache-Control", "no-cache");
+        SseEmitter emitter = new SseEmitter(180_000L);
+        String userId = getUserId(authHeader);
+
+        streamExecutor.submit(() -> {
+            try {
+                sendEventQuietly(emitter, "stage", Map.of("stage",
+                        "rewrite".equalsIgnoreCase(request.getMode()) ? "正在诊断原草稿语气风险…" : "正在拆解对方潜台词…"));
+                GenerateChatSuggestionsResponse finalResult = chatSessionService.generateSuggestionsStreaming(
+                        userId,
+                        sessionId,
+                        request,
+                        stage -> sendEventQuietly(emitter, "stage", Map.of("stage", stage)),
+                        insight -> sendEventQuietly(emitter, "insight", insight),
+                        suggestion -> sendEventQuietly(emitter, "suggestion", suggestion)
+                );
+                sendEventQuietly(emitter, "done", finalResult);
+                emitter.complete();
+            } catch (Exception e) {
+                log.error("Failed to stream reply chat suggestions", e);
+                sendEventQuietly(emitter, "error", Map.of("message", e.getMessage() == null ? "生成失败，请稍后重试" : e.getMessage()));
+                emitter.complete();
+            }
+        });
+        return emitter;
+    }
+
+    private void sendEventQuietly(SseEmitter emitter, String name, Object data) {
+        try {
+            emitter.send(SseEmitter.event().name(name).data(data));
+        } catch (IOException ignored) {
+            // Client disconnected
+        }
+    }
+
     @PostMapping("/{sessionId}/suggestions/regenerate")
     public ApiResponse<GenerateChatSuggestionsResponse> regenerateSuggestions(
             @PathVariable String sessionId,
@@ -136,6 +191,41 @@ public class ReplyChatSessionController {
             log.error("Failed to regenerate reply chat suggestions", e);
             return ApiResponse.error(500, e.getMessage());
         }
+    }
+
+    @PostMapping(value = "/{sessionId}/suggestions/regenerate/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter regenerateSuggestionsStream(
+            @PathVariable String sessionId,
+            @RequestBody(required = false) GenerateChatSuggestionsRequest request,
+            @RequestHeader("Authorization") String authHeader,
+            HttpServletResponse response) {
+        response.setHeader("X-Accel-Buffering", "no");
+        response.setHeader("Cache-Control", "no-cache");
+        SseEmitter emitter = new SseEmitter(180_000L);
+        String userId = getUserId(authHeader);
+
+        streamExecutor.submit(() -> {
+            try {
+                boolean hasSupplement = request != null && request.getUserIntent() != null && !request.getUserIntent().isBlank();
+                sendEventQuietly(emitter, "stage", Map.of("stage",
+                        hasSupplement ? "正在结合你的补充想法重新构思…" : "正在换个角度重新构思 5 条回复…"));
+                GenerateChatSuggestionsResponse finalResult = chatSessionService.regenerateLatestSuggestionsStreaming(
+                        userId,
+                        sessionId,
+                        request,
+                        stage -> sendEventQuietly(emitter, "stage", Map.of("stage", stage)),
+                        insight -> sendEventQuietly(emitter, "insight", insight),
+                        suggestion -> sendEventQuietly(emitter, "suggestion", suggestion)
+                );
+                sendEventQuietly(emitter, "done", finalResult);
+                emitter.complete();
+            } catch (Exception e) {
+                log.error("Failed to stream regenerated reply chat suggestions", e);
+                sendEventQuietly(emitter, "error", Map.of("message", e.getMessage() == null ? "换一批失败，请稍后重试" : e.getMessage()));
+                emitter.complete();
+            }
+        });
+        return emitter;
     }
 
     @PostMapping("/{sessionId}/adopt")

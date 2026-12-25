@@ -280,7 +280,7 @@
 }
 
 :root {
-  --tab-height: calc(64px + env(safe-area-inset-bottom, 0px));
+  --tab-height: calc(52px + env(safe-area-inset-bottom, 0px));
 }
 html {
   scroll-padding-top: 72px;
@@ -330,33 +330,33 @@ html {
 .dark .warm-card-hover:hover {
   border-color: var(--ring);
 }
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
 .workspace article p {
   overflow-wrap: anywhere;
 }
 .workspace .reply-actions button:first-child {
   background: var(--primary);
   color: var(--primary-foreground);
-}
-.workspace .reply-actions button {
-  min-height: 44px;
+  border-color: var(--primary);
 }
 .workspace fieldset {
   min-inline-size: 0;
 }
 @media (max-width: 767px) {
   html {
-    scroll-padding-bottom: calc(var(--tab-height) + 82px);
+    scroll-padding-bottom: calc(var(--tab-height) + 64px);
   }
   .warm-canvas:has(nav[aria-label="移动端主导航"]) {
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
   .warm-canvas:has(nav[aria-label="移动端主导航"]) main.container {
-    padding-bottom: calc(var(--tab-height) + 24px);
-  }
-  .warm-canvas .text-\[11px\],
-  .workspace .text-xs {
-    font-size: 13px;
-    line-height: 1.5;
+    padding-bottom: calc(var(--tab-height) + 18px);
   }
   .warm-canvas input:not([type="file"]),
   .warm-canvas textarea {
@@ -366,15 +366,17 @@ html {
     position: fixed;
     z-index: 25;
     inset-inline: 0;
-    bottom: var(--tab-height);
+    bottom: calc(var(--tab-height) - 1px);
     background: var(--card);
-    padding: 10px 16px;
+    padding: 7px 12px 8px;
     border-top: 1px solid var(--border);
     margin: 0;
+    transform: translate3d(0, 0, 0);
+    backface-visibility: hidden;
   }
   .workspace .compose-action button {
-    min-height: 46px;
-    font-size: 16px;
+    min-height: 40px;
+    font-size: 14px;
   }
   .typing .workspace .compose-action {
     bottom: var(--keyboard);
@@ -382,22 +384,9 @@ html {
   .typing .workspace nav[aria-label="移动端主导航"] {
     visibility: hidden;
   }
-  .workspace .reply-actions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-  .workspace .reply-actions button:last-child:nth-child(3) {
-    grid-column: 1/-1;
-  }
   .workspace article p {
-    font-size: 16px;
-    line-height: 1.8;
-  }
-  .workspace fieldset button {
-    min-height: 36px;
-  }
-  .workspace fieldset button[aria-label] {
-    min-height: initial;
+    font-size: 14.5px;
+    line-height: 1.65;
   }
   .workspace .warm-card {
     box-shadow: none;

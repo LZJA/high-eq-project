@@ -1,16 +1,14 @@
-import { useLocation } from "wouter";
 import { useEffect, useState } from "react";
-import { paymentAPI, redemptionAPI } from "@/lib/api";
+import { paymentAPI } from "@/lib/api";
 import { analytics } from "@/lib/analytics";
 import { useQuota } from "@/contexts/QuotaContext";
 import { PageShell } from "@/components/PageShell";
 import { QuotaIndicator } from "@/components/QuotaIndicator";
 import { PaymentDialog } from "@/components/PaymentDialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "sonner";
-import { Check, Crown, Ticket } from "lucide-react";
+import { Check, Crown } from "lucide-react";
 import { PRICING_PLANS } from "@/data/pricingPlans";
 import { IconMembership, IllustrationEmptyRecords } from "@/components/icons/BrandIcons";
 
@@ -35,10 +33,15 @@ function getOrderStatusMeta(status: string): { label: string; className: string 
         label: "等待核账",
         className: "border-[#D5DDF7] bg-[#EEF1FB] text-[#3444B5]",
       };
+    case "ACTIVATED":
+      return {
+        label: "已自动开通生效",
+        className: "border-[#CCE5D6] bg-[#EEF6F1] text-[#2C6E4F]",
+      };
     case "ISSUED":
     case "MAILED":
       return {
-        label: "兑换码已发送",
+        label: "已开通生效",
         className: "border-[#CCE5D6] bg-[#EEF6F1] text-[#2C6E4F]",
       };
     case "EXPIRED":
@@ -65,11 +68,8 @@ function getOrderStatusMeta(status: string): { label: string; className: string 
 }
 
 export default function Orders() {
-  const [, navigate] = useLocation();
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoadingOrders, setIsLoadingOrders] = useState(true);
-  const [code, setCode] = useState("");
-  const [submitting, setSubmitting] = useState(false);
   const [paymentTier, setPaymentTier] = useState<"lite" | "pro" | null>(null);
   const { quota, refresh } = useQuota();
 
@@ -98,31 +98,24 @@ export default function Orders() {
         paymentAPI
           .getMyOrders()
           .then((r) => {
-            if (r.code === 200) setOrders(r.data || []);
+            if (r.code === 200) {
+              const nextOrders: Order[] = r.data || [];
+              const newlyActivated = nextOrders.some(
+                (n) =>
+                  n.status === "ACTIVATED" &&
+                  orders.some((prev) => prev.id === n.id && prev.status !== "ACTIVATED"),
+              );
+              setOrders(nextOrders);
+              if (newlyActivated) {
+                void refresh();
+                toast.success("核账通过！您的会员权益已自动生效");
+              }
+            }
           })
           .catch(() => {});
-    }, 15000);
+    }, 10000);
     return () => clearInterval(id);
-  }, [orders]);
-  const redeem = async () => {
-    if (!code.trim()) {
-      toast.error("请输入兑换码");
-      return;
-    }
-    setSubmitting(true);
-    try {
-      const result = await redemptionAPI.redeem(code.trim());
-      if (result.code !== 200) throw new Error(result.message);
-      await refresh();
-      setCode("");
-      toast.success("兑换成功，会员权益已生效");
-      navigate("/app");
-    } catch (error: any) {
-      toast.error(error.response?.data?.message || error.message || "兑换失败，请核对兑换码");
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  }, [orders, refresh]);
 
   const currentTierName =
     quota?.tier === "pro" ? "PRO 专业会员" : quota?.tier === "lite" ? "Lite 轻享会员" : "免费体验版";
@@ -130,9 +123,9 @@ export default function Orders() {
   return (
     <PageShell activePage="orders" maxWidthClass="max-w-4xl">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">会员与兑换中心</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">会员与订单</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          管理您的会员权益、每日点数，或使用兑换码激活订阅
+          管理您的会员权益与每日点数，扫码付款核账后将直接自动开通到您的账号
         </p>
       </div>
 
@@ -226,46 +219,12 @@ export default function Orders() {
           </div>
         </section>
 
-        {/* 兑换码激活 */}
-        <section className="warm-card p-5 sm:p-6">
-          <div className="mb-3 flex items-center gap-2">
-            <Ticket className="size-4.5 text-[#D96B4F]" />
-            <h2 className="text-base font-semibold text-foreground">兑换码开通</h2>
-          </div>
-          <p className="mb-4 text-xs text-muted-foreground">
-            收到邮件或活动发放的兑换码后，在此粘贴即可立即到账。
-          </p>
-          <div className="flex flex-col gap-2.5 sm:flex-row">
-            <Input
-              value={code}
-              onChange={(event) => setCode(event.target.value)}
-              onKeyDown={(event) => event.key === "Enter" && redeem()}
-              placeholder="粘贴或输入会员兑换码…"
-              className="h-10 rounded-xl border-input bg-card shadow-none"
-            />
-            <Button
-              onClick={redeem}
-              disabled={submitting || !code.trim()}
-              className="h-10 shrink-0 rounded-xl bg-primary px-6 text-sm font-medium text-primary-foreground hover:bg-primary/92"
-            >
-              {submitting ? (
-                <>
-                  <Spinner className="mr-1.5 size-4" />
-                  兑换中...
-                </>
-              ) : (
-                "立即兑换"
-              )}
-            </Button>
-          </div>
-        </section>
-
         {/* 我的订单 */}
         <section className="warm-card p-5 sm:p-6">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-base font-semibold text-foreground">我的订单</h2>
             <span className="text-xs text-muted-foreground">
-              {orders.some((o) => ["SUBMITTED", "PENDING"].includes(o.status)) ? "每 15 秒更新 · " : ""}
+              {orders.some((o) => ["SUBMITTED", "PENDING"].includes(o.status)) ? "每 10 秒更新 · " : ""}
               共 {orders.length} 笔
             </span>
           </div>

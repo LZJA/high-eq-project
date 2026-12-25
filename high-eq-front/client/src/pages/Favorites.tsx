@@ -45,7 +45,6 @@ import {
 } from "lucide-react";
 import { PageShell } from "@/components/PageShell";
 import { RecordsTabs } from "@/components/RecordsTabs";
-import { ImagePreview } from "@/components/ImagePreview";
 import {
   IllustrationEmptyRecords,
   getRelationshipPalette,
@@ -67,7 +66,6 @@ interface FavoriteItem {
   id: string;
   personProfileId?: string | null;
   chatContent: string;
-  chatImage?: string;
   roleBackground: string;
   userIntent: string;
   createTime: string;
@@ -139,7 +137,6 @@ export default function Favorites() {
   const [favorites, setFavorites] = useState<FavoriteItem[]>([]);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [profileSummaryMap, setProfileSummaryMap] = useState<Record<string, ProfileSummary>>({});
-  const [previewImage, setPreviewImage] = useState<string | null>(null);
 
   useEffect(() => {
     loadPhrases();
@@ -306,7 +303,7 @@ export default function Favorites() {
       draftReply: draftText,
       roleBackground: role || undefined,
     });
-    toast.success("已带回沟通工作台（润色模式）");
+    toast.success("已带回回复页（润色模式）");
     navigate("/app");
   };
 
@@ -519,7 +516,7 @@ export default function Favorites() {
           </div>
           {!recent.length && (
             <p className="py-8 text-center text-muted-foreground">
-              在工作台复制或记为已发送后，就能在这里找回。
+              复制或记为已发送后，就能在这里找回。
             </p>
           )}
           {recent
@@ -549,7 +546,7 @@ export default function Favorites() {
             <IllustrationEmptyRecords className="mb-4 size-18" />
             <p className="text-base font-medium text-foreground">你的个人话术库还是空的</p>
             <p className="mt-1.5 max-w-sm text-xs leading-5 text-muted-foreground">
-              在沟通工作台看到顺眼的单条回复时，点击右上角「存话术」，或手动新建你常用的委婉拒绝/安抚金句。
+              看到顺眼的单条回复时，点击右上角「存话术」，或手动新建你常用的委婉拒绝/安抚金句。
             </p>
             <div className="mt-5 flex items-center gap-2.5">
               <Button
@@ -562,7 +559,7 @@ export default function Favorites() {
               </Button>
               <Link href="/app">
                 <Button className="rounded-xl bg-primary px-5 text-primary-foreground">
-                  去沟通工作台
+                  去生成回复
                 </Button>
               </Link>
             </div>
@@ -691,7 +688,7 @@ export default function Favorites() {
                       onClick={() => handleSendToWorkspace(phrase.content, phrase.roleBackground)}
                       className="h-8 rounded-lg px-2.5 text-xs text-muted-foreground hover:bg-secondary hover:text-foreground"
                     >
-                      带回工作台润色
+                      带回润色
                     </Button>
                   </div>
                 </article>
@@ -743,7 +740,7 @@ export default function Favorites() {
                       </span>
                     </div>
                     <p className="line-clamp-2 text-sm font-medium text-foreground">
-                      {item.chatContent || "（聊天截图）"}
+                      {item.chatContent || "（历史截图识别记录，原图已销毁）"}
                     </p>
                   </div>
 
@@ -818,7 +815,7 @@ export default function Favorites() {
                           }}
                           onContinue={(s) => handleContinueFromLegacy(item, s)}
                           secondaryAction={{
-                            label: "带回工作台",
+                            label: "带回回复页",
                             onClick: (s) => handleSendToWorkspace(s.content, item.roleBackground),
                           }}
                           compact
@@ -945,12 +942,6 @@ export default function Favorites() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      <ImagePreview
-        src={previewImage}
-        open={!!previewImage}
-        onOpenChange={(open) => !open && setPreviewImage(null)}
-      />
     </PageShell>
   );
 }

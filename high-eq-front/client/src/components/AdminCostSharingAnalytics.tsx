@@ -839,27 +839,32 @@ export function AdminCostSharingAnalytics() {
                 </Button>
               </div>
 
-              <div className="mt-3 grid grid-cols-3 gap-2 rounded-lg bg-card/85 p-2.5 text-center">
-                <div>
-                  <p className="text-[10px] text-muted-foreground">记账(语/文/手)</p>
-                  <p className="mt-0.5 text-xs font-semibold text-foreground">
-                    {u.entryCount}
-                    <span className="ml-0.5 text-[10px] font-normal text-muted-foreground">
-                      ({u.voiceCount}/{u.textCount}/{u.manualCount})
-                    </span>
-                  </p>
+              <div className="mt-3 space-y-2 rounded-lg bg-card/85 p-2.5">
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <p className="text-[11px] text-muted-foreground">记账笔数</p>
+                    <p className="mt-0.5 text-xs font-semibold text-foreground">
+                      {u.entryCount} 笔
+                    </p>
+                    <p className="mt-0.5 text-[10px] text-muted-foreground">
+                      语音 {u.voiceCount} · 文字 {u.textCount} · 手动 {u.manualCount}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[11px] text-muted-foreground">小程序打开</p>
+                    <p className="mt-0.5 text-xs font-semibold text-foreground">
+                      {u.totalOpensRange > 0 ? `共 ${u.totalOpensRange} 次` : "暂无记录"}
+                    </p>
+                    <p className="mt-0.5 text-[10px] text-muted-foreground">
+                      {u.totalOpensRange > 0 ? `日均 ${u.avgDailyOpens} 次/天` : "-"}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-[10px] text-muted-foreground">打开(区间/日均)</p>
-                  <p className="mt-0.5 text-xs font-semibold text-foreground">
-                    {u.totalOpensRange > 0 ? `${u.totalOpensRange}/${u.avgDailyOpens}` : "-"}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[10px] text-muted-foreground">算/账/共享</p>
-                  <p className="mt-0.5 text-xs font-semibold text-foreground">
-                    {u.calculatorCount}/{u.billCount}/{u.sharedBookCount}
-                  </p>
+                <div className="flex flex-wrap items-center justify-between gap-1 border-t border-border/60 pt-1.5 text-[11px]">
+                  <span className="text-muted-foreground">分账与共享</span>
+                  <span className="font-medium text-foreground">
+                    计算器 {u.calculatorCount} · 分账单 {u.billCount} · 共享账本 {u.sharedBookCount}
+                  </span>
                 </div>
               </div>
 
@@ -907,9 +912,9 @@ export function AdminCostSharingAnalytics() {
               <tr className="border-b border-border text-left text-xs text-muted-foreground">
                 <th className="py-2.5 pr-3 font-medium">用户</th>
                 <th className="px-3 py-2.5 font-medium">近7天活跃</th>
-                <th className="px-3 py-2.5 font-medium">打开频次(区间/日均)</th>
-                <th className="px-3 py-2.5 font-medium">记账笔数(语/文/手)</th>
-                <th className="px-3 py-2.5 font-medium">分账/共享</th>
+                <th className="px-3 py-2.5 font-medium">小程序打开(共/日均)</th>
+                <th className="px-3 py-2.5 font-medium">记账笔数(语音/文字/手动)</th>
+                <th className="px-3 py-2.5 font-medium">分账与共享</th>
                 <th className="px-3 py-2.5 font-medium">最常用功能</th>
                 <th className="px-3 py-2.5 font-medium">最近活跃</th>
                 <th className="py-2.5 pl-3 text-right font-medium">操作</th>
@@ -960,7 +965,7 @@ export function AdminCostSharingAnalytics() {
                     </span>
                   </td>
                   <td className="px-3 py-2.5 text-xs text-muted-foreground">
-                    计算器 {u.calculatorCount} · 账单 {u.billCount} · 共享 {u.sharedBookCount}
+                    计算器 {u.calculatorCount} · 分账单 {u.billCount} · 共享账本 {u.sharedBookCount}
                   </td>
                   <td className="px-3 py-2.5">
                     <span className="rounded-lg border border-border bg-secondary/60 px-2 py-0.5 text-xs text-foreground">

@@ -537,7 +537,7 @@ export function MemoryPanel({
           <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
             {activeItems.length === 0 && chatCount > 0
               ? `点右上角「从 ${chatCount} 段聊天整理」，让 AI 自动挑出喜好、雷区与约定`
-              : "在工作台和 TA 聊完后，AI 也会自动提醒记住关键事"}
+              : "和 TA 聊完后，AI 也会自动提醒记住关键事"}
           </p>
         </div>
       ) : (

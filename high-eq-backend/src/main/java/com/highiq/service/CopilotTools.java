@@ -31,15 +31,37 @@ public class CopilotTools {
         if (input.task() == null) throw new IllegalArgumentException("请选择任务");
         boolean reading = "read".equals(input.task());
         String model = reading || "sample".equals(input.task()) ? input.model() : AiModel.DEFAULT_MODEL;
-        if (!AiModel.fromId(model).getId().equals(model) || !quota.isModelAvailable(user, model))
+        if (!AiModel.fromId(model).getId().equals(model)) {
             throw new IllegalArgumentException("当前套餐不可使用该模型");
+        }
+        boolean modelAllowed = quota.isModelAvailable(user, model);
+        boolean usingFreeVisionTrial = false;
+        if (!modelAllowed) {
+            if (reading && AiModel.QWEN3_VL_PLUS.getId().equalsIgnoreCase(model) && quota.hasFreeVisionTrial(user)) {
+                usingFreeVisionTrial = true;
+            } else if (reading) {
+                throw new IllegalArgumentException("免费截图体验次数已用完，升级 Lite 或 PRO 会员即可继续使用");
+            } else {
+                throw new IllegalArgumentException("当前套餐不可使用该模型");
+            }
+        }
         if (reading) {
             List<String> images = input.images();
             if (!AiModel.fromId(model).isSupportsImage() || images == null || images.isEmpty() || images.size()>5
                     || images.stream().anyMatch(url -> !oss.ownsChatImage(user, url)))
                 throw new IllegalArgumentException("请上传自己的 1 至 5 张聊天截图");
-            consume(user,model,"截图识别");
-            return model.equals(AiModel.QWEN3_VL_PLUS.getId()) ? qwen.readConversation(images) : doubao.readConversation(images);
+            if (usingFreeVisionTrial) {
+                if (!quota.consumeFreeVisionTrial(user, "截图识别（免费体验）")) {
+                    throw new IllegalArgumentException("免费截图体验次数已用完，升级 Lite 或 PRO 会员即可继续使用");
+                }
+            } else {
+                consume(user,model,"截图识别");
+            }
+            try {
+                return model.equals(AiModel.QWEN3_VL_PLUS.getId()) ? qwen.readConversation(images) : doubao.readConversation(images);
+            } finally {
+                oss.deleteChatImages(user, images);
+            }
         }
         String text = input.text();
         if (text == null || text.isBlank() || text.length()>5000) throw new IllegalArgumentException("请提供 1 至 5000 字内容");

@@ -40,6 +40,23 @@ public class RedemptionMailService {
         }
     }
 
+    public boolean sendActivatedNotification(String email, String tier) {
+        JavaMailSender sender = mailSender.getIfAvailable();
+        if (sender == null || from.isBlank() || email == null || email.isBlank()) {
+            return false;
+        }
+        String recipient = normalizeRecipient(email);
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setFrom(from);
+        message.setTo(recipient);
+        message.setSubject("HighEQ " + tier.toUpperCase() + " 会员已开通生效");
+        message.setText("感谢购买 HighEQ " + tier.toUpperCase() + " 月度会员！\n\n"
+                + "您的付款已核实，会员权益已直接自动开通到您的账号，无需手动输入兑换码。\n"
+                + "刷新页面或重新打开工作台即可立即使用全部会员权益。");
+        sender.send(message);
+        return true;
+    }
+
     static String normalizeRecipient(String email) {
         if (email == null || email.isBlank()) throw new IllegalArgumentException("订单缺少接收兑换码的邮箱");
         String recipient = email.trim();

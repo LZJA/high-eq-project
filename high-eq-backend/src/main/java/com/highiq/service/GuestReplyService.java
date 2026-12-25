@@ -2,12 +2,14 @@ package com.highiq.service;
 
 import com.highiq.dto.GenerateReplyRequest;
 import com.highiq.dto.GenerateReplyResponse;
+import com.highiq.dto.SubtextInsightDTO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.time.LocalDate;
+import java.util.function.Consumer;
 
 @Slf4j
 @Service
@@ -34,6 +36,26 @@ public class GuestReplyService {
             return response;
         } catch (Exception e) {
             log.error("Failed to generate replies for guest", e);
+            throw e;
+        }
+    }
+
+    public GenerateReplyResponse generateRepliesStream(
+            String clientIp,
+            GenerateReplyRequest request,
+            Consumer<String> onStage,
+            Consumer<SubtextInsightDTO> onInsight,
+            Consumer<Map<String, String>> onSuggestion) {
+        if (!checkQuota(clientIp)) {
+            throw new IllegalStateException("今日免费点数已用完，请注册后继续使用");
+        }
+        try {
+            GenerateReplyResponse response = replyService.generateRepliesForGuestStream(request, onStage, onInsight, onSuggestion);
+            statisticsService.recordGuestReply(clientIp);
+            consumeQuota(clientIp);
+            return response;
+        } catch (Exception e) {
+            log.error("Failed to stream replies for guest", e);
             throw e;
         }
     }

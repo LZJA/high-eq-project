@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { assistantAPI } from "@/lib/api";
 import { uploadChatImageToOss } from "@/lib/oss";
+import { parseScreenshotTranscript } from "@/lib/screenshotTranscript";
 import { useQuota } from "@/hooks/useQuota";
 import { Button } from "./ui/button";
 import {
@@ -66,11 +67,17 @@ async function renderFile(shot: Shot) {
 export function ScreenReaderDialog({
   model,
   onRead,
+  onReadAndGenerate,
+  isFreeTrial = false,
+  freeTrialRemaining = 0,
   initial,
   close,
 }: {
   model: string;
   onRead: (str: string) => void;
+  onReadAndGenerate?: (str: string) => void;
+  isFreeTrial?: boolean;
+  freeTrialRemaining?: number;
   initial: File[];
   close: () => void;
 }) {
@@ -151,7 +158,7 @@ export function ScreenReaderDialog({
     close();
   }
 
-  async function read() {
+  async function read(autoGenerateAfter: boolean) {
     try {
       const images: string[] = [];
       for (let i = 0; i < shots.length; i++) {
@@ -162,9 +169,15 @@ export function ScreenReaderDialog({
         );
         images.push(await uploadChatImageToOss(await renderFile(shots[i])));
       }
-      setBusy("正在识别并合并重叠消息…");
-      setResult(await assistantAPI.analyze("read", "", model, images));
+      setBusy("正在识别聊天记录…");
+      const recognized = await assistantAPI.analyze("read", "", model, images);
       await refresh();
+      if (autoGenerateAfter && onReadAndGenerate && recognized?.trim()) {
+        onReadAndGenerate(recognized);
+        finish();
+        return;
+      }
+      setResult(recognized);
     } catch (e: any) {
       toast.error(e.message || "识别失败，请重试");
     } finally {
@@ -176,6 +189,7 @@ export function ScreenReaderDialog({
 
   const isReview = result !== null;
   const isOverLimit = (result?.length ?? 0) > 5000;
+  const parsedReview = isReview ? parseScreenshotTranscript(result) : null;
 
   return (
     <Dialog
@@ -222,6 +236,14 @@ export function ScreenReaderDialog({
         {/* 中间内容区：可独立滚动，保证底部主按钮始终固定可见 */}
         {isReview ? (
           <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-4 py-4 sm:px-5">
+            {parsedReview?.hasStructuredTurns && (
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-[#D5DDF7] bg-[#EEF1FB]/70 px-3 py-2 text-xs text-[#3444B5]">
+                <span>
+                  已识别 <strong>{parsedReview.messages.length}</strong> 条对话（对方{" "}
+                  {parsedReview.opponentCount} · 我 {parsedReview.userCount}），确认后自动写入「对话脉络」
+                </span>
+              </div>
+            )}
             <VoiceTextareaShell
               className="flex flex-1 flex-col"
               label="语音补充识别内容"
@@ -456,57 +478,113 @@ export function ScreenReaderDialog({
         {/* 固定底栏：主 CTA 始终触手可及 */}
         <div className="shrink-0 border-t border-border/80 bg-card/95 px-4 pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:px-5">
           {isReview ? (
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setResult(null)}
-                className="h-11 shrink-0 rounded-xl px-3.5 text-sm"
+                className="h-10 shrink-0 rounded-xl px-3 text-xs sm:text-sm"
               >
-                <RotateCcw className="mr-1.5 size-4" />
+                <RotateCcw className="mr-1 size-3.5" />
                 返回截图
               </Button>
               <Button
                 type="button"
+                variant="outline"
                 disabled={!result.trim() || isOverLimit}
                 onClick={() => {
                   onRead(result);
                   finish();
                 }}
-                className="h-11 flex-1 rounded-xl bg-primary text-sm font-medium text-primary-foreground shadow-sm hover:bg-primary/90"
+                className="h-10 shrink-0 rounded-xl px-3 text-xs sm:text-sm"
+              >
+                仅填入
+              </Button>
+              <Button
+                type="button"
+                disabled={!result.trim() || isOverLimit}
+                onClick={() => {
+                  if (onReadAndGenerate) {
+                    onReadAndGenerate(result);
+                  } else {
+                    onRead(result);
+                  }
+                  finish();
+                }}
+                className="h-10 flex-1 rounded-xl bg-primary text-sm font-medium text-primary-foreground shadow-sm hover:bg-primary/90"
               >
                 <Check className="mr-1.5 size-4" />
-                确认填入消息框
+                {onReadAndGenerate ? "确认并立即生成回复" : "确认填入消息框"}
               </Button>
             </div>
           ) : (
             <div className="space-y-2">
-              <Button
-                type="button"
-                disabled={!!busy}
-                onClick={read}
-                className="h-11 w-full rounded-xl bg-primary text-[15px] font-medium text-primary-foreground shadow-sm hover:bg-primary/90"
-              >
-                {busy ? (
+              <div className="flex items-center gap-2">
+                {onReadAndGenerate ? (
                   <>
-                    <Loader2 className="mr-2 size-4 animate-spin" />
-                    <span>{busy}</span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={!!busy}
+                      onClick={() => void read(false)}
+                      className="h-11 shrink-0 rounded-xl px-3.5 text-xs font-medium sm:text-sm"
+                    >
+                      仅识别校对
+                    </Button>
+                    <Button
+                      type="button"
+                      disabled={!!busy}
+                      onClick={() => void read(true)}
+                      className="h-11 flex-1 rounded-xl bg-primary text-sm font-medium text-primary-foreground shadow-sm hover:bg-primary/90 sm:text-[15px]"
+                    >
+                      {busy ? (
+                        <>
+                          <Loader2 className="mr-2 size-4 animate-spin" />
+                          <span>{busy}</span>
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="mr-1.5 size-4" />
+                          <span>
+                            {isFreeTrial
+                              ? `识别并直接回复 · 免费体验（剩 ${freeTrialRemaining} 次）`
+                              : `识别并直接回复 · ${costPoints} 点`}
+                          </span>
+                        </>
+                      )}
+                    </Button>
                   </>
                 ) : (
-                  <>
-                    <Sparkles className="mr-1.5 size-4" />
-                    <span>
-                      识别 {shots.length} 张截图 · {costPoints} 点
-                    </span>
-                  </>
+                  <Button
+                    type="button"
+                    disabled={!!busy}
+                    onClick={() => void read(false)}
+                    className="h-11 w-full rounded-xl bg-primary text-[15px] font-medium text-primary-foreground shadow-sm hover:bg-primary/90"
+                  >
+                    {busy ? (
+                      <>
+                        <Loader2 className="mr-2 size-4 animate-spin" />
+                        <span>{busy}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="mr-1.5 size-4" />
+                        <span>
+                          {isFreeTrial
+                            ? `免费体验识别 ${shots.length} 张（剩 ${freeTrialRemaining} 次）`
+                            : `识别 ${shots.length} 张截图 · ${costPoints} 点`}
+                        </span>
+                      </>
+                    )}
+                  </Button>
                 )}
-              </Button>
+              </div>
               <p className="flex items-center justify-center gap-1 text-[11px] leading-snug text-muted-foreground">
                 <ShieldCheck className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
                 <span>
                   {totalMasks > 0
-                    ? `已在本地打码 ${totalMasks} 处，仅上传处理后的图片`
-                    : "打码在本地完成，仅点击识别后上传处理后的图片"}
+                    ? `已在本地打码 ${totalMasks} 处；截图仅用于本次识别，识别完即自动销毁`
+                    : "截图仅用于本次识别，识别完成即刻自动销毁，云端与历史记录均不留存原图"}
                 </span>
               </p>
             </div>

@@ -28,7 +28,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ImagePreview } from "@/components/ImagePreview";
 import {
   IconCompose,
   IllustrationEmptyRecords,
@@ -54,7 +53,6 @@ interface HistoryItem {
   userIntent: string;
   createTime: string;
   isFavorite: boolean;
-  chatImage?: string;
 }
 
 interface HistoryDetail extends HistoryItem {
@@ -92,7 +90,6 @@ export default function PersonProfileDetail({ profileId }: PersonProfileDetailPr
   const [selectedHistory, setSelectedHistory] = useState<HistoryDetail | null>(null);
   const [isHistoryDetailOpen, setIsHistoryDetailOpen] = useState(false);
   const [isHistoryDetailLoading, setIsHistoryDetailLoading] = useState(false);
-  const [previewImage, setPreviewImage] = useState<string | null>(null);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -367,19 +364,8 @@ export default function PersonProfileDetail({ profileId }: PersonProfileDetailPr
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
-                      {item.chatImage && (
-                        <img
-                          src={item.chatImage}
-                          alt="聊天截图"
-                          className="mb-2 h-16 w-16 rounded-lg border border-border object-cover"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setPreviewImage(item.chatImage!);
-                          }}
-                        />
-                      )}
                       <p className="line-clamp-2 text-sm font-medium text-foreground">
-                        {item.chatContent || "（聊天截图）"}
+                        {item.chatContent || "（历史截图识别记录，原图已销毁）"}
                       </p>
                       <p className="mt-1.5 text-xs text-muted-foreground">意图：{item.userIntent}</p>
                     </div>
@@ -427,18 +413,10 @@ export default function PersonProfileDetail({ profileId }: PersonProfileDetailPr
             </div>
           ) : selectedHistory ? (
             <div className="space-y-4">
-              {selectedHistory.chatImage && (
-                <img
-                  src={selectedHistory.chatImage}
-                  alt="聊天截图"
-                  className="h-32 w-32 cursor-pointer rounded-xl border border-border object-cover"
-                  onClick={() => setPreviewImage(selectedHistory.chatImage!)}
-                />
-              )}
               <div className="rounded-xl bg-secondary/50 p-3.5 text-sm">
                 <p className="mb-1 text-xs font-medium text-muted-foreground">对方说的话</p>
                 <p className="whitespace-pre-wrap text-foreground">
-                  {selectedHistory.chatContent || "（图片内容）"}
+                  {selectedHistory.chatContent || "（历史截图识别记录，原图已销毁）"}
                 </p>
               </div>
               <div className="rounded-xl bg-secondary/50 p-3.5 text-sm">
@@ -508,12 +486,6 @@ export default function PersonProfileDetail({ profileId }: PersonProfileDetailPr
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-
-      <ImagePreview
-        src={previewImage}
-        open={!!previewImage}
-        onOpenChange={(open) => !open && setPreviewImage(null)}
-      />
     </PageShell>
   );
 }

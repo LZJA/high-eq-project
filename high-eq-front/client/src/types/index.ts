@@ -13,6 +13,8 @@ export interface QuotaStatus {
   subscriptionEndTime: string | null;
   subscriptionRemainingSeconds: number | null;
   subscriptionExpired: boolean;
+  freeVisionTrialTotal?: number;
+  freeVisionTrialRemaining?: number;
 }
 
 // 人物档案
@@ -50,21 +52,21 @@ export const AI_MODELS: AiModel[] = [
     value: "deepseek-v4-flash",
     label: "基础模型",
     tier: ['free', 'lite', 'pro'],
-    description: "日常文字回复",
+    description: "日常文字回复 · 响应快",
     costPoints: 1,
   },
   {
     value: "deepseek-v4-pro",
     label: "高级文字模型",
     tier: ['lite', 'pro'],
-    description: "Lite/PRO · 3 点/次",
+    description: "Lite/PRO · 更懂分寸与人情味",
     costPoints: 3,
   },
   {
     value: "qwen3-vl-plus",
     label: "高级截图模型",
     tier: ['lite', 'pro'],
-    description: "Lite/PRO · 3 点/次",
+    description: "Lite/PRO · 直读聊天截图",
     supportsImage: true,
     costPoints: 3,
   },
@@ -72,7 +74,7 @@ export const AI_MODELS: AiModel[] = [
     value: "doubao-seed-2.0-pro",
     label: "专业模型（支持截图）",
     tier: ['pro'],
-    description: "PRO 专属 · 8 点/次",
+    description: "PRO 专属 · 复杂关系深度共情",
     supportsImage: true,
     costPoints: 8,
   },

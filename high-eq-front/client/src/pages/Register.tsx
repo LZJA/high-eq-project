@@ -7,10 +7,13 @@ import { toast } from "sonner";
 import { Link } from "wouter";
 import { BrandMark } from "@/components/icons/BrandIcons";
 import { Spinner } from "@/components/ui/spinner";
+import { ChevronDown, Eye, EyeOff, Sparkles } from "lucide-react";
 
 export default function Register() {
   const { register } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showOptional, setShowOptional] = useState(false);
   const [formData, setFormData] = useState({
     username: "",
     password: "",
@@ -22,12 +25,12 @@ export default function Register() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!formData.username || !formData.password) {
-      toast.error("请填写所有必填字段");
+    if (!formData.username.trim() || !formData.password) {
+      toast.error("请填写用户名和密码");
       return;
     }
 
-    if (formData.username.length < 3) {
+    if (formData.username.trim().length < 3) {
       toast.error("用户名至少需要 3 个字符");
       return;
     }
@@ -38,19 +41,19 @@ export default function Register() {
     }
 
     if (formData.password !== formData.confirmPassword) {
-      toast.error("两次输入的密码不一致");
+      toast.error("两次输入的密码不一致，请核对后再提交");
       return;
     }
 
     setIsLoading(true);
     try {
       await register(
-        formData.username,
+        formData.username.trim(),
         formData.password,
-        formData.email || undefined,
-        formData.phone || undefined
+        formData.email.trim() || undefined,
+        formData.phone.trim() || undefined,
       );
-      toast.success("注册成功！正在进入沟通副驾工作台");
+      toast.success("注册成功！已送你 2 次聊天截图识别体验");
       window.location.href = "/app";
     } catch (error: any) {
       toast.error(error.response?.data?.message || "注册失败，请稍后重试");
@@ -70,16 +73,21 @@ export default function Register() {
             </span>
           </Link>
           <p className="text-sm text-muted-foreground">
-            注册后可保存继续聊会话、人物档案与收藏记录
+            10 秒极简注册，保存对话与话术库
           </p>
         </div>
 
         <section className="warm-card p-6 sm:p-8">
-          <div className="mb-5">
+          <div className="mb-4">
             <h1 className="text-xl font-semibold text-foreground">创建账户</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              只需几步，开启专属高情商沟通工作台
+              只需用户名和密码，立刻开启高情商回复
             </p>
+          </div>
+
+          <div className="mb-5 flex items-start gap-2 rounded-xl border border-[#D5DDF7] bg-[#EEF1FB]/75 px-3 py-2.5 text-xs leading-5 text-[#3444B5]">
+            <Sparkles className="mt-0.5 size-3.5 shrink-0" />
+            <span>注册即赠 2 次聊天截图识别体验 + 每日 5 点免费额度 + 单条微调与话术收藏</span>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -97,20 +105,21 @@ export default function Register() {
                 }
                 disabled={isLoading}
                 autoComplete="username"
+                autoFocus
                 required
                 minLength={3}
                 className="h-10 rounded-xl border-input bg-card shadow-none"
               />
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="password">
-                  密码 <span className="text-[#D96B4F]">*</span>
-                </Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="password">
+                密码 <span className="text-[#D96B4F]">*</span>
+              </Label>
+              <div className="relative">
                 <Input
                   id="password"
-                  type="password"
+                  type={showPassword ? "text" : "password"}
                   placeholder="至少 6 个字符"
                   value={formData.password}
                   onChange={(e) =>
@@ -120,63 +129,93 @@ export default function Register() {
                   autoComplete="new-password"
                   required
                   minLength={6}
-                  className="h-10 rounded-xl border-input bg-card shadow-none"
+                  className="h-10 rounded-xl border-input bg-card pr-10 shadow-none"
                 />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="confirmPassword">
-                  确认密码 <span className="text-[#D96B4F]">*</span>
-                </Label>
-                <Input
-                  id="confirmPassword"
-                  type="password"
-                  placeholder="再次输入密码"
-                  value={formData.confirmPassword}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      confirmPassword: e.target.value,
-                    })
-                  }
-                  disabled={isLoading}
-                  autoComplete="new-password"
-                  required
-                  className="h-10 rounded-xl border-input bg-card shadow-none"
-                />
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? "隐藏密码" : "显示密码"}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground hover:text-foreground"
+                >
+                  {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                </button>
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="email">邮箱（可选，用于接收兑换码）</Label>
+              <Label htmlFor="confirmPassword">
+                确认密码 <span className="text-[#D96B4F]">*</span>
+              </Label>
               <Input
-                id="email"
-                type="email"
-                placeholder="name@example.com"
-                value={formData.email}
+                id="confirmPassword"
+                type={showPassword ? "text" : "password"}
+                placeholder="再次输入密码以防误输"
+                value={formData.confirmPassword}
                 onChange={(e) =>
-                  setFormData({ ...formData, email: e.target.value })
+                  setFormData({ ...formData, confirmPassword: e.target.value })
                 }
                 disabled={isLoading}
-                autoComplete="email"
+                autoComplete="new-password"
+                required
                 className="h-10 rounded-xl border-input bg-card shadow-none"
               />
+              {formData.confirmPassword && formData.confirmPassword !== formData.password && (
+                <p className="text-[11px] text-[#C4553A]">两次输入的密码不一致</p>
+              )}
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="phone">手机号（可选）</Label>
-              <Input
-                id="phone"
-                type="tel"
-                placeholder="请输入手机号"
-                value={formData.phone}
-                onChange={(e) =>
-                  setFormData({ ...formData, phone: e.target.value })
-                }
-                disabled={isLoading}
-                autoComplete="tel"
-                className="h-10 rounded-xl border-input bg-card shadow-none"
-              />
+            <div>
+              <button
+                type="button"
+                onClick={() => setShowOptional((v) => !v)}
+                className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
+              >
+                <span>补充邮箱/手机号（选填）</span>
+                <ChevronDown
+                  className={`size-3.5 transition-transform ${showOptional ? "rotate-180" : ""}`}
+                />
+              </button>
+
+              {showOptional && (
+                <div className="mt-3 space-y-3 rounded-xl border border-border/80 bg-secondary/30 p-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="email" className="text-xs">
+                      邮箱（可选，用于接收会员开通通知）
+                    </Label>
+                    <Input
+                      id="email"
+                      type="email"
+                      placeholder="name@example.com"
+                      value={formData.email}
+                      onChange={(e) =>
+                        setFormData({ ...formData, email: e.target.value })
+                      }
+                      disabled={isLoading}
+                      autoComplete="email"
+                      className="h-9 rounded-xl border-input bg-card text-sm shadow-none"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="phone" className="text-xs">
+                      手机号（可选）
+                    </Label>
+                    <Input
+                      id="phone"
+                      type="tel"
+                      placeholder="请输入手机号"
+                      value={formData.phone}
+                      onChange={(e) =>
+                        setFormData({ ...formData, phone: e.target.value })
+                      }
+                      disabled={isLoading}
+                      autoComplete="tel"
+                      className="h-9 rounded-xl border-input bg-card text-sm shadow-none"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
 
             <Button
@@ -190,19 +229,24 @@ export default function Register() {
                   注册中...
                 </>
               ) : (
-                "立即注册"
+                "立即免费注册"
               )}
             </Button>
           </form>
 
-          <div className="mt-5 border-t border-border/80 pt-4 text-center text-xs text-muted-foreground">
-            已有账户？{" "}
-            <Link
-              href="/login"
-              className="font-semibold text-primary hover:underline underline-offset-4"
-            >
-              直接登录
+          <div className="mt-5 flex items-center justify-between border-t border-border/80 pt-4 text-xs text-muted-foreground">
+            <Link href="/app" className="transition-colors hover:text-foreground">
+              先以游客体验
             </Link>
+            <span>
+              已有账户？{" "}
+              <Link
+                href="/login"
+                className="font-semibold text-primary underline-offset-4 hover:underline"
+              >
+                直接登录
+              </Link>
+            </span>
           </div>
         </section>
       </div>

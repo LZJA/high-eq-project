@@ -27,6 +27,7 @@ public class QuotaService extends ServiceImpl<UserMapper, User> {
     private org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     private static final int DEFAULT_SUBSCRIPTION_MONTHS = 1;
+    public static final int FREE_VISION_TRIAL_LIMIT = 2;
 
     /**
      * 检查并消耗配额
@@ -114,6 +115,11 @@ public class QuotaService extends ServiceImpl<UserMapper, User> {
 
         LocalDateTime endTime = user.getSubscriptionEndTime();
         Long remainingSeconds = endTime == null ? null : Math.max(0L, Duration.between(LocalDateTime.now(), endTime).getSeconds());
+        int freeVisionTotal = tier == SubscriptionTier.FREE ? FREE_VISION_TRIAL_LIMIT : -1;
+        int freeVisionUsed = user.getFreeVisionTrialUsed() == null ? 0 : user.getFreeVisionTrialUsed();
+        int freeVisionRemaining = tier == SubscriptionTier.FREE
+                ? Math.max(0, FREE_VISION_TRIAL_LIMIT - freeVisionUsed)
+                : -1;
 
         return QuotaStatusDTO.builder()
                 .tier(tier.getCode())
@@ -126,6 +132,8 @@ public class QuotaService extends ServiceImpl<UserMapper, User> {
                 .subscriptionEndTime(endTime)
                 .subscriptionRemainingSeconds(remainingSeconds)
                 .subscriptionExpired(false)
+                .freeVisionTrialTotal(freeVisionTotal)
+                .freeVisionTrialRemaining(freeVisionRemaining)
                 .build();
     }
 
@@ -141,6 +149,45 @@ public class QuotaService extends ServiceImpl<UserMapper, User> {
         user = ensureSubscriptionValid(user);
         SubscriptionTier tier = SubscriptionTier.fromCode(user.getSubscriptionTier());
         return tier.isModelAllowed(model);
+    }
+
+    /**
+     * 检查免费用户是否还有聊天截图识别体验次数
+     */
+    public boolean hasFreeVisionTrial(String userId) {
+        User user = baseMapper.selectById(userId);
+        if (user == null) {
+            return false;
+        }
+        user = ensureSubscriptionValid(user);
+        if (SubscriptionTier.fromCode(user.getSubscriptionTier()) != SubscriptionTier.FREE) {
+            return false;
+        }
+        int used = user.getFreeVisionTrialUsed() == null ? 0 : user.getFreeVisionTrialUsed();
+        return used < FREE_VISION_TRIAL_LIMIT;
+    }
+
+    /**
+     * 扣减 1 次免费聊天截图识别体验次数
+     */
+    @Transactional
+    public boolean consumeFreeVisionTrial(String userId, String operation) {
+        User user = baseMapper.selectOne(new QueryWrapper<User>().eq("id", userId).last("FOR UPDATE"));
+        if (user == null) {
+            throw new RuntimeException("用户不存在");
+        }
+        user = ensureSubscriptionValid(user);
+        if (SubscriptionTier.fromCode(user.getSubscriptionTier()) != SubscriptionTier.FREE) {
+            return false;
+        }
+        int used = user.getFreeVisionTrialUsed() == null ? 0 : user.getFreeVisionTrialUsed();
+        if (used >= FREE_VISION_TRIAL_LIMIT) {
+            return false;
+        }
+        user.setFreeVisionTrialUsed(used + 1);
+        baseMapper.updateById(user);
+        recordUsage(userId, AiModel.QWEN3_VL_PLUS.getId(), operation, 0);
+        return true;
     }
 
     /**

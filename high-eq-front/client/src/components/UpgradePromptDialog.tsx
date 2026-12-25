@@ -1,0 +1,169 @@
+import { useState } from "react";
+import { Check, Crown, Sparkles, Zap } from "lucide-react";
+import { PRICING_PLANS } from "@/data/pricingPlans";
+import { analytics } from "@/lib/analytics";
+import { useQuota } from "@/hooks/useQuota";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { PaymentDialog } from "@/components/PaymentDialog";
+
+export type UpgradeReason =
+  | "screenshot"
+  | "quota"
+  | "model_lite"
+  | "model_pro"
+  | "general";
+
+const REASON_COPY: Record<
+  UpgradeReason,
+  { title: string; subtitle: string; recommended: "lite" | "pro" }
+> = {
+  screenshot: {
+    title: "免费截图体验次数已用完",
+    subtitle: "升级 Lite（¥4.99/月）即可每天识别约 20 次聊天截图，省去复制粘贴烦恼",
+    recommended: "lite",
+  },
+  quota: {
+    title: "今日免费点数不足",
+    subtitle: "升级后每日享 60～150 点额度，扫码核账后自动生效，当前对话不中断",
+    recommended: "lite",
+  },
+  model_lite: {
+    title: "解锁高级模型，回复更像真人",
+    subtitle: "Lite 仅 ¥4.99/月，解锁高级文字与聊天截图模型，更懂潜台词和人情分寸",
+    recommended: "lite",
+  },
+  model_pro: {
+    title: "解锁 PRO 专业深度共情模型",
+    subtitle: "适合高难度职场博弈、重要关系修复，每日 150 点 + 无限人物档案",
+    recommended: "pro",
+  },
+  general: {
+    title: "升级会员，解锁全部高情商回复能力",
+    subtitle: "扫码付款后核账直通生效，无需手动粘贴兑换码",
+    recommended: "lite",
+  },
+};
+
+export function UpgradePromptDialog({
+  open,
+  onOpenChange,
+  reason = "general",
+  customSubtitle,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  reason?: UpgradeReason;
+  customSubtitle?: string;
+}) {
+  const { tier } = useQuota();
+  const [paymentTier, setPaymentTier] = useState<"lite" | "pro" | null>(null);
+  const copy = REASON_COPY[reason];
+
+  const paidPlans = PRICING_PLANS.filter((p) => p.id !== "free").filter(
+    (p) => !(tier === "lite" && p.id === "lite"),
+  );
+
+  const handleSelectTier = (targetTier: "lite" | "pro") => {
+    void analytics.trackUpgradeClick(targetTier);
+    onOpenChange(false);
+    setPaymentTier(targetTier);
+  };
+
+  return (
+    <>
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="w-[calc(100%-1.5rem)] max-w-xl rounded-2xl border-border p-5 sm:p-6">
+          <DialogHeader className="text-left">
+            <div className="mb-1 flex items-center gap-2">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-xl border border-[#F4DFB4] bg-[#FEF6E7] text-[#A56312]">
+                {reason === "model_pro" ? (
+                  <Crown className="size-4" />
+                ) : (
+                  <Sparkles className="size-4" />
+                )}
+              </span>
+              <DialogTitle className="text-base font-semibold text-foreground sm:text-lg">
+                {copy.title}
+              </DialogTitle>
+            </div>
+            <DialogDescription className="text-xs leading-5 text-muted-foreground sm:text-sm">
+              {customSubtitle || copy.subtitle}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className={`grid gap-3 ${paidPlans.length > 1 ? "sm:grid-cols-2" : "grid-cols-1"}`}>
+            {paidPlans.map((plan) => {
+              const targetTier = plan.id === "lite" ? "lite" : "pro";
+              const isHighlighted = targetTier === copy.recommended;
+              return (
+                <div
+                  key={plan.id}
+                  className={`flex flex-col justify-between rounded-2xl border p-4 transition-colors ${
+                    isHighlighted
+                      ? "border-primary/45 bg-[#EEF1FB]/45 ring-1 ring-primary/15"
+                      : "border-border bg-secondary/30"
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-semibold text-foreground">{plan.name}</span>
+                      <span className="text-base font-bold text-primary">{plan.priceLabel}</span>
+                    </div>
+                    <p className="mt-1 text-xs text-muted-foreground">{plan.description}</p>
+                    <ul className="mt-3 space-y-1.5">
+                      {plan.features.slice(0, 4).map((feature) => (
+                        <li
+                          key={feature}
+                          className="flex items-start gap-1.5 text-xs leading-5 text-foreground/85"
+                        >
+                          <Check className="mt-0.5 size-3.5 shrink-0 text-primary" />
+                          <span>{feature}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={isHighlighted ? "default" : "outline"}
+                    onClick={() => handleSelectTier(targetTier)}
+                    className={`mt-4 h-9 w-full rounded-xl text-xs font-medium ${
+                      isHighlighted
+                        ? "bg-primary text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/92"
+                        : "border-border bg-card shadow-none hover:bg-secondary"
+                    }`}
+                  >
+                    <Zap className="mr-1 size-3.5" />
+                    立即开通 {plan.name}（{plan.priceLabel}）
+                  </Button>
+                </div>
+              );
+            })}
+          </div>
+
+          <p className="text-center text-[11px] text-muted-foreground">
+            直接弹出支付宝收款码，无需填邮箱；核账后会员自动生效到当前账号
+          </p>
+        </DialogContent>
+      </Dialog>
+
+      {paymentTier && (
+        <PaymentDialog
+          tier={paymentTier}
+          open={true}
+          onOpenChange={(nextOpen) => {
+            if (!nextOpen) setPaymentTier(null);
+          }}
+        />
+      )}
+    </>
+  );
+}

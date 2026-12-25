@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { paymentAPI, PaymentOrder } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
+import { useQuota } from "@/hooks/useQuota";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -10,8 +11,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Check, CheckCircle2, Copy, Download, ScanLine } from "lucide-react";
+import { Spinner } from "@/components/ui/spinner";
+import { Check, CheckCircle2, Copy, Download, RefreshCw, ScanLine } from "lucide-react";
 import { toast } from "sonner";
 import { IconMembership } from "@/components/icons/BrandIcons";
 import {
@@ -36,61 +37,83 @@ export function PaymentDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const { user } = useAuth();
-  const [email, setEmail] = useState("");
+  const { refresh: refreshQuota } = useQuota();
   const [order, setOrder] = useState<PaymentOrder | null>(null);
+  const [initializing, setInitializing] = useState(false);
+  const [initError, setInitError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [savingQr, setSavingQr] = useState(false);
   const [copiedUser, setCopiedUser] = useState(false);
+  const [activated, setActivated] = useState(false);
 
   const inRestrictedBrowser =
     typeof navigator !== "undefined" &&
     isRestrictedInAppBrowser(navigator.userAgent);
 
+  const initOrder = async () => {
+    setInitializing(true);
+    setInitError(null);
+    setActivated(false);
+    try {
+      const existingRes = await paymentAPI.getMyOrders().catch(() => ({ data: [] }));
+      const existingOrder = (existingRes?.data || []).find(
+        (item: PaymentOrder) =>
+          item.tier === tier && getPaymentDialogStage(item.status) === "payment",
+      );
+      if (existingOrder) {
+        setOrder(existingOrder);
+        rememberPaymentAttempt(sessionStorage, {
+          tier,
+          email: existingOrder.email || getInitialPaymentEmail(sessionStorage, user?.email),
+        });
+        return;
+      }
+
+      const defaultEmail = getInitialPaymentEmail(sessionStorage, user?.email);
+      const created = await paymentAPI.createOrder({
+        tier,
+        email: defaultEmail || undefined,
+      });
+      setOrder(created.data);
+      rememberPaymentAttempt(sessionStorage, { tier, email: defaultEmail || "" });
+    } catch (error: any) {
+      setInitError(error?.response?.data?.message || "加载收款码失败，请重试");
+    } finally {
+      setInitializing(false);
+    }
+  };
+
   useEffect(() => {
     if (!open) return;
-
-    setEmail(getInitialPaymentEmail(sessionStorage, user?.email));
     setOrder(null);
     setCopiedUser(false);
     setSavingQr(false);
-    paymentAPI
-      .getMyOrders()
-      .then((result) => {
-        const existingOrder = (result.data || []).find(
-          (item: PaymentOrder) =>
-            item.tier === tier && getPaymentDialogStage(item.status) === "payment"
-        );
-        if (existingOrder) {
-          setOrder(existingOrder);
-          setEmail(
-            existingOrder.email || getInitialPaymentEmail(sessionStorage, user?.email)
-          );
-          rememberPaymentAttempt(sessionStorage, {
-            tier,
-            email:
-              existingOrder.email || getInitialPaymentEmail(sessionStorage, user?.email),
-          });
-        }
-      })
-      .catch(() => {});
-  }, [open, user?.email, tier]);
+    setActivated(false);
+    void initOrder();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, tier]);
 
-  const createOrder = async () => {
-    if (!/^\S+@\S+\.\S+$/.test(email)) {
-      toast.error("请输入有效邮箱");
-      return;
-    }
-    setLoading(true);
-    try {
-      const response = await paymentAPI.createOrder({ tier, email });
-      setOrder(response.data);
-      rememberPaymentAttempt(sessionStorage, { tier, email });
-    } catch (error: any) {
-      toast.error(error.response?.data?.message || "创建订单失败");
-    } finally {
-      setLoading(false);
-    }
-  };
+  // 等待核账期间每 10 秒轮询一次，一旦后台审核通过立即自动刷新配额并提示已生效
+  useEffect(() => {
+    if (!open || !order || order.status !== "SUBMITTED" || activated) return;
+    const timer = window.setInterval(async () => {
+      if (document.hidden) return;
+      try {
+        const res = await paymentAPI.getMyOrders();
+        const latest = (res?.data || []).find((item: PaymentOrder) => item.id === order.id);
+        if (latest && ["ACTIVATED", "MAILED", "ISSUED"].includes(latest.status)) {
+          setOrder(latest);
+          setActivated(true);
+          forgetPaymentAttempt(sessionStorage);
+          await refreshQuota();
+          toast.success(`${tier === "lite" ? "Lite" : "PRO"} 会员已自动开通生效！`);
+        }
+      } catch {
+        // ignore transient poll errors
+      }
+    }, 10000);
+    return () => window.clearInterval(timer);
+  }, [open, order, activated, tier, refreshQuota]);
 
   const submitOrder = async () => {
     if (!order) return;
@@ -98,8 +121,8 @@ export function PaymentDialog({
     try {
       await paymentAPI.submitOrder(order.id);
       setOrder({ ...order, status: "SUBMITTED" });
-      rememberPaymentAttempt(sessionStorage, { tier, email: order.email || email });
-      toast.success("已提交，到账核对后将发送兑换码");
+      rememberPaymentAttempt(sessionStorage, { tier, email: order.email || "" });
+      toast.success("已提交核账，核对到账后将自动为您开通会员");
     } catch (error: any) {
       toast.error(error.response?.data?.message || "提交失败");
     } finally {
@@ -109,7 +132,7 @@ export function PaymentDialog({
 
   const rememberCurrentPaymentAttempt = () => {
     if (!order) return;
-    rememberPaymentAttempt(sessionStorage, { tier, email: order.email || email });
+    rememberPaymentAttempt(sessionStorage, { tier, email: order.email || "" });
   };
 
   const openMobileAlipayScan = () => {
@@ -186,8 +209,8 @@ export function PaymentDialog({
     : tier === "lite"
       ? "4.99"
       : "9.99";
-  const stage = order ? getPaymentDialogStage(order.status) : null;
-  const activeStep = !order ? 1 : stage === "submitted" ? 3 : 2;
+  const isSubmitted = order?.status === "SUBMITTED";
+  const activeStep = activated ? 3 : isSubmitted ? 2 : 1;
 
   return (
     <Dialog
@@ -208,18 +231,19 @@ export function PaymentDialog({
                   {tier === "lite" ? "Lite 月度会员" : "Pro 月度会员"}
                 </DialogTitle>
                 <DialogDescription className="mt-0.5 text-[11px] sm:text-xs">
-                  付款核对后，兑换码将自动发送至您的邮箱
+                  {tier === "lite"
+                    ? "每日 60 点 + 聊天截图识别 + 高级模型 · 核账直通生效"
+                    : "每日 150 点 + 全部专业模型与截图识别 · 核账直通生效"}
                 </DialogDescription>
               </div>
             </div>
           </DialogHeader>
 
-          {/* 3 步状态进度条 */}
-          <div className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-secondary/55 p-1 text-center text-[11px]">
+          {/* 2 步极简状态进度条 */}
+          <div className="mt-3 grid grid-cols-2 gap-1 rounded-xl bg-secondary/55 p-1 text-center text-[11px]">
             {[
-              { step: 1, label: "1. 填邮箱" },
-              { step: 2, label: "2. 扫码备注" },
-              { step: 3, label: "3. 核账发码" },
+              { step: 1, label: "1. 扫码备注付款" },
+              { step: 2, label: activated ? "2. 已自动开通 ✓" : "2. 核账自动开通" },
             ].map((item) => (
               <div
                 key={item.step}
@@ -238,47 +262,33 @@ export function PaymentDialog({
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3.5 sm:px-6 sm:py-4">
-          {!order ? (
-            <div className="space-y-4">
-              <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-secondary/35 px-3.5 py-2.5">
-                <span className="text-xs leading-5 text-muted-foreground">
-                  {tier === "lite"
-                    ? "支持聊天截图识别 + 每日更多点数"
-                    : "无限点数 + 全部专业模型与截图识别"}
-                </span>
-                <span className="shrink-0 text-base font-bold text-primary">
-                  ¥{amount}
-                </span>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="payment-email" className="text-xs font-medium">
-                  接收兑换码的邮箱
-                </Label>
-                <Input
-                  id="payment-email"
-                  type="email"
-                  inputMode="email"
-                  autoComplete="email"
-                  placeholder="name@example.com"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  className="h-10 rounded-xl border-input text-base shadow-none sm:text-sm"
-                />
-              </div>
+          {initializing ? (
+            <div className="flex flex-col items-center justify-center gap-2.5 py-12 text-center">
+              <Spinner />
+              <p className="text-xs text-muted-foreground">正在准备支付宝收款码…</p>
             </div>
-          ) : stage === "submitted" ? (
-            <div className="space-y-3 py-4 text-center">
-              <CheckCircle2 className="mx-auto size-11 text-[#2C6E4F]" />
-              <p className="text-sm font-medium text-foreground">
-                已提交付款核账通知
+          ) : initError || !order ? (
+            <div className="space-y-3 py-8 text-center">
+              <p className="text-sm text-destructive">{initError || "加载订单失败"}</p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void initOrder()}
+                className="rounded-xl"
+              >
+                <RefreshCw className="mr-1.5 size-3.5" />
+                重新加载
+              </Button>
+            </div>
+          ) : activated ? (
+            <div className="space-y-3 py-6 text-center">
+              <CheckCircle2 className="mx-auto size-12 text-[#2C6E4F]" />
+              <p className="text-base font-semibold text-foreground">
+                {tier === "lite" ? "Lite" : "Pro"} 会员已自动开通！
               </p>
               <p className="text-xs leading-5 text-muted-foreground">
-                人工核对到账后，兑换码将发送至{" "}
-                <span className="break-all font-medium text-foreground">
-                  {order.email || email}
-                </span>
-                ，您也可以在「会员与兑换中心」查看订单状态。
+                您的每日点数与聊天截图模型已立即生效，关闭弹窗即可继续使用。
               </p>
             </div>
           ) : (
@@ -291,9 +301,12 @@ export function PaymentDialog({
               </div>
 
               {order.status === "SUBMITTED" && (
-                <p className="rounded-xl border border-[#F4DFB4] bg-[#FEF6E7] px-3 py-2 text-xs leading-5 text-[#A56312]">
-                  这笔订单已提交核账通知。若刚才未完成付款，可保存下方收款码在支付宝扫码付款；付款后等待人工核账即可。
-                </p>
+                <div className="rounded-xl border border-[#CCE5D6] bg-[#EEF6F1] px-3 py-2.5 text-xs leading-5 text-[#2C6E4F]">
+                  <p className="font-semibold">已通知管理员核账，到账后自动开通</p>
+                  <p className="mt-0.5 text-[11px] opacity-90">
+                    核对到账后会自动为账号 <strong>{user?.username}</strong> 开通会员，本窗口每 10 秒自动检测生效状态。若刚才未完成付款，可重新扫码。
+                  </p>
+                </div>
               )}
 
               <div className="space-y-2 rounded-xl border border-border bg-secondary/45 p-3">
@@ -302,7 +315,7 @@ export function PaymentDialog({
                   <strong className="font-semibold text-foreground">
                     备注中填写用户名
                   </strong>
-                  ，方便第一时间核对开通：
+                  ，核账后直接自动开通到本账号：
                 </p>
                 <div className="flex items-center gap-2">
                   <Input
@@ -344,7 +357,7 @@ export function PaymentDialog({
                   alt="支付宝收款码"
                 />
                 <p className="mt-2 hidden text-center text-[11px] text-muted-foreground md:block">
-                  请使用支付宝扫一扫完成支付
+                  请使用支付宝扫一扫完成支付，核对后自动生效
                 </p>
 
                 {/* 移动端操作按钮与扫码指引 */}
@@ -404,22 +417,22 @@ export function PaymentDialog({
         </div>
 
         <div className="shrink-0 border-t border-border/60 bg-background/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-3.5">
-          {!order ? (
-            <Button
-              className="h-10 w-full rounded-xl bg-primary text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/92"
-              onClick={createOrder}
-              disabled={loading}
-            >
-              继续支付 ¥{amount}
-            </Button>
-          ) : stage === "submitted" ? (
+          {initializing || !order ? (
             <Button
               type="button"
-              variant="outline"
-              className="h-10 w-full rounded-xl"
+              variant="ghost"
+              className="h-9 w-full rounded-xl text-sm"
               onClick={closePaymentDialog}
             >
-              知道了
+              关闭
+            </Button>
+          ) : activated ? (
+            <Button
+              type="button"
+              className="h-10 w-full rounded-xl bg-primary text-primary-foreground hover:bg-primary/92"
+              onClick={closePaymentDialog}
+            >
+              立即去使用
             </Button>
           ) : shouldShowPausePayment(order.status) ? (
             <div className="space-y-1.5">
@@ -428,7 +441,7 @@ export function PaymentDialog({
                 onClick={submitOrder}
                 disabled={loading}
               >
-                我已完成支付
+                {loading ? "提交中..." : "我已完成支付"}
               </Button>
               <Button
                 type="button"
@@ -443,15 +456,15 @@ export function PaymentDialog({
           ) : (
             <div className="space-y-1.5">
               <p className="text-center text-[11px] leading-4 text-muted-foreground">
-                已通知核账，完成付款后无需重复提交；若刚才未支付成功，可重新扫码付款。
+                已通知核账，到账后自动生效；你可以先关闭弹窗继续聊天。
               </p>
               <Button
                 type="button"
-                variant="ghost"
+                variant="outline"
                 className="h-9 w-full rounded-xl text-sm"
                 onClick={closePaymentDialog}
               >
-                关闭
+                先去聊天，稍后自动生效
               </Button>
             </div>
           )}

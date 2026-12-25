@@ -7,7 +7,7 @@ import lombok.Getter;
  */
 @Getter
 public enum SubscriptionTier {
-    FREE("free", 10, new String[]{AiModel.DEEPSEEK_V4_FLASH.getId()}),
+    FREE("free", 5, new String[]{AiModel.DEEPSEEK_V4_FLASH.getId()}),
     LITE("lite", 60, new String[]{
             AiModel.DEEPSEEK_V4_FLASH.getId(),
             AiModel.DEEPSEEK_V4_PRO.getId(),

@@ -22,7 +22,7 @@ class AiModelTest {
 
     @Test
     void exposesCurrentSubscriptionPointBudgets() {
-        assertThat(SubscriptionTier.FREE.getDailyQuota()).isEqualTo(10);
+        assertThat(SubscriptionTier.FREE.getDailyQuota()).isEqualTo(5);
         assertThat(SubscriptionTier.LITE.getDailyQuota()).isEqualTo(60);
         assertThat(SubscriptionTier.PRO.getDailyQuota()).isEqualTo(150);
     }

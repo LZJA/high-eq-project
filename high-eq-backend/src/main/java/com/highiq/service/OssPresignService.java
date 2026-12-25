@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 
 import java.net.URL;
 import java.util.Date;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -113,10 +114,63 @@ public class OssPresignService {
     }
 
     public boolean ownsChatImage(String userId, String url) {
+        return extractOwnedObjectKey(userId, url) != null;
+    }
+
+    public String extractOwnedObjectKey(String userId, String url) {
+        if (userId == null || userId.isBlank() || url == null || url.isBlank()) {
+            return null;
+        }
         String example = buildObjectKey(userId, "chat.png", "image/png");
-        String base = resolvePublicUrl(example.substring(0, example.lastIndexOf('/')+1));
-        return url != null && url.startsWith(base)
-                && url.substring(base.length()).matches("[0-9]+-[a-fA-F0-9-]{36}[.](png|jpg|webp|gif)");
+        String keyDir = example.substring(0, example.lastIndexOf('/') + 1);
+        String base = resolvePublicUrl(keyDir);
+        if (!url.startsWith(base)) {
+            return null;
+        }
+        String fileName = url.substring(base.length());
+        if (!fileName.matches("[0-9]+-[a-fA-F0-9-]{36}[.](png|jpg|webp|gif)")) {
+            return null;
+        }
+        return keyDir + fileName;
+    }
+
+    /**
+     * 截图识别完成后立即销毁 OSS 中的原图（仅允许删除当前用户自己的聊天截图对象）
+     */
+    public void deleteChatImages(String userId, List<String> urls) {
+        if (urls == null || urls.isEmpty()) {
+            return;
+        }
+        List<String> keys = urls.stream()
+                .map(url -> extractOwnedObjectKey(userId, url))
+                .filter(key -> key != null && !key.isBlank())
+                .distinct()
+                .toList();
+        if (keys.isEmpty()) {
+            return;
+        }
+        if (isBlank(endpoint) || isBlank(bucketName) || isBlank(accessKeyId) || isBlank(accessKeySecret)) {
+            return;
+        }
+        OSS ossClient = new OSSClientBuilder().build(endpoint, accessKeyId, accessKeySecret);
+        try {
+            for (String key : keys) {
+                try {
+                    ossClient.deleteObject(bucketName, key);
+                    log.info("Deleted temporary chat screenshot from OSS: {}", key);
+                } catch (Exception ex) {
+                    log.warn("Failed to delete temporary chat screenshot {}: {}", key, ex.getMessage());
+                }
+            }
+        } finally {
+            ossClient.shutdown();
+        }
+    }
+
+    public void deleteChatImage(String userId, String url) {
+        if (url != null && !url.isBlank()) {
+            deleteChatImages(userId, List.of(url));
+        }
     }
 
     private String resolvePublicUrl(String objectKey) {

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { guestApi } from "@/lib/api";
+import { useAuth } from "@/contexts/AuthContext";
+import { guestApi, replyChatAPI, type SubtextInsight } from "@/lib/api";
 import {
   appendGuestChatMessages,
   buildGuestChatContent,
@@ -9,6 +10,8 @@ import {
   type GuestChatSession,
   type GuestChatSuggestion,
 } from "@/lib/guestReplyChat";
+import { ReplyDeck } from "@/components/ReplyDeck";
+import { SubtextInsightCard } from "@/components/SubtextInsightCard";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -29,9 +32,13 @@ import {
   IconContinueChat,
   IllustrationEmptyReplies,
 } from "@/components/icons/BrandIcons";
+import { saveHomeReplyDraft } from "@/lib/homeDraft";
+import { QuickAuthDialog } from "@/components/QuickAuthDialog";
 import {
   ReplySuggestionCard,
   ReplySkeletonList,
+  StreamingReplyDeck,
+  type StreamingReplyItem,
   type SuggestionCardData,
 } from "@/components/ReplySuggestionCard";
 
@@ -40,8 +47,10 @@ interface GuestReplyChatSessionProps {
 }
 
 export default function GuestReplyChatSession({ sessionId }: GuestReplyChatSessionProps) {
+  const { user } = useAuth();
   const [, navigate] = useLocation();
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const [isMigrating, setIsMigrating] = useState(false);
 
   const [session, setSession] = useState<GuestChatSession | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -52,6 +61,89 @@ export default function GuestReplyChatSession({ sessionId }: GuestReplyChatSessi
   const [userIntent, setUserIntent] = useState("");
   const [adoptingSuggestion, setAdoptingSuggestion] = useState<GuestChatSuggestion | null>(null);
   const [finalContent, setFinalContent] = useState("");
+  const [latestInsight, setLatestInsight] = useState<SubtextInsight | null>(null);
+  const [streamingStage, setStreamingStage] = useState("");
+  const [streamingInsight, setStreamingInsight] = useState<SubtextInsight | null>(null);
+  const [streamingSuggestions, setStreamingSuggestions] = useState<StreamingReplyItem[]>([]);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [authReason, setAuthReason] = useState<{ title?: string; description?: string }>({});
+  const [lastCopiedReply, setLastCopiedReply] = useState<string | null>(null);
+
+  const openGuestRegister = (title?: string, description?: string) => {
+    setAuthReason({ title, description });
+    setAuthOpen(true);
+  };
+
+  /**
+   * 注册或登录成功后，把当前游客临时继续聊里的全部消息正式落库成一个对话会话并跳转进去
+   */
+  const migrateGuestSessionToAccount = async () => {
+    if (!session) {
+      navigate("/app");
+      return;
+    }
+    if (isMigrating) return;
+    setIsMigrating(true);
+    try {
+      const created = await replyChatAPI.createSession({
+        roleBackground: session.roleBackground || "日常聊天对象",
+        mode: "reply",
+      });
+      const newSessionId: string | undefined = created?.data?.id;
+      if (created?.code !== 200 || !newSessionId) {
+        throw new Error(created?.message || "创建正式会话失败");
+      }
+
+      for (const msg of session.messages) {
+        if (!msg.content?.trim()) continue;
+        await replyChatAPI.appendMessage(newSessionId, {
+          role: msg.role === "user" ? "user" : "opponent",
+          content: msg.content.trim(),
+        });
+      }
+
+      saveHomeReplyDraft({
+        targetSessionId: newSessionId,
+        mode: "reply",
+        chatContent: opponentMessage.trim() || undefined,
+        roleBackground: session.roleBackground,
+        userIntent: userIntent.trim() || undefined,
+        guestInsight: latestInsight,
+        guestSuggestions: (session.latestSuggestions || []).map((s) => ({
+          id: s.id,
+          content: s.content,
+          reason: s.reason,
+          styleLabel: s.styleLabel,
+        })),
+      });
+
+      toast.success("临时继续聊已保存到你的账号！");
+      navigate(`/reply-chat/${newSessionId}`);
+    } catch (err) {
+      console.error("Failed to migrate guest chat session", err);
+      const latestOpponent =
+        opponentMessage.trim() ||
+        [...session.messages].reverse().find((m) => m.role === "opponent")?.content ||
+        session.messages[0]?.content ||
+        "";
+      saveHomeReplyDraft({
+        mode: "reply",
+        chatContent: latestOpponent,
+        roleBackground: session.roleBackground,
+        userIntent: userIntent.trim() || undefined,
+        guestInsight: latestInsight,
+        guestSuggestions: (session.latestSuggestions || []).map((s) => ({
+          id: s.id,
+          content: s.content,
+          reason: s.reason,
+          styleLabel: s.styleLabel,
+        })),
+      });
+      navigate("/app");
+    } finally {
+      setIsMigrating(false);
+    }
+  };
 
   useEffect(() => {
     const currentSession = getGuestChatSession(sessionId);
@@ -71,7 +163,10 @@ export default function GuestReplyChatSession({ sessionId }: GuestReplyChatSessi
   }, [sessionId]);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    const container = messagesEndRef.current?.parentElement;
+    if (container) {
+      container.scrollTop = container.scrollHeight;
+    }
   }, [session?.messages?.length]);
 
   const suggestions = useMemo(() => session?.latestSuggestions || [], [session]);
@@ -87,7 +182,8 @@ export default function GuestReplyChatSession({ sessionId }: GuestReplyChatSessi
 
   const handleCopy = async (content: string) => {
     await navigator.clipboard.writeText(content);
-    toast.success("已复制到剪贴板");
+    setLastCopiedReply(content.trim());
+    toast.success("已复制，下次输入对方新消息会自动衔接这句");
   };
 
   const handleGenerate = async () => {
@@ -97,23 +193,73 @@ export default function GuestReplyChatSession({ sessionId }: GuestReplyChatSessi
       return;
     }
     if (remainingQuota <= 0) {
-      toast.error("今日免费点数已用完，登录后可以继续使用", {
+      toast.error("今日游客点数已用完，10 秒注册即可继续聊", {
         action: {
-          label: "去登录",
-          onClick: () => navigate("/login"),
+          label: "免费注册",
+          onClick: () =>
+            openGuestRegister(
+              "今日游客点数已用完",
+              "10 秒极简注册即可获得每日 5 点额度，并保留当前聊天内容",
+            ),
         },
       });
       return;
     }
 
+    let workingSession = session;
+    const lastMsg = session.messages[session.messages.length - 1];
+    let autoLinked = false;
+    if (
+      lastCopiedReply &&
+      !(lastMsg?.role === "user" && lastMsg.content.trim() === lastCopiedReply)
+    ) {
+      workingSession = appendGuestChatMessages(session.id, [
+        { role: "user", content: lastCopiedReply, source: "auto_copied" },
+      ]);
+      setSession(workingSession);
+      setLastCopiedReply(null);
+      autoLinked = true;
+    }
+
     setIsGenerating(true);
+    setStreamingStage(
+      autoLinked ? "已自动衔接你上次复制的回复，正在拆解潜台词…" : "正在结合上下文拆解潜台词…",
+    );
+    setStreamingInsight(null);
+    setStreamingSuggestions([]);
     try {
-      const response = await guestApi.generateReplies({
-        chatContent: buildGuestChatContent(session, opponentMessage),
-        roleBackground: session.roleBackground,
-        userIntent:
-          userIntent.trim() || session.initialUserIntent || "结合当前聊天上下文自然回复",
-      });
+      const response = await guestApi.generateRepliesStream(
+        {
+          chatContent: buildGuestChatContent(workingSession, opponentMessage),
+          roleBackground: workingSession.roleBackground,
+          userIntent: userIntent.trim() || "结合当前聊天上下文自然回复",
+        },
+        {
+          onStage: (nextStage) => setStreamingStage(nextStage),
+          onInsight: (incInsight) => {
+            setStreamingInsight(incInsight);
+            setStreamingStage("潜台词已拆解，正在实时生成这一轮回复…");
+          },
+          onSuggestion: (inc) => {
+            setStreamingSuggestions((prev) => {
+              const next = [...prev];
+              const idx = next.findIndex((item) => item.index === inc.index);
+              const updated: StreamingReplyItem = {
+                index: inc.index,
+                id: inc.id,
+                content: inc.content,
+                reason: inc.reason,
+                styleLabel: inc.styleLabel,
+                complete: inc.complete,
+              };
+              if (idx >= 0) next[idx] = updated;
+              else next.push(updated);
+              next.sort((a, b) => a.index - b.index);
+              return next;
+            });
+          },
+        },
+      );
 
       if (response.code !== 200) {
         toast.error(response.message || "生成失败");
@@ -127,6 +273,7 @@ export default function GuestReplyChatSession({ sessionId }: GuestReplyChatSessi
         withOpponent.id,
         response.data.suggestions || []
       );
+      setLatestInsight(response.data.insight || null);
       setSession(nextSession);
       setOpponentMessage("");
       setUserIntent("");
@@ -134,17 +281,24 @@ export default function GuestReplyChatSession({ sessionId }: GuestReplyChatSessi
       toast.success("已生成这一轮回复");
     } catch (error: any) {
       if (error.response?.status === 429) {
-        toast.error("今日免费点数已用完，登录后可以继续使用", {
+        toast.error("今日游客点数已用完，10 秒注册即可继续聊", {
           action: {
-            label: "去登录",
-            onClick: () => navigate("/login"),
+            label: "免费注册",
+            onClick: () =>
+              openGuestRegister(
+                "今日游客点数已用完",
+                "10 秒极简注册即可获得每日 5 点额度，并保留当前聊天内容",
+              ),
           },
         });
       } else {
-        toast.error(error.response?.data?.message || "生成失败，请稍后重试");
+        toast.error(error.response?.data?.message || error.message || "生成失败，请稍后重试");
       }
     } finally {
       setIsGenerating(false);
+      setStreamingInsight(null);
+      setStreamingSuggestions([]);
+      setStreamingStage("");
     }
   };
 
@@ -167,6 +321,9 @@ export default function GuestReplyChatSession({ sessionId }: GuestReplyChatSessi
       setSession(nextSession);
       setAdoptingSuggestion(null);
       setFinalContent("");
+      setLastCopiedReply(null);
+      setOpponentMessage("");
+      setUserIntent("");
       toast.success("已记到这段临时继续聊");
     } catch (error: any) {
       toast.error(error.message || "保存失败");
@@ -220,12 +377,21 @@ export default function GuestReplyChatSession({ sessionId }: GuestReplyChatSessi
               今日剩 {remainingQuota}/3 点
             </span>
             <Button
-              variant="outline"
               size="sm"
-              onClick={() => navigate("/login")}
-              className="h-8 rounded-lg border-border bg-card text-xs shadow-none"
+              disabled={isMigrating}
+              onClick={() => {
+                if (user) {
+                  void migrateGuestSessionToAccount();
+                } else {
+                  openGuestRegister(
+                    "10 秒注册保存这段对话",
+                    "注册后可永久保留多轮聊天记录，并免费获赠 2 次聊天截图识别体验",
+                  );
+                }
+              }}
+              className="h-8 rounded-lg bg-primary px-3 text-xs text-primary-foreground hover:bg-primary/90"
             >
-              登录使用正式功能
+              {isMigrating ? "保存中…" : user ? "保存到我的账号" : "免费注册保存对话"}
             </Button>
           </div>
         </div>
@@ -374,7 +540,17 @@ export default function GuestReplyChatSession({ sessionId }: GuestReplyChatSessi
             </div>
 
             {isGenerating ? (
-              <ReplySkeletonList subtitle="正在结合当前对话脉络，为你生成这一轮回复…" />
+              streamingInsight || streamingSuggestions.length > 0 ? (
+                <StreamingReplyDeck
+                  insight={streamingInsight}
+                  items={streamingSuggestions}
+                  mode="reply"
+                  stage={streamingStage}
+                  onCopy={handleCopy}
+                />
+              ) : (
+                <ReplySkeletonList subtitle={streamingStage || "正在结合当前对话脉络，为你生成这一轮回复…"} />
+              )
             ) : suggestions.length === 0 ? (
               <div className="warm-card flex flex-col items-center px-5 py-10 text-center">
                 <IllustrationEmptyReplies className="mb-3 size-15" />
@@ -385,17 +561,33 @@ export default function GuestReplyChatSession({ sessionId }: GuestReplyChatSessi
               </div>
             ) : (
               <div className="space-y-3">
-                {suggestions.map((suggestion) => (
-                  <ReplySuggestionCard
-                    key={suggestion.id}
-                    suggestion={suggestion}
-                    onCopy={handleCopy}
-                    onContinue={handleOpenAdopt}
-                    continueLabel="采用并继续"
-                    continueDisabled={isSessionEnded}
-                    compact
-                  />
-                ))}
+                {latestInsight && <SubtextInsightCard insight={latestInsight} mode="reply" compact />}
+                <ReplyDeck key={suggestions[0].id} items={suggestions}>
+                  {(suggestion) => (
+                    <ReplySuggestionCard
+                      key={suggestion.id}
+                      suggestion={suggestion}
+                      onCopy={handleCopy}
+                      onContinue={handleOpenAdopt}
+                      continueLabel="采用并继续"
+                      continueDisabled={isSessionEnded}
+                      onRefine={async (_s, goal) => {
+                        openGuestRegister(
+                          "注册解锁单条原地微调",
+                          `想把这句话改得「${goal.slice(0, 10)}…」？10 秒注册即可解锁微调并保存当前对话`,
+                        );
+                        return null;
+                      }}
+                      onSavePhrase={() =>
+                        openGuestRegister(
+                          "注册保存到个人话术库",
+                          "10 秒注册后即可收藏好用话术，并自动保留当前聊天记录",
+                        )
+                      }
+                      compact
+                    />
+                  )}
+                </ReplyDeck>
               </div>
             )}
           </section>
@@ -450,6 +642,16 @@ export default function GuestReplyChatSession({ sessionId }: GuestReplyChatSessi
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <QuickAuthDialog
+        open={authOpen}
+        onOpenChange={setAuthOpen}
+        defaultMode="register"
+        title={authReason.title}
+        description={authReason.description}
+        onSuccess={() => {
+          void migrateGuestSessionToAccount();
+        }}
+      />
     </div>
   );
 }

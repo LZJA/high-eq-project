@@ -140,7 +140,7 @@ export default function ReplyChatHistory() {
             {keyword ? "没有匹配的对话" : "还没有对话记录"}
           </p>
           <p className="mt-1.5 max-w-sm text-xs leading-5 text-muted-foreground">
-            {keyword ? "可以换个关键词试试" : "在工作台生成回复后，对话将自动保存在这里。"}
+            {keyword ? "可以换个关键词试试" : "生成回复后，对话将自动保存在这里。"}
           </p>
           <Button
             onClick={() => navigate("/app")}
