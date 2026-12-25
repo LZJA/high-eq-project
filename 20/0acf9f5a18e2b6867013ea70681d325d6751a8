@@ -1,0 +1,34 @@
+high-eq-front/client/src/components/paymentDialogState.ts
+  s_4d800b18dabe17::t_0c0e706e49c133 81-112
+high-eq-front/client/src/components/PaymentDialog.tsx
+  s_4d800b18dabe17::t_d7f9958ea46df1 20-21,31-32,34-35,96,101,106-129,156,203,214
+high-eq-front/client/src/pages/Orders.tsx
+  s_4d800b18dabe17::t_106fae001e12a7 11,16-17,112,115-126,129,291
+high-eq-front/client/src/components/PaymentActivationWatcher.tsx
+  s_4d800b18dabe17::t_22d9012593c740 1-44,46-70,74-96,98-224
+  s_4d800b18dabe17::t_0a0847c3d585d2 45,71-73,97
+high-eq-front/client/src/contexts/QuotaContext.tsx
+  s_4d800b18dabe17::t_7e411625cfef3a 25,37,56,66-81
+  s_4d800b18dabe17::t_7fb8e149b53996 82
+high-eq-front/client/src/App.tsx
+  s_4d800b18dabe17::t_ac5d1c51f45336 11,191
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.41",
+  "base_commit_sha": "200acf9f5a18e2b6867013ea70681d325d6751a8",
+  "prompts": {},
+  "sessions": {
+    "s_4d800b18dabe17": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "f6a2d3fd-d779-4859-a762-d6f1f67243a1",
+        "model": "gemini-4-neon-high"
+      },
+      "human_author": "lizijian <lizijian@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,devops.console.sdtyun.com,sd"
+      }
+    }
+  }
+}
