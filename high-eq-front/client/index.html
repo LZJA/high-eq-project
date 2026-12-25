@@ -12,8 +12,78 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="HighEQ" />
-    <meta name="theme-color" content="#faf8f4" />
+    <meta name="theme-color" content="#faf8f5" />
     <meta name="applicable-device" content="pc,mobile" />
+    <style>
+      html,
+      body {
+        background-color: #faf8f5;
+      }
+      html.dark,
+      html.dark body {
+        background-color: #171614;
+      }
+      html[data-app-boot="1"] #root[data-prerendered-route="/"] {
+        display: none !important;
+      }
+    </style>
+    <script>
+      (function () {
+        try {
+          var root = document.documentElement;
+          var pref = localStorage.getItem("theme");
+          var isDark = false;
+          if (pref === "dark") {
+            isDark = true;
+          } else if (pref === "light") {
+            isDark = false;
+          } else if (pref === "schedule") {
+            var startHour = 20;
+            var endHour = 7;
+            try {
+              var raw = localStorage.getItem("theme_schedule");
+              if (raw) {
+                var parsed = JSON.parse(raw);
+                var s = Number(parsed && parsed.startHour);
+                var e = Number(parsed && parsed.endHour);
+                if (
+                  Number.isInteger(s) &&
+                  s >= 0 &&
+                  s <= 23 &&
+                  Number.isInteger(e) &&
+                  e >= 0 &&
+                  e <= 23 &&
+                  s !== e
+                ) {
+                  startHour = s;
+                  endHour = e;
+                }
+              }
+            } catch (_) {}
+            var hour = new Date().getHours();
+            isDark =
+              startHour > endHour
+                ? hour >= startHour || hour < endHour
+                : hour >= startHour && hour < endHour;
+          } else {
+            isDark =
+              window.matchMedia &&
+              window.matchMedia("(prefers-color-scheme: dark)").matches;
+          }
+          root.classList.toggle("dark", isDark);
+          root.style.colorScheme = isDark ? "dark" : "light";
+          root.style.backgroundColor = isDark ? "#171614" : "#faf8f5";
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) {
+            meta.setAttribute("content", isDark ? "#171614" : "#faf8f5");
+          }
+          var pathname = location.pathname || "/";
+          if (pathname !== "/" && pathname !== "/index.html") {
+            root.setAttribute("data-app-boot", "1");
+          }
+        } catch (_) {}
+      })();
+    </script>
 
     <!-- SEO:PAGE_START -->
     <title>HighEQ 高情商回复生成助手 - 5条候选、截图识别和继续聊</title>

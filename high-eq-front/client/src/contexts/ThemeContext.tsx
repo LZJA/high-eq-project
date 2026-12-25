@@ -116,13 +116,14 @@ export function ThemeProvider({
     const isDark = theme === "dark";
     document.documentElement.classList.toggle("dark", isDark);
     document.documentElement.style.colorScheme = isDark ? "dark" : "light";
+    document.documentElement.style.backgroundColor = isDark ? "#171614" : "#faf8f5";
     let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (!meta) {
       meta = document.createElement("meta");
       meta.name = "theme-color";
       document.head.appendChild(meta);
     }
-    meta.content = isDark ? "#18181b" : "#faf8f4";
+    meta.content = isDark ? "#171614" : "#faf8f5";
   }, [theme]);
 
   const setPreference = (next: ThemePreference) => {

@@ -3,11 +3,24 @@ import App from "./App";
 import "./index.css";
 
 const rootElement = document.getElementById("root")!;
+const prerenderedRoute = rootElement.getAttribute("data-prerendered-route");
+const currentPath = window.location.pathname || "/";
 
-const publicRoute = ["/", "/talktype", "/high-eq-reply"].includes(window.location.pathname);
-if (publicRoute && rootElement.hasChildNodes()) {
+const publicRoute = ["/", "/talktype", "/high-eq-reply"].includes(currentPath);
+const canHydrate =
+  publicRoute &&
+  rootElement.hasChildNodes() &&
+  (!prerenderedRoute || prerenderedRoute === currentPath);
+
+if (canHydrate) {
+  document.documentElement.removeAttribute("data-app-boot");
   hydrateRoot(rootElement, <App />);
 } else {
+  if (rootElement.hasChildNodes()) {
+    rootElement.replaceChildren();
+  }
+  rootElement.removeAttribute("data-prerendered-route");
+  document.documentElement.removeAttribute("data-app-boot");
   createRoot(rootElement).render(<App />);
 }
 

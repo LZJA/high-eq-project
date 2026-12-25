@@ -535,7 +535,10 @@ async function main() {
       const prerenderedHtml = indexHtml
         .replace(seoBlockPattern, renderSeoBlock(pageSeo[route.path]))
         .replace(noscriptBlockPattern, "\n    ")
-        .replace('<div id="root"></div>', `<div id="root">${rootHtml}</div>`);
+        .replace(
+          '<div id="root"></div>',
+          `<div id="root" data-prerendered-route="${route.path}">${rootHtml}</div>`
+        );
 
       const outputPath = path.join(distDir, route.output);
       await fs.mkdir(path.dirname(outputPath), { recursive: true });
