@@ -93,17 +93,8 @@ export function PaymentDialog({
     setActivated(true);
     forgetPaymentAttempt(sessionStorage);
     await refreshQuota();
-    const shouldRedirect = shouldRedirectToWorkspaceAfterPayment(location);
-    toast.success(
-      shouldRedirect
-        ? `${tier === "lite" ? "Lite" : "PRO"} 会员已自动开通生效，正在进入回复工作台`
-        : `${tier === "lite" ? "Lite" : "PRO"} 会员已自动开通生效！`,
-    );
-    onOpenChange(false);
-    if (shouldRedirect) {
-      setLocation("/app");
-    }
-  }, [location, onOpenChange, refreshQuota, setLocation, tier]);
+    toast.success(`${tier === "lite" ? "Lite" : "PRO"} 会员已开通生效！`);
+  }, [refreshQuota, tier]);
 
   useEffect(() => {
     if (!open) return;
@@ -366,10 +357,10 @@ export function PaymentDialog({
             <div className="space-y-3 py-6 text-center">
               <CheckCircle2 className="mx-auto size-12 text-tone-sage" />
               <p className="text-base font-semibold text-foreground">
-                {tier === "lite" ? "Lite" : "Pro"} 会员已自动开通！
+                {tier === "lite" ? "Lite" : "PRO"} 会员已升级成功！
               </p>
               <p className="text-xs leading-5 text-muted-foreground">
-                您的每日点数与聊天截图模型已立即生效，关闭弹窗即可继续使用。
+                您的每日点数与聊天截图模型已立即生效，点击下方「立即去使用」即可进入回复工作台。
               </p>
             </div>
           ) : (

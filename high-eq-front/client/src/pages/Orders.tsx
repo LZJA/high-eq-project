@@ -7,9 +7,17 @@ import { PageShell } from "@/components/PageShell";
 import { QuotaIndicator } from "@/components/QuotaIndicator";
 import { PaymentDialog } from "@/components/PaymentDialog";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "sonner";
-import { Check, Crown } from "lucide-react";
+import { Check, CheckCircle2, Crown } from "lucide-react";
 import { PRICING_PLANS } from "@/data/pricingPlans";
 import { IconMembership, IllustrationEmptyRecords } from "@/components/icons/BrandIcons";
 import {
@@ -83,6 +91,7 @@ export default function Orders() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoadingOrders, setIsLoadingOrders] = useState(true);
   const [paymentTier, setPaymentTier] = useState<"lite" | "pro" | null>(null);
+  const [activatedTier, setActivatedTier] = useState<"lite" | "pro" | null>(null);
   const { quota, refresh } = useQuota();
   const prevQuotaSignatureRef = useRef<string | null>(null);
 
@@ -129,9 +138,9 @@ export default function Orders() {
   }, [quota, loadOrders]);
 
   useEffect(() => {
-    // 当支付弹窗打开时，由 PaymentDialog 独立负责核账监听与跳转，避免重复轮询和竞态弹窗
-    if (paymentTier !== null) return;
-    if (!orders.some((o) => ["SUBMITTED", "PENDING"].includes(o.status))) return;
+    // 当支付弹窗或升级成功弹窗打开时，暂停订单页轮询，避免重复检测
+    if (paymentTier !== null || activatedTier !== null) return;
+    if (!orders.some((o) => o.status === "SUBMITTED")) return;
     let cancelled = false;
     const poll = () => {
       if (cancelled || document.hidden) return;
@@ -141,17 +150,17 @@ export default function Orders() {
           if (cancelled) return;
           if (r.code === 200) {
             const nextOrders: Order[] = r.data || [];
-            const newlyActivated = nextOrders.some(
+            const newlyActivatedOrder = nextOrders.find(
               (n) =>
                 isActivatedOrderStatus(n.status) &&
                 orders.some((prev) => prev.id === n.id && !isActivatedOrderStatus(prev.status)),
             );
             setOrders(nextOrders);
-            if (newlyActivated) {
+            if (newlyActivatedOrder) {
               void refresh();
-              toast.success("核账通过！会员权益已自动生效，正在进入回复工作台");
-              setPaymentTier(null);
-              setLocation("/app");
+              const nextTier = newlyActivatedOrder.tier === "pro" ? "pro" : "lite";
+              setActivatedTier(nextTier);
+              toast.success(`${nextTier === "lite" ? "Lite" : "PRO"} 会员已开通生效！`);
             }
           }
         })
@@ -167,7 +176,7 @@ export default function Orders() {
       clearInterval(id);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [orders, paymentTier, refresh, setLocation]);
+  }, [orders, paymentTier, activatedTier, refresh]);
 
   const currentTierName =
     quota?.tier === "pro" ? "PRO 专业会员" : quota?.tier === "lite" ? "Lite 轻享会员" : "免费体验版";
@@ -317,7 +326,9 @@ export default function Orders() {
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-base font-semibold text-foreground">我的订单</h2>
             <span className="text-xs text-muted-foreground">
-              {orders.some((o) => ["SUBMITTED", "PENDING"].includes(o.status)) ? "每 10 秒更新 · " : ""}
+              {orders.some((o) => o.status === "SUBMITTED") && activatedTier === null
+                ? "每 10 秒更新 · "
+                : ""}
               共 {orders.length} 笔
             </span>
           </div>
@@ -384,6 +395,45 @@ export default function Orders() {
           }}
         />
       )}
+
+      <Dialog
+        open={activatedTier !== null}
+        onOpenChange={(open) => {
+          if (!open) setActivatedTier(null);
+        }}
+      >
+        <DialogContent className="w-[calc(100%-1.5rem)] max-w-sm rounded-2xl border-border p-6 text-center">
+          <DialogHeader className="items-center text-center">
+            <CheckCircle2 className="mx-auto mb-2 size-12 text-tone-sage" />
+            <DialogTitle className="text-base font-semibold text-foreground">
+              {activatedTier === "pro" ? "PRO" : "Lite"} 会员已升级成功！
+            </DialogTitle>
+            <DialogDescription className="mt-1 text-xs leading-5 text-muted-foreground">
+              您的会员权益与每日点数已立即生效，点击下方按钮即可前往回复工作台使用。
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="mt-2 flex-col gap-2 sm:flex-col">
+            <Button
+              type="button"
+              className="h-10 w-full rounded-xl bg-primary text-primary-foreground hover:bg-primary/92"
+              onClick={() => {
+                setActivatedTier(null);
+                setLocation("/app");
+              }}
+            >
+              立即去使用
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              className="h-8 w-full rounded-xl text-xs text-muted-foreground"
+              onClick={() => setActivatedTier(null)}
+            >
+              留在本页查看订单
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </PageShell>
   );
 }
