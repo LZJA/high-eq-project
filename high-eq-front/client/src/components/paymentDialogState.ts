@@ -110,6 +110,49 @@ export function emitPaymentActivated(detail: PaymentLifecycleDetail) {
   window.dispatchEvent(new CustomEvent(PAYMENT_ACTIVATED_EVENT, { detail }));
 }
 
+export const PAYMENT_POLL_FAST_INTERVAL_MS = 15_000;
+export const PAYMENT_POLL_SLOW_INTERVAL_MS = 30_000;
+export const PAYMENT_POLL_FAST_ATTEMPTS = 8; // 8 * 15s = 2 min
+export const PAYMENT_POLL_MAX_ATTEMPTS = 14; // + 6 * 30s = 5 min total
+export const PAYMENT_EVENT_CHECK_THROTTLE_MS = 15_000;
+
+/**
+ * 手动核账场景的短窗口退避轮询间隔：
+ * - 前 2 分钟（0~7 次）：每 15 秒查一次
+ * - 第 2~5 分钟（8~13 次）：每 30 秒查一次
+ * - 超过 5 分钟（>= 14 次）：返回 null，自动停止定时轮询，转为纯事件按需检测
+ */
+export function getNextPaymentPollDelayMs(attemptIndex: number): number | null {
+  if (attemptIndex < 0) return PAYMENT_POLL_FAST_INTERVAL_MS;
+  if (attemptIndex < PAYMENT_POLL_FAST_ATTEMPTS) return PAYMENT_POLL_FAST_INTERVAL_MS;
+  if (attemptIndex < PAYMENT_POLL_MAX_ATTEMPTS) return PAYMENT_POLL_SLOW_INTERVAL_MS;
+  return null;
+}
+
+/**
+ * 根据订单提交时间推算初始退避进度，避免刷新页面后对几小时前的旧待核账单重启 5 分钟定时轮询。
+ */
+export function getInitialPollAttemptFromSubmittedTime(
+  submittedTime?: string | null,
+  nowMs: number = Date.now(),
+): number {
+  if (!submittedTime) return 0;
+  const parsed = Date.parse(submittedTime.includes("T") ? submittedTime : submittedTime.replace(" ", "T"));
+  if (Number.isNaN(parsed)) return 0;
+  const elapsedMs = Math.max(0, nowMs - parsed);
+  const fastWindowMs = PAYMENT_POLL_FAST_ATTEMPTS * PAYMENT_POLL_FAST_INTERVAL_MS;
+  const slowWindowMs =
+    (PAYMENT_POLL_MAX_ATTEMPTS - PAYMENT_POLL_FAST_ATTEMPTS) * PAYMENT_POLL_SLOW_INTERVAL_MS;
+  if (elapsedMs >= fastWindowMs + slowWindowMs) {
+    return PAYMENT_POLL_MAX_ATTEMPTS;
+  }
+  if (elapsedMs >= fastWindowMs) {
+    const slowElapsed = Math.floor((elapsedMs - fastWindowMs) / PAYMENT_POLL_SLOW_INTERVAL_MS);
+    return Math.min(PAYMENT_POLL_MAX_ATTEMPTS, PAYMENT_POLL_FAST_ATTEMPTS + slowElapsed);
+  }
+  return Math.floor(elapsedMs / PAYMENT_POLL_FAST_INTERVAL_MS);
+}
+
 export function isActivatedOrderStatus(status: string) {
   return status === "ACTIVATED" || status === "MAILED" || status === "ISSUED";
 }

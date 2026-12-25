@@ -5,8 +5,10 @@ import {
   forgetPaymentAttempt,
   getDefaultQrImageUrl,
   getInitialPaymentEmail,
+  getInitialPollAttemptFromSubmittedTime,
   getLiteToProConversionPreview,
   getMobilePaymentHref,
+  getNextPaymentPollDelayMs,
   getPaymentButtonLabel,
   getPaymentDialogStage,
   getQrDownloadFilename,
@@ -154,5 +156,18 @@ describe("payment dialog state", () => {
     expect(getLiteToProConversionPreview("pro", thirtyDays, "pro")).toBeNull();
     expect(getLiteToProConversionPreview("lite", thirtyDays, "lite")).toBeNull();
     expect(getLiteToProConversionPreview("lite", 0, "pro")).toBeNull();
+  });
+
+  it("backs off manual reconciliation polling and stops automatically after 5 minutes", () => {
+    expect(getNextPaymentPollDelayMs(0)).toBe(15_000);
+    expect(getNextPaymentPollDelayMs(7)).toBe(15_000);
+    expect(getNextPaymentPollDelayMs(8)).toBe(30_000);
+    expect(getNextPaymentPollDelayMs(13)).toBe(30_000);
+    expect(getNextPaymentPollDelayMs(14)).toBeNull();
+
+    const now = Date.parse("2026-12-26T00:10:00");
+    expect(getInitialPollAttemptFromSubmittedTime("2026-12-26T00:09:50", now)).toBe(0);
+    expect(getInitialPollAttemptFromSubmittedTime("2026-12-26T00:07:30", now)).toBe(9);
+    expect(getInitialPollAttemptFromSubmittedTime("2026-12-25T21:00:00", now)).toBe(14);
   });
 });

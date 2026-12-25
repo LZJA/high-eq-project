@@ -55,6 +55,7 @@ export function PaymentDialog({
   const [initError, setInitError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [savingQr, setSavingQr] = useState(false);
+  const [checkingStatus, setCheckingStatus] = useState(false);
   const [copiedUser, setCopiedUser] = useState(false);
   const [activated, setActivated] = useState(false);
   const handledActivationRef = useRef(false);
@@ -133,53 +134,34 @@ export function PaymentDialog({
     setOrder(null);
     setCopiedUser(false);
     setSavingQr(false);
+    setCheckingStatus(false);
     setActivated(false);
     void initOrder();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, tier]);
 
-  // 等待核账期间每 10 秒轮询一次（切回页面时也会立即检查），核账通过后自动刷新配额、关闭弹窗并跳转到回复工作台
-  useEffect(() => {
-    if (!open || !order || order.status !== "SUBMITTED" || activated) return;
-    let cancelled = false;
-    let checking = false;
-
-    const checkOrderStatus = async () => {
-      if (cancelled || checking || document.hidden || handledActivationRef.current) return;
-      checking = true;
-      try {
-        const res = await paymentAPI.getMyOrders();
-        if (cancelled || handledActivationRef.current) return;
-        const latest = (res?.data || []).find((item: PaymentOrder) => item.id === order.id);
-        if (latest && isActivatedOrderStatus(latest.status)) {
-          setOrder(latest);
-          await finishActivation(latest.id);
-        }
-      } catch {
-        // ignore transient poll errors
-      } finally {
-        checking = false;
+  // 手动点击刷新核账状态（定时退避轮询与切回页面检测统一由全局 PaymentActivationWatcher 负责）
+  const checkStatusManually = async () => {
+    if (!order || checkingStatus || handledActivationRef.current) return;
+    setCheckingStatus(true);
+    try {
+      const res = await paymentAPI.getMyOrders();
+      const latest = (res?.data || []).find((item: PaymentOrder) => item.id === order.id);
+      if (latest && isActivatedOrderStatus(latest.status)) {
+        setOrder(latest);
+        await finishActivation(latest.id);
+        return;
       }
-    };
-
-    const timer = window.setInterval(() => {
-      void checkOrderStatus();
-    }, 10000);
-    const handleVisibilityOrFocus = () => {
-      if (!document.hidden) {
-        void checkOrderStatus();
+      if (latest) {
+        setOrder(latest);
       }
-    };
-    document.addEventListener("visibilitychange", handleVisibilityOrFocus);
-    window.addEventListener("focus", handleVisibilityOrFocus);
-
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", handleVisibilityOrFocus);
-      window.removeEventListener("focus", handleVisibilityOrFocus);
-    };
-  }, [open, order, activated, finishActivation]);
+      toast.info("管理员正在核账中，到账后会自动为您开通");
+    } catch {
+      toast.error("刷新状态失败，请稍后重试");
+    } finally {
+      setCheckingStatus(false);
+    }
+  };
 
   const submitOrder = async () => {
     if (loading) return;
@@ -423,9 +405,22 @@ export function PaymentDialog({
 
               {order?.status === "SUBMITTED" && (
                 <div className="rounded-xl border border-tone-sage-border bg-tone-sage-soft px-3 py-2.5 text-xs leading-5 text-tone-sage">
-                  <p className="font-semibold">已通知管理员核账，到账后自动开通</p>
-                  <p className="mt-0.5 text-[11px] opacity-90">
-                    核对到账后会自动为账号 <strong>{user?.username}</strong> 开通会员，本窗口每 10 秒自动检测生效状态。若刚才未完成付款，可重新扫码。
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="font-semibold">已通知管理员核账，到账后自动开通</p>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => void checkStatusManually()}
+                      disabled={checkingStatus}
+                      className="h-6 shrink-0 gap-1 rounded-md px-2 text-[11px] text-tone-sage hover:bg-card/60 hover:text-tone-sage"
+                    >
+                      <RefreshCw className={`size-3 ${checkingStatus ? "animate-spin" : ""}`} />
+                      {checkingStatus ? "刷新中" : "刷新状态"}
+                    </Button>
+                  </div>
+                  <p className="mt-1 text-[11px] opacity-90">
+                    核对到账后会自动为账号 <strong>{user?.username}</strong> 开通会员；前 5 分钟自动检测，之后切回页面或点击「刷新状态」即可立即同步。若刚才未完成付款，可重新扫码。
                   </p>
                 </div>
               )}

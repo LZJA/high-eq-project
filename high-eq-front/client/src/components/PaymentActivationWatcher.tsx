@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
@@ -17,9 +17,13 @@ import {
 import {
   emitPaymentActivated,
   forgetPaymentAttempt,
+  getInitialPollAttemptFromSubmittedTime,
+  getNextPaymentPollDelayMs,
   isActivatedOrderStatus,
   isPaymentDialogCurrentlyOpen,
   PAYMENT_ACTIVATED_EVENT,
+  PAYMENT_EVENT_CHECK_THROTTLE_MS,
+  PAYMENT_POLL_MAX_ATTEMPTS,
   PAYMENT_SUBMITTED_EVENT,
   PaymentLifecycleDetail,
   PaymentTier,
@@ -27,84 +31,62 @@ import {
 } from "./paymentDialogState";
 
 /**
- * 全局支付核账生效监听器：
- * 只要当前登录账号存在「等待核账（SUBMITTED）」的订单，无论用户切换到哪个页面，
- * 都会在后台每 10 秒（以及切回 App/标签页时立即）检测是否已核账生效。
- * 一旦生效：立即停止轮询、刷新全局配额，并在支付弹窗未打开时弹出「升级成功」提示弹窗。
+ * 全局支付核账生效监听器（低资源占用）：
+ * 1. 无待核账（SUBMITTED）订单时：0 定时轮询。
+ * 2. 有待核账订单时：前 2 分钟每 15s 查一次、第 2~5 分钟每 30s 查一次，满 5 分钟自动停止定时轮询；
+ * 3. 超过 5 分钟后转为纯事件按需检测：仅在用户切回 App/标签页或切换路由时（15s 节流）查 1 次；
+ * 4. 任一途径检测到核账生效后：立即停止一切轮询、刷新全局配额，并在支付弹窗未打开时弹出升级成功弹窗（不自动跳转）。
  */
 export function PaymentActivationWatcher() {
   const { isAuthenticated, user } = useAuth();
   const { refresh: refreshQuota } = useQuota();
   const [location, setLocation] = useLocation();
   const [activatedTier, setActivatedTier] = useState<PaymentTier | null>(null);
-  const [watchTick, setWatchTick] = useState(0);
 
   const trackedSubmittedIdsRef = useRef<Set<string>>(new Set());
   const handledActivatedIdsRef = useRef<Set<string>>(new Set());
+  const pollAttemptRef = useRef(0);
+  const timerIdRef = useRef<number | null>(null);
   const checkingRef = useRef(false);
-  const stopPollingRef = useRef<() => void>(() => {});
+  const lastCheckAtRef = useRef(0);
+  const mountedRef = useRef(true);
 
-  // 用户退出或切换账号时清空状态
-  useEffect(() => {
-    trackedSubmittedIdsRef.current.clear();
-    handledActivatedIdsRef.current.clear();
-    setActivatedTier(null);
-  }, [isAuthenticated, user?.id]);
+  const clearScheduledPoll = useCallback(() => {
+    if (timerIdRef.current !== null) {
+      window.clearTimeout(timerIdRef.current);
+      timerIdRef.current = null;
+    }
+  }, []);
 
-  // 监听支付提交/弹窗已处理的生效事件
-  useEffect(() => {
-    if (!isAuthenticated) return;
+  const checkOrdersRef = useRef<(scheduleNext: boolean) => Promise<void>>(async () => {});
 
-    const onSubmitted = (event: Event) => {
-      const detail = (event as CustomEvent<PaymentLifecycleDetail>).detail;
-      if (detail?.orderId) {
-        trackedSubmittedIdsRef.current.add(detail.orderId);
+  const scheduleNextPoll = useCallback(() => {
+    clearScheduledPoll();
+    if (!mountedRef.current || trackedSubmittedIdsRef.current.size === 0) return;
+    const delayMs = getNextPaymentPollDelayMs(pollAttemptRef.current);
+    if (delayMs === null) return;
+    pollAttemptRef.current += 1;
+    timerIdRef.current = window.setTimeout(() => {
+      timerIdRef.current = null;
+      void checkOrdersRef.current(true);
+    }, delayMs);
+  }, [clearScheduledPoll]);
+
+  const checkOrders = useCallback(
+    async (scheduleNext: boolean) => {
+      if (!mountedRef.current || !isAuthenticated || checkingRef.current || document.hidden) {
+        return;
       }
-      setWatchTick((tick) => tick + 1);
-    };
-
-    const onActivated = (event: Event) => {
-      const detail = (event as CustomEvent<PaymentLifecycleDetail>).detail;
-      if (detail?.orderId) {
-        trackedSubmittedIdsRef.current.delete(detail.orderId);
-        handledActivatedIdsRef.current.add(detail.orderId);
-        if (trackedSubmittedIdsRef.current.size === 0) {
-          stopPollingRef.current();
-        }
-      }
-    };
-
-    window.addEventListener(PAYMENT_SUBMITTED_EVENT, onSubmitted);
-    window.addEventListener(PAYMENT_ACTIVATED_EVENT, onActivated);
-    return () => {
-      window.removeEventListener(PAYMENT_SUBMITTED_EVENT, onSubmitted);
-      window.removeEventListener(PAYMENT_ACTIVATED_EVENT, onActivated);
-    };
-  }, [isAuthenticated]);
-
-  // 登录初始化 & 提交订单后检查是否存在 SUBMITTED 订单，仅在有待核账订单时才启动轮询
-  useEffect(() => {
-    if (!isAuthenticated) return;
-    let cancelled = false;
-    let intervalId: number | null = null;
-
-    const stopPolling = () => {
-      if (intervalId !== null) {
-        window.clearInterval(intervalId);
-        intervalId = null;
-      }
-    };
-    stopPollingRef.current = stopPolling;
-
-    const checkOrders = async () => {
-      if (cancelled || checkingRef.current || document.hidden) return;
       checkingRef.current = true;
+      lastCheckAtRef.current = Date.now();
       try {
         const res = await paymentAPI.getMyOrders();
-        if (cancelled) return;
+        if (!mountedRef.current) return;
         const list: PaymentOrder[] = res?.data || [];
 
         const currentSubmitted = list.filter((item) => item.status === "SUBMITTED");
+        const hadTrackedBefore = trackedSubmittedIdsRef.current.size > 0;
+
         for (const item of currentSubmitted) {
           trackedSubmittedIdsRef.current.add(item.id);
         }
@@ -132,46 +114,124 @@ export function PaymentActivationWatcher() {
           await refreshQuota();
           emitPaymentActivated({ orderId: newlyActivated.id, tier: nextTier });
 
-          // 如果 PaymentDialog 正在展示，由 PaymentDialog 自己切换为升级成功视图，避免双弹窗
           if (!isPaymentDialogCurrentlyOpen()) {
             setActivatedTier(nextTier);
             toast.success(`${nextTier === "pro" ? "PRO" : "Lite"} 会员已开通生效！`);
           }
         }
 
-        // 若已无待核账订单，立即停止轮询
         if (trackedSubmittedIdsRef.current.size === 0) {
-          stopPolling();
-        } else if (intervalId === null && !cancelled) {
-          intervalId = window.setInterval(() => {
-            void checkOrders();
-          }, 10000);
+          clearScheduledPoll();
+          pollAttemptRef.current = 0;
+          return;
+        }
+
+        // 首次从历史列表发现待核账订单时，按提交时间对齐退避进度，避免给几小时前的旧单重启 5 分钟定时轮询
+        if (!hadTrackedBefore && currentSubmitted.length > 0) {
+          const newestSubmitted = currentSubmitted[0];
+          pollAttemptRef.current = getInitialPollAttemptFromSubmittedTime(
+            newestSubmitted.submittedTime || newestSubmitted.createTime,
+          );
+        }
+
+        if (scheduleNext) {
+          scheduleNextPoll();
         }
       } catch {
-        // ignore transient network errors
+        // 瞬时网络异常时若仍在退避窗口内，继续按计划尝试下一次
+        if (scheduleNext && trackedSubmittedIdsRef.current.size > 0) {
+          scheduleNextPoll();
+        }
       } finally {
         checkingRef.current = false;
       }
+    },
+    [isAuthenticated, refreshQuota, clearScheduledPoll, scheduleNextPoll],
+  );
+
+  checkOrdersRef.current = checkOrders;
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      clearScheduledPoll();
+    };
+  }, [clearScheduledPoll]);
+
+  // 登录或切换账号时初始化一次检查
+  useEffect(() => {
+    clearScheduledPoll();
+    trackedSubmittedIdsRef.current.clear();
+    handledActivatedIdsRef.current.clear();
+    pollAttemptRef.current = 0;
+    lastCheckAtRef.current = 0;
+    setActivatedTier(null);
+
+    if (!isAuthenticated) return;
+    void checkOrders(true);
+  }, [isAuthenticated, user?.id, clearScheduledPoll, checkOrders]);
+
+  // 监听提交支付 / 弹窗手动刷出已生效事件
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    const onSubmitted = (event: Event) => {
+      const detail = (event as CustomEvent<PaymentLifecycleDetail>).detail;
+      if (detail?.orderId) {
+        trackedSubmittedIdsRef.current.add(detail.orderId);
+      }
+      // 新提交的核账订单开启新一轮 5 分钟退避窗口
+      pollAttemptRef.current = 0;
+      scheduleNextPoll();
     };
 
-    void checkOrders();
-
-    const onVisibleOrFocus = () => {
-      if (!document.hidden && trackedSubmittedIdsRef.current.size > 0) {
-        void checkOrders();
+    const onActivated = (event: Event) => {
+      const detail = (event as CustomEvent<PaymentLifecycleDetail>).detail;
+      if (detail?.orderId) {
+        trackedSubmittedIdsRef.current.delete(detail.orderId);
+        handledActivatedIdsRef.current.add(detail.orderId);
+        if (trackedSubmittedIdsRef.current.size === 0) {
+          clearScheduledPoll();
+          pollAttemptRef.current = 0;
+        }
       }
     };
 
-    document.addEventListener("visibilitychange", onVisibleOrFocus);
-    window.addEventListener("focus", onVisibleOrFocus);
-
+    window.addEventListener(PAYMENT_SUBMITTED_EVENT, onSubmitted);
+    window.addEventListener(PAYMENT_ACTIVATED_EVENT, onActivated);
     return () => {
-      cancelled = true;
-      stopPolling();
-      document.removeEventListener("visibilitychange", onVisibleOrFocus);
-      window.removeEventListener("focus", onVisibleOrFocus);
+      window.removeEventListener(PAYMENT_SUBMITTED_EVENT, onSubmitted);
+      window.removeEventListener(PAYMENT_ACTIVATED_EVENT, onActivated);
     };
-  }, [isAuthenticated, user?.id, watchTick, refreshQuota]);
+  }, [isAuthenticated, clearScheduledPoll, scheduleNextPoll]);
+
+  // 事件按需检测 1：切回 App / 浏览器标签页时（15s 节流），若有待核账订单则立刻查 1 次
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    const triggerEventCheck = () => {
+      if (document.hidden || trackedSubmittedIdsRef.current.size === 0) return;
+      if (Date.now() - lastCheckAtRef.current < PAYMENT_EVENT_CHECK_THROTTLE_MS) return;
+      const shouldResumeTimer = pollAttemptRef.current < PAYMENT_POLL_MAX_ATTEMPTS;
+      void checkOrders(shouldResumeTimer);
+    };
+
+    document.addEventListener("visibilitychange", triggerEventCheck);
+    window.addEventListener("focus", triggerEventCheck);
+    return () => {
+      document.removeEventListener("visibilitychange", triggerEventCheck);
+      window.removeEventListener("focus", triggerEventCheck);
+    };
+  }, [isAuthenticated, checkOrders]);
+
+  // 事件按需检测 2：用户切换页面时（15s 节流），若有待核账订单则顺带查 1 次
+  useEffect(() => {
+    if (!isAuthenticated || trackedSubmittedIdsRef.current.size === 0) return;
+    if (Date.now() - lastCheckAtRef.current < PAYMENT_EVENT_CHECK_THROTTLE_MS) return;
+    const shouldResumeTimer = pollAttemptRef.current < PAYMENT_POLL_MAX_ATTEMPTS;
+    void checkOrders(shouldResumeTimer);
+  }, [location, isAuthenticated, checkOrders]);
 
   const shouldNavigateToWorkspace = shouldRedirectToWorkspaceAfterPayment(location);
 
