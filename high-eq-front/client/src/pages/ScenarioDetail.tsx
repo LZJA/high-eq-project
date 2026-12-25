@@ -155,7 +155,7 @@ export default function ScenarioDetail({ slug }: { slug: string }) {
               <span className="text-foreground">{scenario.shortTitle}</span>
             </nav>
 
-            <span className="inline-flex rounded-full border border-[#D5DDF7] bg-[#EEF1FB] px-3 py-1 text-xs font-medium text-[#3444B5]">
+            <span className="inline-flex rounded-full border border-tone-indigo-border bg-tone-indigo-soft px-3 py-1 text-xs font-medium text-tone-indigo">
               {scenario.category} · 实用话术指南
             </span>
 
@@ -194,7 +194,7 @@ export default function ScenarioDetail({ slug }: { slug: string }) {
           {/* 常见踩坑对比 */}
           <section aria-labelledby="avoid-heading">
             <div className="flex items-center gap-2">
-              <TriangleAlert className="size-4.5 text-[#C4553A]" />
+              <TriangleAlert className="size-4.5 text-tone-coral" />
               <h2 id="avoid-heading" className="text-lg font-bold text-foreground sm:text-xl">
                 先避坑：这 2 种回法容易越回越僵
               </h2>
@@ -203,9 +203,9 @@ export default function ScenarioDetail({ slug }: { slug: string }) {
               {scenario.avoidExamples.map((item) => (
                 <div
                   key={item.text}
-                  className="rounded-2xl border border-[#F5D5C9] bg-[#FDF2EE]/75 p-4 dark:border-[#C4553A]/35 dark:bg-[#C4553A]/10 sm:p-5"
+                  className="rounded-2xl border border-tone-coral-border bg-tone-coral-soft/75 p-4 dark:border-[#C4553A]/35 dark:bg-[#C4553A]/10 sm:p-5"
                 >
-                  <span className="inline-flex rounded-full bg-[#C4553A]/12 px-2.5 py-0.5 text-[11px] font-semibold text-[#C4553A]">
+                  <span className="inline-flex rounded-full bg-[#C4553A]/12 px-2.5 py-0.5 text-[11px] font-semibold text-tone-coral">
                     不建议这样回
                   </span>
                   <p className="mt-2.5 text-sm font-medium leading-6 text-foreground">
@@ -252,7 +252,7 @@ export default function ScenarioDetail({ slug }: { slug: string }) {
                         onClick={() => handleCopy(reply.text, index)}
                         className={`h-8 shrink-0 gap-1 rounded-lg px-2.5 text-xs shadow-none ${
                           isCopied
-                            ? "border-[#CCE5D6] bg-[#EEF6F1] text-[#2C6E4F]"
+                            ? "border-tone-sage-border bg-tone-sage-soft text-tone-sage"
                             : "border-border bg-card"
                         }`}
                       >
@@ -276,7 +276,7 @@ export default function ScenarioDetail({ slug }: { slug: string }) {
           {/* 3 个底层沟通原则 */}
           <section aria-labelledby="principles-heading">
             <div className="flex items-center gap-2">
-              <Lightbulb className="size-4.5 text-[#A56312]" />
+              <Lightbulb className="size-4.5 text-tone-amber" />
               <h2
                 id="principles-heading"
                 className="text-lg font-bold text-foreground sm:text-xl"

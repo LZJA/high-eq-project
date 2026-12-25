@@ -26,16 +26,16 @@ interface ConversionFunnelProps {
 
 const THEME_STYLES = {
   rose: {
-    badge: "bg-[#FDECEF] text-[#C43B5C]",
-    stepNum: "bg-[#FDF0F3] text-[#C43B5C] border-[#F6CFD9]",
+    badge: "bg-tone-rose-soft text-tone-rose",
+    stepNum: "bg-tone-rose-soft text-tone-rose border-tone-rose-border",
     bar: "from-[#E76F8B] to-[#F3A0B4]",
-    totalPct: "text-[#B84563] bg-[#FDF2F5]",
+    totalPct: "text-tone-rose bg-tone-rose-soft",
   },
   indigo: {
-    badge: "bg-[#EEF1FB] text-[#3444B5]",
-    stepNum: "bg-[#EEF1FB] text-[#3444B5] border-[#D5DDF7]",
+    badge: "bg-tone-indigo-soft text-tone-indigo",
+    stepNum: "bg-tone-indigo-soft text-tone-indigo border-tone-indigo-border",
     bar: "from-[#4A68D8] to-[#8AA0F5]",
-    totalPct: "text-[#3444B5] bg-[#EEF1FB]",
+    totalPct: "text-tone-indigo bg-tone-indigo-soft",
   },
 };
 
@@ -114,11 +114,11 @@ export default function ConversionFunnel({
                       上一步暂无人数
                     </span>
                   ) : dropped < 0 ? (
-                    <span className="inline-flex items-center rounded-md bg-[#EEF1FB] px-2 py-0.5 text-[11px] font-medium text-[#3444B5]">
+                    <span className="inline-flex items-center rounded-md bg-tone-indigo-soft px-2 py-0.5 text-[11px] font-medium text-tone-indigo">
                       含老客直接进入 · 较上步 +{Math.abs(dropped)} 人
                     </span>
                   ) : dropped === 0 ? (
-                    <span className="inline-flex items-center rounded-md bg-[#EEF6F1] px-2 py-0.5 text-[11px] font-medium text-[#2C6E4F]">
+                    <span className="inline-flex items-center rounded-md bg-tone-sage-soft px-2 py-0.5 text-[11px] font-medium text-tone-sage">
                       100% 进入下一步 · 无流失
                     </span>
                   ) : (
@@ -126,7 +126,7 @@ export default function ConversionFunnel({
                       <span
                         className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-medium ${
                           isBiggestDrop
-                            ? "bg-[#FDF2EE] text-[#C4553A]"
+                            ? "bg-tone-coral-soft text-tone-coral"
                             : "bg-secondary/80 text-muted-foreground"
                         }`}
                       >

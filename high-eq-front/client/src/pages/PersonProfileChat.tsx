@@ -392,7 +392,7 @@ export default function PersonProfileChat({ profileId }: PersonProfileChatProps)
           <div className="space-y-5">
             <div className="space-y-2">
               <label className="text-sm font-medium text-foreground">
-                {profile.name} 说了什么 <span className="text-[#D96B4F]">*</span>
+                {profile.name} 说了什么 <span className="text-tone-coral">*</span>
               </label>
               <div className="overflow-hidden rounded-xl border border-input bg-card focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15">
                 <Textarea
@@ -452,7 +452,7 @@ export default function PersonProfileChat({ profileId }: PersonProfileChatProps)
 
             <div className="space-y-2">
               <label className="text-sm font-medium text-foreground">
-                您的真实意图 <span className="text-[#D96B4F]">*</span>
+                您的真实意图 <span className="text-tone-coral">*</span>
               </label>
               <Textarea
                 placeholder="描述您想要达到的目的，比如：委婉拒绝、表达感谢、缓和气氛..."
@@ -563,13 +563,13 @@ export default function PersonProfileChat({ profileId }: PersonProfileChatProps)
                   onClick={handleToggleFavorite}
                   className={`h-8 rounded-lg border-border text-xs shadow-none ${
                     isGeneratedFavorite
-                      ? "border-[#F5D5C9] bg-[#FDF2EE] text-[#C4553A]"
+                      ? "border-tone-coral-border bg-tone-coral-soft text-tone-coral"
                       : "bg-card"
                   }`}
                 >
                   <Heart
                     className={`mr-1.5 size-3.5 ${
-                      isGeneratedFavorite ? "fill-[#D96B4F] text-[#D96B4F]" : ""
+                      isGeneratedFavorite ? "fill-[#D96B4F] text-tone-coral" : ""
                     }`}
                   />
                   {isGeneratedFavorite ? "已收藏" : "收藏本次"}

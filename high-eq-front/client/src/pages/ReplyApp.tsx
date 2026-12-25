@@ -504,7 +504,7 @@ export default function ReplyApp() {
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <label className="text-sm font-medium text-foreground">
-                  对方说了什么 <span className="text-[#D96B4F]">*</span>
+                  对方说了什么 <span className="text-tone-coral">*</span>
                 </label>
                 <span className="text-xs text-muted-foreground">支持直接粘贴截图</span>
               </div>
@@ -571,7 +571,7 @@ export default function ReplyApp() {
                             : "上传聊天截图"}
                       </span>
                       {!canUseImageModels && (
-                        <span className="rounded bg-[#FEF6E7] px-1 text-[10px] text-[#A56312]">
+                        <span className="rounded bg-tone-amber-soft px-1 text-[10px] text-tone-amber">
                           Lite+
                         </span>
                       )}
@@ -588,7 +588,7 @@ export default function ReplyApp() {
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
                 <label className="text-sm font-medium text-foreground">
-                  对方角色 <span className="text-[#D96B4F]">*</span>
+                  对方角色 <span className="text-tone-coral">*</span>
                 </label>
 
                 <DropdownMenu>
@@ -657,9 +657,9 @@ export default function ReplyApp() {
               </div>
 
               {selectedProfile && (
-                <div className="flex items-center justify-between gap-2 rounded-xl border border-[#D5DDF7] bg-[#EEF1FB]/75 px-3 py-2 text-xs">
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-tone-indigo-border bg-tone-indigo-soft/75 px-3 py-2 text-xs">
                   <div className="flex min-w-0 items-center gap-2">
-                    <span className="font-semibold text-[#3444B5]">
+                    <span className="font-semibold text-tone-indigo">
                       已关联档案：{selectedProfile.name}
                     </span>
                     {selectedProfile.relationship && (
@@ -693,8 +693,8 @@ export default function ReplyApp() {
                       onClick={() => handleSelectRole(role)}
                       className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
                         isActive
-                          ? "border-[#D5DDF7] bg-[#EEF1FB] text-[#3444B5]"
-                          : "border-border bg-card text-muted-foreground hover:border-[#D7CEBE] hover:bg-secondary/60 hover:text-foreground"
+                          ? "border-tone-indigo-border bg-tone-indigo-soft text-tone-indigo"
+                          : "border-border bg-card text-muted-foreground hover:border-tone-neutral-border hover:bg-secondary/60 hover:text-foreground"
                       }`}
                     >
                       {role}
@@ -707,7 +707,7 @@ export default function ReplyApp() {
             {/* 真实意图 + 快捷灵感胶囊 */}
             <div className="space-y-2">
               <label className="text-sm font-medium text-foreground">
-                您的真实意图 <span className="text-[#D96B4F]">*</span>
+                您的真实意图 <span className="text-tone-coral">*</span>
               </label>
               <Textarea
                 placeholder="说一句你心里真实想达到的效果，不用纠结措辞…"
@@ -854,7 +854,7 @@ export default function ReplyApp() {
                       key={example.title}
                       type="button"
                       onClick={() => handleApplyExample(example)}
-                      className="rounded-full border border-border bg-secondary/50 px-3 py-1.5 text-xs font-medium text-foreground/85 transition-colors hover:border-[#D5DDF7] hover:bg-[#EEF1FB] hover:text-[#3444B5]"
+                      className="rounded-full border border-border bg-secondary/50 px-3 py-1.5 text-xs font-medium text-foreground/85 transition-colors hover:border-tone-indigo-border hover:bg-tone-indigo-soft hover:text-tone-indigo"
                     >
                       {example.title}
                     </button>

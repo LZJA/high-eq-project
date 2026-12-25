@@ -116,8 +116,8 @@ export function AdminPaymentOrders() {
                     <span
                       className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-medium ${
                         order.tier.toUpperCase() === "PRO"
-                          ? "border-[#F4DFB4] bg-[#FEF6E7] text-[#A56312]"
-                          : "border-[#D5DDF7] bg-[#EEF1FB] text-[#3444B5]"
+                          ? "border-tone-amber-border bg-tone-amber-soft text-tone-amber"
+                          : "border-tone-indigo-border bg-tone-indigo-soft text-tone-indigo"
                       }`}
                     >
                       {order.tier.toUpperCase()}
@@ -149,7 +149,7 @@ export function AdminPaymentOrders() {
                   variant="outline"
                   onClick={() => setRejectTarget(order)}
                   disabled={loadingId === order.id}
-                  className="h-9 rounded-lg border-border bg-card text-xs shadow-none hover:bg-[#FDF2EE] hover:text-[#C4553A]"
+                  className="h-9 rounded-lg border-border bg-card text-xs shadow-none hover:bg-tone-coral-soft hover:text-tone-coral"
                 >
                   未到账
                 </Button>
@@ -201,8 +201,8 @@ export function AdminPaymentOrders() {
                     <span
                       className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-medium ${
                         order.tier.toUpperCase() === "PRO"
-                          ? "border-[#F4DFB4] bg-[#FEF6E7] text-[#A56312]"
-                          : "border-[#D5DDF7] bg-[#EEF1FB] text-[#3444B5]"
+                          ? "border-tone-amber-border bg-tone-amber-soft text-tone-amber"
+                          : "border-tone-indigo-border bg-tone-indigo-soft text-tone-indigo"
                       }`}
                     >
                       {order.tier.toUpperCase()}
@@ -226,7 +226,7 @@ export function AdminPaymentOrders() {
                         variant="outline"
                         onClick={() => setRejectTarget(order)}
                         disabled={loadingId === order.id}
-                        className="h-8 rounded-lg border-border bg-card text-xs shadow-none hover:bg-[#FDF2EE] hover:text-[#C4553A]"
+                        className="h-8 rounded-lg border-border bg-card text-xs shadow-none hover:bg-tone-coral-soft hover:text-tone-coral"
                       >
                         未到账
                       </Button>

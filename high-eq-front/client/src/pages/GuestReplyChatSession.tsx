@@ -372,7 +372,7 @@ export default function GuestReplyChatSession({ sessionId }: GuestReplyChatSessi
             <span className="text-[17px] font-bold tracking-tight text-foreground">HighEQ</span>
           </Link>
           <div className="flex items-center gap-2.5">
-            <span className="inline-flex items-center gap-1 rounded-full border border-[#F4DFB4] bg-[#FEF6E7] px-2.5 py-1 text-xs font-medium text-[#A56312]">
+            <span className="inline-flex items-center gap-1 rounded-full border border-tone-amber-border bg-tone-amber-soft px-2.5 py-1 text-xs font-medium text-tone-amber">
               <Zap className="size-3" />
               今日剩 {remainingQuota}/3 点
             </span>
@@ -409,7 +409,7 @@ export default function GuestReplyChatSession({ sessionId }: GuestReplyChatSessi
               <ArrowLeft className="mr-1.5 size-4" />
               返回上一页
             </Button>
-            <span className="inline-flex items-center rounded-full border border-[#D5DDF7] bg-[#EEF1FB] px-2.5 py-0.5 text-xs font-medium text-[#3444B5]">
+            <span className="inline-flex items-center rounded-full border border-tone-indigo-border bg-tone-indigo-soft px-2.5 py-0.5 text-xs font-medium text-tone-indigo">
               {isSessionEnded
                 ? "临时体验已到上限"
                 : `第 ${session.turnCount}/${session.maxTurnCount} 轮`}
@@ -417,7 +417,7 @@ export default function GuestReplyChatSession({ sessionId }: GuestReplyChatSessi
           </div>
         </div>
 
-        <div className="mb-4 rounded-2xl border border-[#D5DDF7] bg-[#EEF1FB]/65 px-4 py-2.5 text-xs leading-5 text-[#3444B5]">
+        <div className="mb-4 rounded-2xl border border-tone-indigo-border bg-tone-indigo-soft/65 px-4 py-2.5 text-xs leading-5 text-tone-indigo">
           游客继续聊仅保存在当前浏览器会话里，不会进入长期历史记录。登录后可使用完整继续聊与更多可用点数。
         </div>
 

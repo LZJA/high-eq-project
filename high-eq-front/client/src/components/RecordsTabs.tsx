@@ -34,7 +34,7 @@ export function RecordsTabs({ active }: RecordsTabsProps) {
             }`}
           >
             <Icon
-              className={`size-3.5 ${isActive && tab.key === "favorites" ? "text-[#D96B4F]" : ""}`}
+              className={`size-3.5 ${isActive && tab.key === "favorites" ? "text-tone-coral" : ""}`}
             />
             <span>{tab.label}</span>
           </Link>

@@ -22,6 +22,66 @@ export const ALIPAY_SCAN_SCHEME =
 
 const RESTRICTED_IN_APP_BROWSER_PATTERN = /MicroMessenger|QQ\/|Weibo|Aweme/i;
 
+export const LITE_PLAN_AMOUNT_CENTS = 499;
+export const PRO_PLAN_AMOUNT_CENTS = 999;
+
+export interface LiteToProConversionPreview {
+  remainingLiteSeconds: number;
+  convertedProSeconds: number;
+  remainingLiteLabel: string;
+  convertedProLabel: string;
+}
+
+function formatApproxDuration(seconds: number): string {
+  if (seconds <= 0) return "0 天";
+  if (seconds >= 12 * 3600) {
+    const days = Math.max(1, Math.round(seconds / 86400));
+    return `${days} 天`;
+  }
+  const hours = Math.max(1, Math.round(seconds / 3600));
+  return `${hours} 小时`;
+}
+
+export function getLiteToProConversionPreview(
+  currentTier?: string | null,
+  subscriptionRemainingSeconds?: number | null,
+  targetTier?: PaymentTier,
+): LiteToProConversionPreview | null {
+  if (
+    currentTier !== "lite" ||
+    targetTier !== "pro" ||
+    !subscriptionRemainingSeconds ||
+    subscriptionRemainingSeconds <= 0
+  ) {
+    return null;
+  }
+  const convertedProSeconds = Math.round(
+    (subscriptionRemainingSeconds * LITE_PLAN_AMOUNT_CENTS) / PRO_PLAN_AMOUNT_CENTS,
+  );
+  return {
+    remainingLiteSeconds: subscriptionRemainingSeconds,
+    convertedProSeconds,
+    remainingLiteLabel: formatApproxDuration(subscriptionRemainingSeconds),
+    convertedProLabel: formatApproxDuration(convertedProSeconds),
+  };
+}
+
+export function isWorkspaceRoute(pathname: string) {
+  return (
+    pathname === "/app" ||
+    pathname.startsWith("/reply-chat/") ||
+    /^\/profiles\/[^/]+\/chat\/?$/.test(pathname)
+  );
+}
+
+export function shouldRedirectToWorkspaceAfterPayment(pathname: string) {
+  return !isWorkspaceRoute(pathname);
+}
+
+export function isActivatedOrderStatus(status: string) {
+  return status === "ACTIVATED" || status === "MAILED" || status === "ISSUED";
+}
+
 export function getPaymentDialogStage(status: string): PaymentDialogStage {
   return status === "PENDING" || status === "SUBMITTED" ? "payment" : "submitted";
 }

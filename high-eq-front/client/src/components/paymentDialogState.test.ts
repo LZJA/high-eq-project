@@ -4,14 +4,18 @@ import {
   ALIPAY_SCAN_SCHEME,
   forgetPaymentAttempt,
   getInitialPaymentEmail,
+  getLiteToProConversionPreview,
   getMobilePaymentHref,
   getPaymentButtonLabel,
   getPaymentDialogStage,
   getQrDownloadFilename,
   getRecoverablePaymentTier,
+  isActivatedOrderStatus,
   isRestrictedInAppBrowser,
+  isWorkspaceRoute,
   openAlipayPayment,
   rememberPaymentAttempt,
+  shouldRedirectToWorkspaceAfterPayment,
   shouldShowPausePayment,
   shouldSubmitBeforeOpeningAlipay,
 } from "./paymentDialogState";
@@ -105,5 +109,45 @@ describe("payment dialog state", () => {
   it("labels mobile scan button cleanly for pending and submitted orders", () => {
     expect(getPaymentButtonLabel("PENDING")).toBe("打开支付宝扫一扫");
     expect(getPaymentButtonLabel("SUBMITTED")).toBe("再次打开扫一扫");
+  });
+
+  it("recognizes activated order statuses across current and legacy records", () => {
+    expect(isActivatedOrderStatus("ACTIVATED")).toBe(true);
+    expect(isActivatedOrderStatus("MAILED")).toBe(true);
+    expect(isActivatedOrderStatus("ISSUED")).toBe(true);
+    expect(isActivatedOrderStatus("SUBMITTED")).toBe(false);
+    expect(isActivatedOrderStatus("PENDING")).toBe(false);
+  });
+
+  it("redirects to reply workspace after payment unless already in workspace", () => {
+    expect(isWorkspaceRoute("/app")).toBe(true);
+    expect(isWorkspaceRoute("/reply-chat/abc123")).toBe(true);
+    expect(isWorkspaceRoute("/profiles/p1/chat")).toBe(true);
+    expect(isWorkspaceRoute("/orders")).toBe(false);
+    expect(isWorkspaceRoute("/")).toBe(false);
+
+    expect(shouldRedirectToWorkspaceAfterPayment("/orders")).toBe(true);
+    expect(shouldRedirectToWorkspaceAfterPayment("/")).toBe(true);
+    expect(shouldRedirectToWorkspaceAfterPayment("/app")).toBe(false);
+    expect(shouldRedirectToWorkspaceAfterPayment("/reply-chat/abc123")).toBe(false);
+    expect(shouldRedirectToWorkspaceAfterPayment("/profiles/p1/chat")).toBe(false);
+  });
+
+  it("estimates proportional Lite-to-Pro conversion days for active Lite subscribers", () => {
+    const thirtyDays = 30 * 86400;
+    const preview = getLiteToProConversionPreview("lite", thirtyDays, "pro");
+    expect(preview).not.toBeNull();
+    expect(preview?.remainingLiteLabel).toBe("30 天");
+    expect(preview?.convertedProLabel).toBe("15 天");
+
+    const oneDay = 86400;
+    const shortPreview = getLiteToProConversionPreview("lite", oneDay, "pro");
+    expect(shortPreview?.remainingLiteLabel).toBe("1 天");
+    expect(shortPreview?.convertedProLabel).toBe("12 小时");
+
+    expect(getLiteToProConversionPreview("free", thirtyDays, "pro")).toBeNull();
+    expect(getLiteToProConversionPreview("pro", thirtyDays, "pro")).toBeNull();
+    expect(getLiteToProConversionPreview("lite", thirtyDays, "lite")).toBeNull();
+    expect(getLiteToProConversionPreview("lite", 0, "pro")).toBeNull();
   });
 });

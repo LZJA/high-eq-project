@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocation } from "wouter";
 import { paymentAPI, PaymentOrder } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuota } from "@/hooks/useQuota";
@@ -18,12 +19,15 @@ import { IconMembership } from "@/components/icons/BrandIcons";
 import {
   forgetPaymentAttempt,
   getInitialPaymentEmail,
+  getLiteToProConversionPreview,
   getPaymentButtonLabel,
   getPaymentDialogStage,
   getQrDownloadFilename,
+  isActivatedOrderStatus,
   isRestrictedInAppBrowser,
   openAlipayPayment,
   rememberPaymentAttempt,
+  shouldRedirectToWorkspaceAfterPayment,
   shouldShowPausePayment,
 } from "./paymentDialogState";
 
@@ -37,7 +41,8 @@ export function PaymentDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const { user } = useAuth();
-  const { refresh: refreshQuota } = useQuota();
+  const { quota, refresh: refreshQuota } = useQuota();
+  const [location, setLocation] = useLocation();
   const [order, setOrder] = useState<PaymentOrder | null>(null);
   const [initializing, setInitializing] = useState(false);
   const [initError, setInitError] = useState<string | null>(null);
@@ -45,6 +50,7 @@ export function PaymentDialog({
   const [savingQr, setSavingQr] = useState(false);
   const [copiedUser, setCopiedUser] = useState(false);
   const [activated, setActivated] = useState(false);
+  const handledActivationRef = useRef(false);
 
   const inRestrictedBrowser =
     typeof navigator !== "undefined" &&
@@ -54,6 +60,11 @@ export function PaymentDialog({
     setInitializing(true);
     setInitError(null);
     setActivated(false);
+    if (quota?.tier === "pro" && tier === "lite") {
+      setInitError("您当前已是有效期内的 PRO 会员，已包含全部 Lite 权益，无需再购买 Lite");
+      setInitializing(false);
+      return;
+    }
     try {
       const existingRes = await paymentAPI.getMyOrders().catch(() => ({ data: [] }));
       const existingOrder = (existingRes?.data || []).find(
@@ -83,8 +94,27 @@ export function PaymentDialog({
     }
   };
 
+  const finishActivation = useCallback(async () => {
+    if (handledActivationRef.current) return;
+    handledActivationRef.current = true;
+    setActivated(true);
+    forgetPaymentAttempt(sessionStorage);
+    await refreshQuota();
+    const shouldRedirect = shouldRedirectToWorkspaceAfterPayment(location);
+    toast.success(
+      shouldRedirect
+        ? `${tier === "lite" ? "Lite" : "PRO"} 会员已自动开通生效，正在进入回复工作台`
+        : `${tier === "lite" ? "Lite" : "PRO"} 会员已自动开通生效！`,
+    );
+    onOpenChange(false);
+    if (shouldRedirect) {
+      setLocation("/app");
+    }
+  }, [location, onOpenChange, refreshQuota, setLocation, tier]);
+
   useEffect(() => {
     if (!open) return;
+    handledActivationRef.current = false;
     setOrder(null);
     setCopiedUser(false);
     setSavingQr(false);
@@ -93,27 +123,48 @@ export function PaymentDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, tier]);
 
-  // 等待核账期间每 10 秒轮询一次，一旦后台审核通过立即自动刷新配额并提示已生效
+  // 等待核账期间每 10 秒轮询一次（切回页面时也会立即检查），核账通过后自动刷新配额、关闭弹窗并跳转到回复工作台
   useEffect(() => {
     if (!open || !order || order.status !== "SUBMITTED" || activated) return;
-    const timer = window.setInterval(async () => {
-      if (document.hidden) return;
+    let cancelled = false;
+    let checking = false;
+
+    const checkOrderStatus = async () => {
+      if (cancelled || checking || document.hidden || handledActivationRef.current) return;
+      checking = true;
       try {
         const res = await paymentAPI.getMyOrders();
+        if (cancelled || handledActivationRef.current) return;
         const latest = (res?.data || []).find((item: PaymentOrder) => item.id === order.id);
-        if (latest && ["ACTIVATED", "MAILED", "ISSUED"].includes(latest.status)) {
+        if (latest && isActivatedOrderStatus(latest.status)) {
           setOrder(latest);
-          setActivated(true);
-          forgetPaymentAttempt(sessionStorage);
-          await refreshQuota();
-          toast.success(`${tier === "lite" ? "Lite" : "PRO"} 会员已自动开通生效！`);
+          await finishActivation();
         }
       } catch {
         // ignore transient poll errors
+      } finally {
+        checking = false;
       }
+    };
+
+    const timer = window.setInterval(() => {
+      void checkOrderStatus();
     }, 10000);
-    return () => window.clearInterval(timer);
-  }, [open, order, activated, tier, refreshQuota]);
+    const handleVisibilityOrFocus = () => {
+      if (!document.hidden) {
+        void checkOrderStatus();
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibilityOrFocus);
+    window.addEventListener("focus", handleVisibilityOrFocus);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", handleVisibilityOrFocus);
+      window.removeEventListener("focus", handleVisibilityOrFocus);
+    };
+  }, [open, order, activated, finishActivation]);
 
   const submitOrder = async () => {
     if (!order) return;
@@ -188,6 +239,13 @@ export function PaymentDialog({
     onOpenChange(false);
   };
 
+  const handleActivatedAction = () => {
+    closePaymentDialog();
+    if (shouldRedirectToWorkspaceAfterPayment(location)) {
+      setLocation("/app");
+    }
+  };
+
   const copyUsername = async () => {
     if (!user?.username) {
       toast.error("未获取到用户名，请重新登录后再试");
@@ -211,6 +269,14 @@ export function PaymentDialog({
       : "9.99";
   const isSubmitted = order?.status === "SUBMITTED";
   const activeStep = activated ? 3 : isSubmitted ? 2 : 1;
+  const liteConversionPreview = getLiteToProConversionPreview(
+    quota?.tier,
+    quota?.subscriptionRemainingSeconds,
+    tier,
+  );
+  const isSameTierRenewal =
+    quota?.tier === tier &&
+    Boolean(quota?.subscriptionRemainingSeconds && quota.subscriptionRemainingSeconds > 0);
 
   return (
     <Dialog
@@ -223,7 +289,7 @@ export function PaymentDialog({
         <div className="shrink-0 border-b border-border/60 px-4 pt-4 pb-3 sm:px-6 sm:pt-5 sm:pb-3.5">
           <DialogHeader className="pr-7 text-left">
             <div className="flex items-center gap-2.5">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-xl border border-[#F4DFB4] bg-[#FEF6E7] text-[#A56312] sm:size-9">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-xl border border-tone-amber-border bg-tone-amber-soft text-tone-amber sm:size-9">
                 <IconMembership className="size-4 sm:size-4.5" />
               </span>
               <div className="min-w-0 text-left">
@@ -251,7 +317,7 @@ export function PaymentDialog({
                   activeStep === item.step
                     ? "bg-card text-primary shadow-xs"
                     : activeStep > item.step
-                      ? "text-[#2C6E4F]"
+                      ? "text-tone-sage"
                       : "text-muted-foreground"
                 }`}
               >
@@ -283,7 +349,7 @@ export function PaymentDialog({
             </div>
           ) : activated ? (
             <div className="space-y-3 py-6 text-center">
-              <CheckCircle2 className="mx-auto size-12 text-[#2C6E4F]" />
+              <CheckCircle2 className="mx-auto size-12 text-tone-sage" />
               <p className="text-base font-semibold text-foreground">
                 {tier === "lite" ? "Lite" : "Pro"} 会员已自动开通！
               </p>
@@ -300,8 +366,24 @@ export function PaymentDialog({
                 </span>
               </div>
 
+              {liteConversionPreview && (
+                <div className="rounded-xl border border-tone-indigo-border bg-tone-indigo-soft/75 px-3 py-2.5 text-xs leading-5 text-tone-indigo">
+                  <p className="font-semibold">原 Lite 剩余时长将自动折算叠加</p>
+                  <p className="mt-0.5 text-[11px] opacity-90">
+                    当前 Lite 剩余约 <strong>{liteConversionPreview.remainingLiteLabel}</strong>
+                    ，按套餐价值折算约 <strong>{liteConversionPreview.convertedProLabel}</strong> Pro，核账通过后将与新购 1 个月叠加生效。
+                  </p>
+                </div>
+              )}
+
+              {isSameTierRenewal && (
+                <div className="rounded-xl border border-tone-indigo-border bg-tone-indigo-soft/75 px-3 py-2 text-xs leading-5 text-tone-indigo">
+                  本次为同级续费，核账通过后将在您当前到期时间基础上直接顺延 1 个月。
+                </div>
+              )}
+
               {order.status === "SUBMITTED" && (
-                <div className="rounded-xl border border-[#CCE5D6] bg-[#EEF6F1] px-3 py-2.5 text-xs leading-5 text-[#2C6E4F]">
+                <div className="rounded-xl border border-tone-sage-border bg-tone-sage-soft px-3 py-2.5 text-xs leading-5 text-tone-sage">
                   <p className="font-semibold">已通知管理员核账，到账后自动开通</p>
                   <p className="mt-0.5 text-[11px] opacity-90">
                     核对到账后会自动为账号 <strong>{user?.username}</strong> 开通会员，本窗口每 10 秒自动检测生效状态。若刚才未完成付款，可重新扫码。
@@ -334,7 +416,7 @@ export function PaymentDialog({
                     aria-label="复制用户名"
                     className={`h-9 shrink-0 gap-1 rounded-lg border-border px-2.5 text-xs shadow-none ${
                       copiedUser
-                        ? "border-[#CCE5D6] bg-[#EEF6F1] text-[#2C6E4F]"
+                        ? "border-tone-sage-border bg-tone-sage-soft text-tone-sage"
                         : "bg-card"
                     }`}
                   >
@@ -430,7 +512,7 @@ export function PaymentDialog({
             <Button
               type="button"
               className="h-10 w-full rounded-xl bg-primary text-primary-foreground hover:bg-primary/92"
-              onClick={closePaymentDialog}
+              onClick={handleActivatedAction}
             >
               立即去使用
             </Button>

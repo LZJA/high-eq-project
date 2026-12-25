@@ -39,30 +39,59 @@ export function QuotaIndicator({
     setPaymentTier(targetTier);
   };
 
+  const modals = (
+    <>
+      {paymentTier && (
+        <PaymentDialog
+          tier={paymentTier}
+          open={true}
+          onOpenChange={(open) => !open && setPaymentTier(null)}
+        />
+      )}
+      <QuickAuthDialog
+        open={!!pendingTier}
+        onOpenChange={(open) => !open && setPendingTier(null)}
+        defaultMode="register"
+        title={`注册或登录后升级 ${pendingTier === 'lite' ? 'Lite' : 'PRO'} 会员`}
+        onSuccess={() => {
+          const next = pendingTier;
+          setPendingTier(null);
+          if (next) setPaymentTier(next);
+        }}
+      />
+    </>
+  );
+
   if (isLoading) {
     return (
-      <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs text-muted-foreground">
-        <Zap className="size-3.5 animate-pulse" />
-        <span>点数加载中...</span>
-      </div>
+      <>
+        <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs text-muted-foreground">
+          <Zap className="size-3.5 animate-pulse" />
+          <span>点数加载中...</span>
+        </div>
+        {modals}
+      </>
     );
   }
 
   if (!quota) {
-    return null;
+    return modals;
   }
 
   if (isUnlimited) {
     return (
-      <div className="inline-flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F4DFB4] bg-[#FEF6E7] px-2.5 py-1 text-xs font-semibold text-[#A56312]">
-          <Crown className="size-3.5" />
-          PRO 会员
-        </span>
-        {subscriptionRemainingText && (
-          <span className="text-xs text-muted-foreground">剩余 {subscriptionRemainingText}</span>
-        )}
-      </div>
+      <>
+        <div className="inline-flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-tone-amber-border bg-tone-amber-soft px-2.5 py-1 text-xs font-semibold text-tone-amber">
+            <Crown className="size-3.5" />
+            PRO 会员
+          </span>
+          {subscriptionRemainingText && (
+            <span className="text-xs text-muted-foreground">剩余 {subscriptionRemainingText}</span>
+          )}
+        </div>
+        {modals}
+      </>
     );
   }
 
@@ -79,9 +108,9 @@ export function QuotaIndicator({
         <div
           className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs ${
             isExhausted
-              ? 'border-[#F5D5C9] bg-[#FDF2EE] text-[#C4553A]'
+              ? 'border-tone-coral-border bg-tone-coral-soft text-tone-coral'
               : isLow
-                ? 'border-[#F4DFB4] bg-[#FEF6E7] text-[#A56312]'
+                ? 'border-tone-amber-border bg-tone-amber-soft text-tone-amber'
                 : 'border-border bg-card text-foreground'
           }`}
         >
@@ -104,7 +133,7 @@ export function QuotaIndicator({
           <Button
             size="sm"
             variant="outline"
-            className="h-7 rounded-full border-[#F4DFB4] bg-[#FEF6E7] px-2.5 text-xs font-medium text-[#A56312] shadow-none hover:bg-[#FDECC8]"
+            className="h-7 rounded-full border-tone-amber-border bg-tone-amber-soft px-2.5 text-xs font-medium text-tone-amber shadow-none hover:bg-tone-amber-soft-hover"
             onClick={handleUpgradeClick}
           >
             升级 {tier === 'free' ? 'Lite' : 'PRO'}
@@ -114,24 +143,7 @@ export function QuotaIndicator({
           <span className="text-xs text-muted-foreground">剩余 {subscriptionRemainingText}</span>
         )}
       </div>
-      {paymentTier && (
-        <PaymentDialog
-          tier={paymentTier}
-          open={true}
-          onOpenChange={(open) => !open && setPaymentTier(null)}
-        />
-      )}
-      <QuickAuthDialog
-        open={!!pendingTier}
-        onOpenChange={(open) => !open && setPendingTier(null)}
-        defaultMode="register"
-        title={`注册或登录后升级 ${pendingTier === 'lite' ? 'Lite' : 'PRO'} 会员`}
-        onSuccess={() => {
-          const next = pendingTier;
-          setPendingTier(null);
-          if (next) setPaymentTier(next);
-        }}
-      />
+      {modals}
     </>
   );
 }
@@ -148,7 +160,7 @@ export function QuotaIndicatorCompact() {
 
   if (isUnlimited) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-[#F4DFB4] bg-[#FEF6E7] px-2.5 py-1 text-xs font-semibold text-[#A56312]">
+      <span className="inline-flex items-center gap-1 rounded-full border border-tone-amber-border bg-tone-amber-soft px-2.5 py-1 text-xs font-semibold text-tone-amber">
         <Crown className="size-3.5" />
         PRO
       </span>
@@ -162,10 +174,10 @@ export function QuotaIndicatorCompact() {
     <span
       className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
         isExhausted
-          ? 'border-[#F5D5C9] bg-[#FDF2EE] text-[#C4553A] dark:border-rose-500/35 dark:bg-rose-950/45 dark:text-rose-300'
+          ? 'border-tone-coral-border bg-tone-coral-soft text-tone-coral dark:border-rose-500/35 dark:bg-rose-950/45 dark:text-rose-300'
           : isLow
-            ? 'border-[#F4DFB4] bg-[#FEF6E7] text-[#A56312] dark:border-amber-500/35 dark:bg-amber-950/45 dark:text-amber-300'
-            : 'border-[#F4DFB4] bg-[#FEF6E7]/85 text-[#9A5E14] dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-300'
+            ? 'border-tone-amber-border bg-tone-amber-soft text-tone-amber dark:border-amber-500/35 dark:bg-amber-950/45 dark:text-amber-300'
+            : 'border-tone-amber-border bg-tone-amber-soft/85 text-tone-amber dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-300'
       }`}
     >
       <Zap className="size-3 shrink-0" />

@@ -62,7 +62,7 @@ export const MEMORY_CATEGORIES: Array<{
     short: "偏好",
     placeholder: "如：喜欢直入主题再解释细节、爱喝无糖美式…",
     badgeClass:
-      "border-[#D5DDF7] bg-[#EEF1FB] text-[#3444B5] dark:border-primary/35 dark:bg-primary/15 dark:text-primary",
+      "border-tone-indigo-border bg-tone-indigo-soft text-tone-indigo dark:border-primary/35 dark:bg-primary/15 dark:text-primary",
     activeBtnClass:
       "border-primary/40 bg-primary/10 text-primary dark:border-primary/45 dark:bg-primary/20",
   },

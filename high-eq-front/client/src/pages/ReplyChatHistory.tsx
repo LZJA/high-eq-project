@@ -170,7 +170,7 @@ export default function ReplyChatHistory() {
                     <span
                       className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${
                         isActive
-                          ? "border-[#CCE5D6] bg-[#EEF6F1] text-[#2C6E4F]"
+                          ? "border-tone-sage-border bg-tone-sage-soft text-tone-sage"
                           : "border-border bg-secondary text-muted-foreground"
                       }`}
                     >
@@ -187,7 +187,7 @@ export default function ReplyChatHistory() {
                         variant="ghost"
                         size="icon-sm"
                         onClick={(event) => event.stopPropagation()}
-                        className="size-8 rounded-lg text-muted-foreground hover:bg-[#FDF2EE] hover:text-destructive"
+                        className="size-8 rounded-lg text-muted-foreground hover:bg-tone-coral-soft hover:text-destructive"
                         aria-label="删除会话"
                       >
                         <Trash2 className="size-4" />

@@ -383,42 +383,42 @@ export function AdminCostSharingAnalytics() {
       value: days === 1 ? (kpi?.todayActiveUsers ?? 0) : (kpi?.rangeActiveUsers ?? kpi?.todayActiveUsers ?? 0),
       sub: `今日 DAU ${kpi?.todayActiveUsers ?? 0} · 7日 WAU ${kpi?.wau7d ?? 0}`,
       icon: Flame,
-      box: "border-[#F5D5C9] bg-[#FDF2EE] text-[#C4553A]",
+      box: "border-tone-coral-border bg-tone-coral-soft text-tone-coral",
     },
     {
       label: days === 0 ? "累计用户数" : `${rangeLabel}新增`,
       value: days === 0 ? (kpi?.totalUsers ?? 0) : (kpi?.rangeNewUsers ?? kpi?.todayNewUsers ?? 0),
       sub: `累计总用户：${kpi?.totalUsers ?? 0} 人`,
       icon: Users,
-      box: "border-[#D5DDF7] bg-[#EEF1FB] text-[#3444B5]",
+      box: "border-tone-indigo-border bg-tone-indigo-soft text-tone-indigo",
     },
     {
       label: `${rangeLabel}记账笔数`,
       value: kpi?.rangeEntries ?? (days === 1 ? kpi?.todayEntries : kpi?.totalEntries) ?? 0,
       sub: `累计流水：${kpi?.totalEntries ?? 0} 笔`,
       icon: Activity,
-      box: "border-[#CCE5D6] bg-[#EEF6F1] text-[#2C6E4F]",
+      box: "border-tone-sage-border bg-tone-sage-soft text-tone-sage",
     },
     {
       label: `${rangeLabel}激活率`,
       value: `${kpi?.rangeActivationRate ?? kpi?.firstEntryActivationRate ?? 0}%`,
       sub: `${rangeLabel}记账：${kpi?.rangeActivatedUsers ?? kpi?.activatedUsers ?? 0} 人`,
       icon: UserCheck,
-      box: "border-[#F4DFB4] bg-[#FEF6E7] text-[#A56312]",
+      box: "border-tone-amber-border bg-tone-amber-soft text-tone-amber",
     },
     {
       label: `次日留存(${retentionScopeLabel})`,
       value: `${kpi?.day1RetentionRate ?? 0}%`,
       sub: `7 日留存：${kpi?.day7RetentionRate ?? 0}%`,
       icon: TrendingUp,
-      box: "border-[#E3D8F8] bg-[#F5F0FE] text-[#6B42C6]",
+      box: "border-tone-purple-border bg-tone-purple-soft text-tone-purple",
     },
     {
       label: `${rangeLabel}共享参与`,
       value: kpi?.rangeSharedBookUsers ?? kpi?.sharedBookUsers ?? 0,
       sub: `累计共享用户：${kpi?.sharedBookUsers ?? 0} 人`,
       icon: Share2,
-      box: "border-[#F7D3E3] bg-[#FFF0F6] text-[#C43B73]",
+      box: "border-tone-rose-border bg-tone-rose-soft text-tone-rose",
     },
   ];
 
@@ -453,7 +453,7 @@ export function AdminCostSharingAnalytics() {
               onClick={() => setExcludeTest((v) => !v)}
               className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
                 excludeTest
-                  ? "border-[#CCE5D6] bg-[#EEF6F1] text-[#2C6E4F]"
+                  ? "border-tone-sage-border bg-tone-sage-soft text-tone-sage"
                   : "border-border bg-card text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -542,7 +542,7 @@ export function AdminCostSharingAnalytics() {
                     ? "近 30 天活跃人数、打开频次与记账量趋势"
                     : `${rangeLabel}活跃人数、打开频次与记账量趋势`}
               </h2>
-              <span className="rounded-full bg-[#EEF1FB] px-2 py-0.5 text-[10px] font-semibold text-[#3444B5]">
+              <span className="rounded-full bg-tone-indigo-soft px-2 py-0.5 text-[10px] font-semibold text-tone-indigo">
                 {days === 0 ? "近 30 天趋势" : rangeLabel}
               </span>
             </div>
@@ -623,7 +623,7 @@ export function AdminCostSharingAnalytics() {
             <div className="mt-4 grid grid-cols-3 gap-2 border-t border-border pt-4 sm:gap-3">
               <div className="rounded-xl bg-secondary/50 p-2.5 text-center sm:p-3">
                 <p className="text-[10px] text-muted-foreground sm:text-[11px]">拒绝麦克风授权</p>
-                <p className="mt-1 text-base font-bold text-[#C4553A] sm:text-lg">
+                <p className="mt-1 text-base font-bold text-tone-coral sm:text-lg">
                   {funnel?.voiceMicDeniedCount ?? 0}
                 </p>
                 <p className="text-[10px] text-muted-foreground sm:text-[11px]">
@@ -632,7 +632,7 @@ export function AdminCostSharingAnalytics() {
               </div>
               <div className="rounded-xl bg-secondary/50 p-2.5 text-center sm:p-3">
                 <p className="text-[10px] text-muted-foreground sm:text-[11px]">AI 识别成功率</p>
-                <p className="mt-1 text-base font-bold text-[#2C6E4F] sm:text-lg">
+                <p className="mt-1 text-base font-bold text-tone-sage sm:text-lg">
                   {parseSuccessRate === "-" ? "-" : `${parseSuccessRate}%`}
                 </p>
                 <p className="text-[10px] text-muted-foreground sm:text-[11px]">
@@ -641,7 +641,7 @@ export function AdminCostSharingAnalytics() {
               </div>
               <div className="rounded-xl bg-secondary/50 p-2.5 text-center sm:p-3">
                 <p className="text-[10px] text-muted-foreground sm:text-[11px]">AI 平均耗时</p>
-                <p className="mt-1 text-base font-bold text-[#3444B5] sm:text-lg">
+                <p className="mt-1 text-base font-bold text-tone-indigo sm:text-lg">
                   {funnel?.avgParseDurationMs ? `${(funnel.avgParseDurationMs / 1000).toFixed(1)}s` : "-"}
                 </p>
                 <p className="text-[10px] text-muted-foreground sm:text-[11px]">语音与文字解析</p>
@@ -658,7 +658,7 @@ export function AdminCostSharingAnalytics() {
                 <h2 className="text-base font-semibold text-foreground sm:text-lg">
                   功能使用热力与记账方式占比
                 </h2>
-                <span className="rounded-full bg-[#EEF1FB] px-2 py-0.5 text-[10px] font-semibold text-[#3444B5]">
+                <span className="rounded-full bg-tone-indigo-soft px-2 py-0.5 text-[10px] font-semibold text-tone-indigo">
                   {rangeLabel}
                 </span>
               </div>
@@ -736,7 +736,7 @@ export function AdminCostSharingAnalytics() {
                 <h2 className="text-base font-semibold text-foreground sm:text-lg">
                   {days === 0 ? "全部用户明细与行为回溯" : `${rangeLabel}活跃用户明细与行为回溯`}
                 </h2>
-                <span className="rounded-full bg-[#EEF1FB] px-2 py-0.5 text-[10px] font-semibold text-[#3444B5]">
+                <span className="rounded-full bg-tone-indigo-soft px-2 py-0.5 text-[10px] font-semibold text-tone-indigo">
                   {rangeLabel}
                 </span>
               </div>
@@ -803,21 +803,21 @@ export function AdminCostSharingAnalytics() {
                       #{u.accountId}
                     </span>
                     {u.testAccount && (
-                      <span className="rounded bg-[#FEF6E7] px-1.5 py-0.5 text-[10px] text-[#A56312]">
+                      <span className="rounded bg-tone-amber-soft px-1.5 py-0.5 text-[10px] text-tone-amber">
                         自用
                       </span>
                     )}
                     {u.botAccount && (
-                      <span className="rounded bg-[#FDF2EE] px-1.5 py-0.5 text-[10px] font-medium text-[#C4553A]">
+                      <span className="rounded bg-tone-coral-soft px-1.5 py-0.5 text-[10px] font-medium text-tone-coral">
                         {botBadgeLabel(u.excludeReason)}
                       </span>
                     )}
                     <span
                       className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                         u.activeDays7d >= 3
-                          ? "bg-[#EEF6F1] text-[#2C6E4F]"
+                          ? "bg-tone-sage-soft text-tone-sage"
                           : u.activeDays7d >= 1
-                            ? "bg-[#EEF1FB] text-[#3444B5]"
+                            ? "bg-tone-indigo-soft text-tone-indigo"
                             : "bg-secondary text-muted-foreground"
                       }`}
                     >
@@ -831,7 +831,7 @@ export function AdminCostSharingAnalytics() {
                 <Button
                   size="sm"
                   variant="outline"
-                  className="h-8 shrink-0 rounded-lg border-[#D5DDF7] bg-[#EEF1FB]/60 px-2.5 text-xs text-[#3444B5] shadow-none"
+                  className="h-8 shrink-0 rounded-lg border-tone-indigo-border bg-tone-indigo-soft/60 px-2.5 text-xs text-tone-indigo shadow-none"
                   onClick={() => openUserTimeline(u.accountId)}
                 >
                   <Clock className="mr-1 size-3" />
@@ -879,8 +879,8 @@ export function AdminCostSharingAnalytics() {
                     onClick={() => toggleExcludeAccount(u)}
                     className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-medium transition-colors ${
                       u.manuallyExcluded
-                        ? "border-[#CCE5D6] bg-[#EEF6F1] text-[#2C6E4F]"
-                        : "border-border bg-card text-muted-foreground hover:text-[#C4553A]"
+                        ? "border-tone-sage-border bg-tone-sage-soft text-tone-sage"
+                        : "border-border bg-card text-muted-foreground hover:text-tone-coral"
                     }`}
                   >
                     {u.manuallyExcluded ? (
@@ -930,12 +930,12 @@ export function AdminCostSharingAnalytics() {
                         #{u.accountId}
                       </span>
                       {u.testAccount && (
-                        <span className="rounded bg-[#FEF6E7] px-1.5 py-0.5 text-[11px] text-[#A56312]">
+                        <span className="rounded bg-tone-amber-soft px-1.5 py-0.5 text-[11px] text-tone-amber">
                           自用
                         </span>
                       )}
                       {u.botAccount && (
-                        <span className="rounded bg-[#FDF2EE] px-1.5 py-0.5 text-[11px] text-[#C4553A]">
+                        <span className="rounded bg-tone-coral-soft px-1.5 py-0.5 text-[11px] text-tone-coral">
                           {botBadgeLabel(u.excludeReason)}
                         </span>
                       )}
@@ -946,9 +946,9 @@ export function AdminCostSharingAnalytics() {
                     <span
                       className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${
                         u.activeDays7d >= 3
-                          ? "bg-[#EEF6F1] text-[#2C6E4F]"
+                          ? "bg-tone-sage-soft text-tone-sage"
                           : u.activeDays7d >= 1
-                            ? "bg-[#EEF1FB] text-[#3444B5]"
+                            ? "bg-tone-indigo-soft text-tone-indigo"
                             : "bg-secondary text-muted-foreground"
                       }`}
                     >
@@ -978,7 +978,7 @@ export function AdminCostSharingAnalytics() {
                       <Button
                         size="sm"
                         variant="ghost"
-                        className="h-7 px-2 text-xs text-[#3444B5]"
+                        className="h-7 px-2 text-xs text-tone-indigo"
                         onClick={() => openUserTimeline(u.accountId)}
                       >
                         <Clock className="mr-1 size-3.5" />
@@ -991,8 +991,8 @@ export function AdminCostSharingAnalytics() {
                           disabled={togglingAccountId === u.accountId}
                           className={`h-7 px-2 text-xs ${
                             u.manuallyExcluded
-                              ? "text-[#2C6E4F]"
-                              : "text-muted-foreground hover:text-[#C4553A]"
+                              ? "text-tone-sage"
+                              : "text-muted-foreground hover:text-tone-coral"
                           }`}
                           onClick={() => toggleExcludeAccount(u)}
                         >
@@ -1095,8 +1095,8 @@ export function AdminCostSharingAnalytics() {
                           <span
                             className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
                               ev.source === "LEDGER"
-                                ? "bg-[#EEF6F1] text-[#2C6E4F]"
-                                : "bg-[#EEF1FB] text-[#3444B5]"
+                                ? "bg-tone-sage-soft text-tone-sage"
+                                : "bg-tone-indigo-soft text-tone-indigo"
                             }`}
                           >
                             {ev.source === "LEDGER" ? "业务入库" : "埋点事件"}

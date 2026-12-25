@@ -419,7 +419,7 @@ export default function Favorites() {
             onClick={() => setActiveTab("phrases")}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
               activeTab === "phrases"
-                ? "bg-[#EEF1FB] text-[#3444B5]"
+                ? "bg-tone-indigo-soft text-tone-indigo"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -443,7 +443,7 @@ export default function Favorites() {
             onClick={() => setActiveTab("legacy")}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
               activeTab === "legacy"
-                ? "bg-[#EEF1FB] text-[#3444B5]"
+                ? "bg-tone-indigo-soft text-tone-indigo"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -461,7 +461,7 @@ export default function Favorites() {
                 onClick={() => setActiveScene(tag)}
                 className={`rounded-full border px-2.5 py-1 text-xs transition-colors ${
                   activeScene === tag
-                    ? "border-[#F3CFC2] bg-[#FDF2EE] font-medium text-[#C4553A]"
+                    ? "border-tone-coral-border bg-tone-coral-soft font-medium text-tone-coral"
                     : "border-border bg-card text-muted-foreground hover:bg-secondary hover:text-foreground"
                 }`}
               >
@@ -579,7 +579,7 @@ export default function Favorites() {
                 <article
                   key={phrase.id}
                   className={`warm-card warm-card-hover flex flex-col justify-between gap-3 p-4 sm:p-5 ${
-                    phrase.isPinned ? "border-[#F1D8CF] bg-[#FFFDFB]" : ""
+                    phrase.isPinned ? "border-tone-coral-border bg-tone-coral-soft/35" : ""
                   }`}
                 >
                   <div className="space-y-2.5">
@@ -602,7 +602,7 @@ export default function Favorites() {
                           <span className="text-xs text-primary break-all">{phrase.tags}</span>
                         )}
                         {phrase.isPinned && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#FDF2EE] px-2 py-0.5 text-[10px] font-semibold text-[#C4553A]">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-tone-coral-soft px-2 py-0.5 text-[10px] font-semibold text-tone-coral">
                             <Pin className="size-2.5 fill-current" />
                             置顶
                           </span>
@@ -630,7 +630,7 @@ export default function Favorites() {
                           title={phrase.isPinned ? "取消置顶" : "置顶"}
                           className={`rounded-lg p-1.5 transition-colors ${
                             phrase.isPinned
-                              ? "text-[#C4553A] bg-[#FDF2EE]"
+                              ? "text-tone-coral bg-tone-coral-soft"
                               : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                           }`}
                         >
@@ -675,7 +675,7 @@ export default function Favorites() {
                       size="sm"
                       onClick={() => handleCopyPhrase(phrase.id, phrase.content)}
                       className={`h-8 gap-1.5 rounded-lg border-border bg-card text-xs shadow-none ${
-                        isCopied ? "border-[#CCE5D6] bg-[#EEF6F1] text-[#2C6E4F]" : "hover:bg-secondary"
+                        isCopied ? "border-tone-sage-border bg-tone-sage-soft text-tone-sage" : "hover:bg-secondary"
                       }`}
                     >
                       {isCopied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
@@ -766,9 +766,9 @@ export default function Favorites() {
                       size="icon-sm"
                       onClick={() => handleToggleLegacyFavorite(item)}
                       title="取消收藏"
-                      className="size-8 rounded-lg bg-[#FDF2EE]/70 text-[#C4553A]"
+                      className="size-8 rounded-lg bg-tone-coral-soft/70 text-tone-coral"
                     >
-                      <Heart className="size-4 fill-[#D96B4F] text-[#D96B4F]" />
+                      <Heart className="size-4 fill-[#D96B4F] text-tone-coral" />
                     </Button>
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
@@ -880,7 +880,7 @@ export default function Favorites() {
                     onClick={() => setPhraseSceneTag(tag)}
                     className={`rounded-full border px-3 py-1 text-xs transition-colors ${
                       phraseSceneTag === tag
-                        ? "border-[#F3CFC2] bg-[#FDF2EE] font-medium text-[#C4553A]"
+                        ? "border-tone-coral-border bg-tone-coral-soft font-medium text-tone-coral"
                         : "border-border bg-card text-muted-foreground hover:bg-secondary"
                     }`}
                   >

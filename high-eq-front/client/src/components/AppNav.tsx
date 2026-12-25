@@ -268,7 +268,7 @@ export function AppNav({ activePage }: AppNavProps) {
                 )}
                 <DropdownMenuItem asChild className="rounded-lg">
                   <Link href="/orders" className="flex items-center gap-2">
-                    <IconMembership className="size-4 text-[#C4553A]" />
+                    <IconMembership className="size-4 text-tone-coral" />
                     <span>会员与订单</span>
                   </Link>
                 </DropdownMenuItem>
@@ -294,7 +294,7 @@ export function AppNav({ activePage }: AppNavProps) {
                   onSelect={() => setContactOpen(true)}
                   className="rounded-lg flex items-center gap-2"
                 >
-                  <Headset className="size-4 text-[#2C6E4F] dark:text-[#6EE7B7]" />
+                  <Headset className="size-4 text-tone-sage dark:text-[#6EE7B7]" />
                   <span>联系客服</span>
                 </DropdownMenuItem>
                 {isAdmin && (

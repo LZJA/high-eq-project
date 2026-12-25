@@ -85,7 +85,7 @@ export default function Register() {
             </p>
           </div>
 
-          <div className="mb-5 flex items-start gap-2 rounded-xl border border-[#D5DDF7] bg-[#EEF1FB]/75 px-3 py-2.5 text-xs leading-5 text-[#3444B5]">
+          <div className="mb-5 flex items-start gap-2 rounded-xl border border-tone-indigo-border bg-tone-indigo-soft/75 px-3 py-2.5 text-xs leading-5 text-tone-indigo">
             <Sparkles className="mt-0.5 size-3.5 shrink-0" />
             <span>注册即赠 2 次聊天截图识别体验 + 每日 5 点免费额度 + 单条微调与话术收藏</span>
           </div>
@@ -93,7 +93,7 @@ export default function Register() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="username">
-                用户名 <span className="text-[#D96B4F]">*</span>
+                用户名 <span className="text-tone-coral">*</span>
               </Label>
               <Input
                 id="username"
@@ -114,7 +114,7 @@ export default function Register() {
 
             <div className="space-y-1.5">
               <Label htmlFor="password">
-                密码 <span className="text-[#D96B4F]">*</span>
+                密码 <span className="text-tone-coral">*</span>
               </Label>
               <div className="relative">
                 <Input
@@ -145,7 +145,7 @@ export default function Register() {
 
             <div className="space-y-1.5">
               <Label htmlFor="confirmPassword">
-                确认密码 <span className="text-[#D96B4F]">*</span>
+                确认密码 <span className="text-tone-coral">*</span>
               </Label>
               <Input
                 id="confirmPassword"
@@ -161,7 +161,7 @@ export default function Register() {
                 className="h-10 rounded-xl border-input bg-card shadow-none"
               />
               {formData.confirmPassword && formData.confirmPassword !== formData.password && (
-                <p className="text-[11px] text-[#C4553A]">两次输入的密码不一致</p>
+                <p className="text-[11px] text-tone-coral">两次输入的密码不一致</p>
               )}
             </div>
 

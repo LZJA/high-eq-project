@@ -56,6 +56,12 @@ public class ManualPaymentService {
         if (user == null) {
             throw new IllegalArgumentException("用户不存在");
         }
+        if (plan == PaymentPlan.LITE
+                && "pro".equalsIgnoreCase(user.getSubscriptionTier())
+                && user.getSubscriptionEndTime() != null
+                && user.getSubscriptionEndTime().isAfter(LocalDateTime.now())) {
+            throw new IllegalArgumentException("当前已是有效期内的 PRO 会员，无需购买 Lite");
+        }
         ManualPaymentOrder existing = orderMapper.selectOpenOrder(userId, plan.getTier());
         if (existing != null) {
             return toDto(existing);

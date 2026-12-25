@@ -546,7 +546,7 @@ export default function TalkType() {
                     <p className="mt-0.5 text-lg font-bold tracking-tight text-foreground">S90 W75 B55 C75</p>
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       {["潜台词雷达", "关系修复", "表达翻译"].map((item) => (
-                        <span key={item} className="rounded-full border border-[#D5DDF7] bg-[#EEF1FB] px-2.5 py-0.5 text-xs font-medium text-[#3444B5]">
+                        <span key={item} className="rounded-full border border-tone-indigo-border bg-tone-indigo-soft px-2.5 py-0.5 text-xs font-medium text-tone-indigo">
                           {item}
                         </span>
                       ))}
@@ -574,7 +574,7 @@ export default function TalkType() {
 
           <section className="warm-card p-5 md:p-8">
             <div className="mb-3 flex flex-wrap items-center gap-2 md:mb-5 md:gap-3">
-              <span className="rounded-full border border-[#F5D5C9] bg-[#FDF2EE] px-3 py-0.5 text-xs font-medium text-[#C4553A]">
+              <span className="rounded-full border border-tone-coral-border bg-tone-coral-soft px-3 py-0.5 text-xs font-medium text-tone-coral">
                 {categoryLabels[currentQuestion.category]}
               </span>
               <span className="text-xs text-muted-foreground sm:text-sm">{currentQuestion.scene}</span>
@@ -592,8 +592,8 @@ export default function TalkType() {
                     onClick={() => selectOption(option.id)}
                     className={`flex min-h-14 items-start gap-3 rounded-xl border p-3.5 text-left text-sm transition-colors sm:min-h-16 sm:gap-4 sm:p-4 sm:text-base ${
                       selected
-                        ? "border-[#D5DDF7] bg-[#EEF1FB] text-foreground shadow-xs"
-                        : "border-border bg-card hover:border-[#D7CEBE] hover:bg-secondary/45"
+                        ? "border-tone-indigo-border bg-tone-indigo-soft text-foreground shadow-xs"
+                        : "border-border bg-card hover:border-tone-neutral-border hover:bg-secondary/45"
                     }`}
                   >
                     <span
@@ -1098,7 +1098,7 @@ function TalkTypeSeoContent({ seo }: { seo: ReturnType<typeof getTalkTypePageSeo
               <p className="mt-2.5 text-sm leading-7 text-muted-foreground">{section.body}</p>
               <div className="mt-4 flex flex-wrap gap-2">
                 {section.keywords.map((keyword) => (
-                  <span key={keyword} className="rounded-full border border-[#D5DDF7] bg-[#EEF1FB] px-2.5 py-0.5 text-xs font-medium text-[#3444B5]">
+                  <span key={keyword} className="rounded-full border border-tone-indigo-border bg-tone-indigo-soft px-2.5 py-0.5 text-xs font-medium text-tone-indigo">
                     {keyword}
                   </span>
                 ))}
@@ -1125,10 +1125,10 @@ function TalkTypeSeoContent({ seo }: { seo: ReturnType<typeof getTalkTypePageSeo
 
 function DeepReportLoadingSection() {
   return (
-    <section className="mt-8 rounded-2xl border border-[#F4DFB4] bg-[#FEF6E7]/55 p-5 md:p-6">
+    <section className="mt-8 rounded-2xl border border-tone-amber-border bg-tone-amber-soft/55 p-5 md:p-6">
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#F4DFB4] bg-card px-3 py-1 text-xs font-medium text-[#A56312]">
+          <div className="inline-flex items-center gap-2 rounded-full border border-tone-amber-border bg-card px-3 py-1 text-xs font-medium text-tone-amber">
             <span className="size-2 animate-pulse rounded-full bg-[#D96B4F]" />
             AI 深度报告
           </div>
@@ -1137,7 +1137,7 @@ function DeepReportLoadingSection() {
             正在生成专属深度报告，可能需要几秒钟。先别急，这份报告正在努力变得更像你。
           </p>
         </div>
-        <span className="w-fit rounded-full border border-[#F4DFB4] bg-card px-3 py-1 text-xs text-[#A56312]">
+        <span className="w-fit rounded-full border border-tone-amber-border bg-card px-3 py-1 text-xs text-tone-amber">
           生成中
         </span>
       </div>
@@ -1160,8 +1160,8 @@ function DeepReportLoadingSection() {
 
 function DeepReportErrorSection({ onRetry }: { onRetry: () => void }) {
   return (
-    <section className="mt-8 rounded-2xl border border-[#F5D5C9] bg-[#FDF2EE]/75 p-5 md:p-6">
-      <div className="inline-flex items-center gap-2 rounded-full border border-[#F5D5C9] bg-card px-3 py-1 text-xs font-medium text-[#C4553A]">
+    <section className="mt-8 rounded-2xl border border-tone-coral-border bg-tone-coral-soft/75 p-5 md:p-6">
+      <div className="inline-flex items-center gap-2 rounded-full border border-tone-coral-border bg-card px-3 py-1 text-xs font-medium text-tone-coral">
         AI 深度报告
       </div>
       <h3 className="mt-3 text-xl font-semibold text-foreground sm:text-2xl">情商太高啦，服务器先懵了一下</h3>
@@ -1183,10 +1183,10 @@ function DeepReportSection({ report }: { report: TalkTypeDeepReport }) {
   };
 
   return (
-    <section className="mt-8 rounded-2xl border border-[#F4DFB4] bg-[#FEF6E7]/45 p-5 md:p-6">
+    <section className="mt-8 rounded-2xl border border-tone-amber-border bg-tone-amber-soft/45 p-5 md:p-6">
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#F4DFB4] bg-card px-3 py-1 text-xs font-medium text-[#A56312]">
+          <div className="inline-flex items-center gap-2 rounded-full border border-tone-amber-border bg-card px-3 py-1 text-xs font-medium text-tone-amber">
             <span className="size-1.5 rounded-full bg-[#D96B4F]" />
             AI 深度报告
           </div>
@@ -1202,9 +1202,9 @@ function DeepReportSection({ report }: { report: TalkTypeDeepReport }) {
 
       <div className="mt-5 grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
         <article className="rounded-2xl border border-border bg-card p-5">
-          <p className="text-sm font-semibold text-[#A56312]">AI 读到的隐藏模式</p>
+          <p className="text-sm font-semibold text-tone-amber">AI 读到的隐藏模式</p>
           <p className="mt-3 text-sm leading-7 text-foreground/85">{report.hiddenPattern}</p>
-          <div className="mt-5 rounded-xl bg-[#FEF6E7]/70 p-4">
+          <div className="mt-5 rounded-xl bg-tone-amber-soft/70 p-4">
             <p className="text-sm font-semibold text-foreground">你真正需要的</p>
             <p className="mt-1.5 text-sm leading-7 text-foreground/85">{report.innerNeed}</p>
           </div>
@@ -1214,7 +1214,7 @@ function DeepReportSection({ report }: { report: TalkTypeDeepReport }) {
           <p className="text-sm font-semibold text-primary">最容易戳中你的三句话</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {report.triggerPhrases.slice(0, 3).map((phrase) => (
-              <span key={phrase} className="rounded-full border border-[#D5DDF7] bg-[#EEF1FB] px-3 py-1.5 text-xs font-medium text-[#3444B5]">
+              <span key={phrase} className="rounded-full border border-tone-indigo-border bg-tone-indigo-soft px-3 py-1.5 text-xs font-medium text-tone-indigo">
                 {phrase}
               </span>
             ))}
@@ -1236,12 +1236,12 @@ function DeepReportSection({ report }: { report: TalkTypeDeepReport }) {
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_1fr]">
-        <article className="rounded-2xl border border-[#F5D5C9] bg-card p-5">
-          <p className="text-sm font-semibold text-[#C4553A]">一句专属提醒</p>
+        <article className="rounded-2xl border border-tone-coral-border bg-card p-5">
+          <p className="text-sm font-semibold text-tone-coral">一句专属提醒</p>
           <p className="mt-3 text-sm leading-7 text-foreground/85">{report.growthSuggestion}</p>
         </article>
-        <article className="rounded-2xl border border-[#CCE5D6] bg-card p-5">
-          <p className="text-sm font-semibold text-[#2C6E4F]">接下来可以练什么</p>
+        <article className="rounded-2xl border border-tone-sage-border bg-card p-5">
+          <p className="text-sm font-semibold text-tone-sage">接下来可以练什么</p>
           <ul className="mt-3 space-y-2 text-sm leading-6 text-foreground/85">
             {report.practicePrompts.slice(0, 3).map((prompt) => (
               <li key={prompt}>· {prompt}</li>
@@ -1268,7 +1268,7 @@ function SnapshotReportCards({ report }: { report: ReturnType<typeof buildTalkTy
           {card.tags && (
             <div className="mt-2.5 flex flex-wrap gap-1.5">
               {card.tags.map((tag) => (
-                <span key={tag} className="rounded-full border border-[#D5DDF7] bg-[#EEF1FB] px-2.5 py-0.5 text-xs font-medium text-[#3444B5]">
+                <span key={tag} className="rounded-full border border-tone-indigo-border bg-tone-indigo-soft px-2.5 py-0.5 text-xs font-medium text-tone-indigo">
                   {tag}
                 </span>
               ))}

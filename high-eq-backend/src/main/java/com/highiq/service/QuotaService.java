@@ -5,12 +5,14 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.highiq.dto.QuotaStatusDTO;
 import com.highiq.entity.User;
 import com.highiq.enums.AiModel;
+import com.highiq.enums.PaymentPlan;
 import com.highiq.enums.SubscriptionTier;
 import com.highiq.mapper.UserMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -219,10 +221,9 @@ public class QuotaService extends ServiceImpl<UserMapper, User> {
 
         int months = (durationMonths == null || durationMonths < 1) ? DEFAULT_SUBSCRIPTION_MONTHS : durationMonths;
         LocalDateTime now = LocalDateTime.now();
-        LocalDateTime baseTime = user.getSubscriptionEndTime() != null && user.getSubscriptionEndTime().isAfter(now)
-                ? user.getSubscriptionEndTime()
-                : now;
-        LocalDateTime newEndTime = baseTime.plusMonths(months);
+        SubscriptionTier currentTier = SubscriptionTier.fromCode(user.getSubscriptionTier());
+        LocalDateTime newEndTime = calculateNewSubscriptionEndTime(
+                currentTier, user.getSubscriptionEndTime(), targetTier, months, now);
 
         user.setSubscriptionTier(targetTier.getCode());
         user.setSubscriptionEndTime(newEndTime);
@@ -231,8 +232,37 @@ public class QuotaService extends ServiceImpl<UserMapper, User> {
         user.setQuotaResetDate(LocalDate.now());
         baseMapper.updateById(user);
 
-        log.info("Upgraded user {} to {} until {}", userId, targetTier.getCode(), newEndTime);
+        log.info("Upgraded user {} from {} to {} until {}", userId, currentTier.getCode(), targetTier.getCode(), newEndTime);
         return getQuotaStatus(userId);
+    }
+
+    /**
+     * 计算升级/续费后的新到期时间：
+     * - 免费或已过期：从当前时间起 +months 个月
+     * - 同级续费（Lite→Lite / Pro→Pro）：在原到期时间上顺延 +months 个月
+     * - Lite 升级 Pro：原 Lite 剩余时长按套餐价格比（499/999）折算为 Pro 时长，与新购 months 个月叠加
+     * - 有效期内 Pro 不允许降级购买 Lite
+     */
+    public static LocalDateTime calculateNewSubscriptionEndTime(
+            SubscriptionTier currentTier,
+            LocalDateTime currentEndTime,
+            SubscriptionTier targetTier,
+            int months,
+            LocalDateTime now) {
+        boolean hasActiveSubscription = currentEndTime != null && currentEndTime.isAfter(now);
+        if (!hasActiveSubscription || currentTier == null || currentTier == SubscriptionTier.FREE) {
+            return now.plusMonths(months);
+        }
+        if (currentTier == SubscriptionTier.PRO && targetTier == SubscriptionTier.LITE) {
+            throw new IllegalArgumentException("当前已是有效期内的 PRO 会员，暂不支持降级为 Lite");
+        }
+        if (currentTier == SubscriptionTier.LITE && targetTier == SubscriptionTier.PRO) {
+            long remainingSeconds = Duration.between(now, currentEndTime).getSeconds();
+            long convertedProSeconds = Math.round(
+                    (double) remainingSeconds * PaymentPlan.LITE.getAmountCents() / PaymentPlan.PRO.getAmountCents());
+            return now.plusMonths(months).plusSeconds(convertedProSeconds);
+        }
+        return currentEndTime.plusMonths(months);
     }
 
     /**

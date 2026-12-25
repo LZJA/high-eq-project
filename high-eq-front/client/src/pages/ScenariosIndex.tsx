@@ -154,7 +154,7 @@ export default function ScenariosIndex() {
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex rounded-full border border-[#D5DDF7] bg-[#EEF1FB] px-2.5 py-0.5 text-xs font-medium text-[#3444B5]">
+                      <span className="inline-flex rounded-full border border-tone-indigo-border bg-tone-indigo-soft px-2.5 py-0.5 text-xs font-medium text-tone-indigo">
                         {scenario.category}
                       </span>
                       <span className="text-xs text-muted-foreground">

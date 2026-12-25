@@ -269,9 +269,9 @@ export function VoiceInputButton({
           type="button"
           onClick={() => stopRecording(false)}
           aria-label="完成录音并转成文字"
-          className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#F3CFC2] bg-[#FDF2EE] px-2.5 text-xs font-medium text-[#C4553A] shadow-xs ring-2 ring-[#D96B4F]/20 transition-all hover:bg-[#FCE6DE] dark:border-rose-500/40 dark:bg-rose-950/60 dark:text-rose-200"
+          className="inline-flex h-8 items-center gap-1.5 rounded-full border border-tone-coral-border bg-tone-coral-soft px-2.5 text-xs font-medium text-tone-coral shadow-xs ring-2 ring-[#D96B4F]/20 transition-all hover:bg-tone-coral-soft-hover dark:border-rose-500/40 dark:bg-rose-950/60 dark:text-rose-200"
         >
-          <IconVoiceWave className="size-3.5 shrink-0 text-[#D96B4F]" />
+          <IconVoiceWave className="size-3.5 shrink-0 text-tone-coral" />
           <span className="tabular-nums">{formattedTime}</span>
           <span className="inline-flex items-center gap-0.5 rounded-full bg-[#D96B4F] px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
             <Check className="size-2.5" />
@@ -310,7 +310,7 @@ export function VoiceInputButton({
         onClick={startRecording}
         title={label}
         aria-label={label}
-        className={`group inline-flex size-8 shrink-0 items-center justify-center rounded-xl border border-border/85 bg-card text-primary shadow-xs transition-all hover:border-primary/40 hover:bg-[#EEF1FB]/70 active:scale-95 disabled:pointer-events-none disabled:opacity-40 dark:hover:bg-primary/15 ${className}`}
+        className={`group inline-flex size-8 shrink-0 items-center justify-center rounded-xl border border-border/85 bg-card text-primary shadow-xs transition-all hover:border-primary/40 hover:bg-tone-indigo-soft/70 active:scale-95 disabled:pointer-events-none disabled:opacity-40 dark:hover:bg-primary/15 ${className}`}
       >
         <IconVoiceMic className="size-4.5 transition-transform group-hover:scale-105" />
       </button>
@@ -323,7 +323,7 @@ export function VoiceInputButton({
       disabled={disabled}
       onClick={startRecording}
       aria-label={label}
-      className={`group inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-primary/25 bg-card px-2.5 text-xs font-medium text-primary shadow-xs transition-all hover:border-primary/45 hover:bg-[#EEF1FB]/75 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40 dark:hover:bg-primary/15 ${className}`}
+      className={`group inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-primary/25 bg-card px-2.5 text-xs font-medium text-primary shadow-xs transition-all hover:border-primary/45 hover:bg-tone-indigo-soft/75 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40 dark:hover:bg-primary/15 ${className}`}
     >
       <IconVoiceMic className="size-4 shrink-0 transition-transform group-hover:scale-105" />
       <span>{label}</span>

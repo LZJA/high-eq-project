@@ -223,7 +223,7 @@ export default function PersonProfileDetail({ profileId }: PersonProfileDetailPr
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-bold text-foreground">{profile.name}</h1>
-              {profile.isFavorite && <Heart className="size-4 fill-[#D96B4F] text-[#D96B4F]" />}
+              {profile.isFavorite && <Heart className="size-4 fill-[#D96B4F] text-tone-coral" />}
               {profile.relationship && (
                 <span
                   className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${palette.badgeClass}`}
@@ -273,7 +273,7 @@ export default function PersonProfileDetail({ profileId }: PersonProfileDetailPr
               <Button
                 variant="ghost"
                 onClick={() => setDeleteId(profileId)}
-                className="rounded-xl text-destructive hover:bg-[#FDF2EE] hover:text-destructive"
+                className="rounded-xl text-destructive hover:bg-tone-coral-soft hover:text-destructive"
               >
                 <Trash2 className="mr-1.5 size-4" />
                 删除
@@ -379,7 +379,7 @@ export default function PersonProfileDetail({ profileId }: PersonProfileDetailPr
                     >
                       <Heart
                         className={`size-4 ${
-                          item.isFavorite ? "fill-[#D96B4F] text-[#D96B4F]" : "text-muted-foreground"
+                          item.isFavorite ? "fill-[#D96B4F] text-tone-coral" : "text-muted-foreground"
                         }`}
                       />
                     </Button>

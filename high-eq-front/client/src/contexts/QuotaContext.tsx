@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
 import { quotaAPI } from '@/lib/api';
 import { QuotaStatus, SubscriptionTier } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
@@ -21,14 +21,18 @@ export function QuotaProvider({ children }: { children: ReactNode }) {
   const [quota, setQuota] = useState<QuotaStatus | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const hasLoadedRef = useRef(false);
 
   const loadQuota = useCallback(async () => {
     try {
-      setIsLoading(true);
+      if (!hasLoadedRef.current) {
+        setIsLoading(true);
+      }
       setError(null);
       const response = await quotaAPI.getQuotaStatus();
       if (response.code === 200) {
         setQuota(response.data);
+        hasLoadedRef.current = true;
       } else {
         setError(response.message || '获取配额失败');
       }
@@ -46,6 +50,7 @@ export function QuotaProvider({ children }: { children: ReactNode }) {
     }
 
     if (!isAuthenticated) {
+      hasLoadedRef.current = false;
       setQuota(null);
       setError(null);
       setIsLoading(false);

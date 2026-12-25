@@ -407,7 +407,7 @@ export function getStyleTone(styleLabel?: string): StyleToneMeta {
   if (/柔|温|安抚|陪伴|体贴|共情|暖|包容|细腻|软/.test(label)) {
     return {
       badgeClass:
-        "bg-[#FDF2EE] text-[#C4553A] border-[#F5D5C9] dark:bg-[#3A221C] dark:text-[#F2A691] dark:border-[#5D3328]",
+        "bg-tone-coral-soft text-tone-coral border-tone-coral-border dark:bg-[#3A221C] dark:text-[#F2A691] dark:border-[#5D3328]",
       icon: IconStyleSoft,
     };
   }
@@ -415,7 +415,7 @@ export function getStyleTone(styleLabel?: string): StyleToneMeta {
   if (/轻松|转场|自然|幽默|松弛|缓和|自在|淡定|舒缓/.test(label)) {
     return {
       badgeClass:
-        "bg-[#EEF6F1] text-[#2C6E4F] border-[#CCE5D6] dark:bg-[#192F24] dark:text-[#84D1AA] dark:border-[#284E3C]",
+        "bg-tone-sage-soft text-tone-sage border-tone-sage-border dark:bg-[#192F24] dark:text-[#84D1AA] dark:border-[#284E3C]",
       icon: IconStyleLight,
     };
   }
@@ -423,7 +423,7 @@ export function getStyleTone(styleLabel?: string): StyleToneMeta {
   if (/俏皮|亲近|甜|撒娇|拉近|暧昧|调皮|活泼|好玩/.test(label)) {
     return {
       badgeClass:
-        "bg-[#FEF6E7] text-[#A56312] border-[#F4DFB4] dark:bg-[#352814] dark:text-[#F0C173] dark:border-[#57411E]",
+        "bg-tone-amber-soft text-tone-amber border-tone-amber-border dark:bg-[#352814] dark:text-[#F0C173] dark:border-[#57411E]",
       icon: IconStylePlayful,
     };
   }
@@ -431,14 +431,14 @@ export function getStyleTone(styleLabel?: string): StyleToneMeta {
   if (/边界|清晰|负责|认真|推进|理性|稳重|专业|礼貌|得体|克制|坦诚|直接/.test(label)) {
     return {
       badgeClass:
-        "bg-[#EEF1FB] text-[#3444B5] border-[#D5DDF7] dark:bg-[#22274A] dark:text-[#A9B5F8] dark:border-[#353D73]",
+        "bg-tone-indigo-soft text-tone-indigo border-tone-indigo-border dark:bg-[#22274A] dark:text-[#A9B5F8] dark:border-[#353D73]",
       icon: IconStyleBoundary,
     };
   }
 
   return {
     badgeClass:
-      "bg-[#F4F0E9] text-[#5D564E] border-[#E3DBD0] dark:bg-[#2C2824] dark:text-[#D1C9BE] dark:border-[#423C35]",
+      "bg-tone-neutral-soft text-tone-neutral border-tone-neutral-border dark:bg-[#2C2824] dark:text-[#D1C9BE] dark:border-[#423C35]",
     icon: IconStyleDefault,
   };
 }
@@ -569,35 +569,35 @@ export function getRelationshipPalette(relationship?: string): {
   const rel = (relationship || "").trim();
   if (/伴侣|恋人|暧昧|对象/.test(rel)) {
     return {
-      avatarBg: "bg-[#FDF2EE] border-[#F5D5C9]",
-      avatarText: "text-[#C4553A]",
-      badgeClass: "bg-[#FDF2EE] text-[#C4553A] border-[#F5D5C9]",
+      avatarBg: "bg-tone-coral-soft border-tone-coral-border",
+      avatarText: "text-tone-coral",
+      badgeClass: "bg-tone-coral-soft text-tone-coral border-tone-coral-border",
     };
   }
   if (/领导|客户|老师/.test(rel)) {
     return {
-      avatarBg: "bg-[#EEF1FB] border-[#D5DDF7]",
-      avatarText: "text-[#3444B5]",
-      badgeClass: "bg-[#EEF1FB] text-[#3444B5] border-[#D5DDF7]",
+      avatarBg: "bg-tone-indigo-soft border-tone-indigo-border",
+      avatarText: "text-tone-indigo",
+      badgeClass: "bg-tone-indigo-soft text-tone-indigo border-tone-indigo-border",
     };
   }
   if (/朋友|同学/.test(rel)) {
     return {
-      avatarBg: "bg-[#EEF6F1] border-[#CCE5D6]",
-      avatarText: "text-[#2C6E4F]",
-      badgeClass: "bg-[#EEF6F1] text-[#2C6E4F] border-[#CCE5D6]",
+      avatarBg: "bg-tone-sage-soft border-tone-sage-border",
+      avatarText: "text-tone-sage",
+      badgeClass: "bg-tone-sage-soft text-tone-sage border-tone-sage-border",
     };
   }
   if (/家人/.test(rel)) {
     return {
-      avatarBg: "bg-[#FEF6E7] border-[#F4DFB4]",
-      avatarText: "text-[#A56312]",
-      badgeClass: "bg-[#FEF6E7] text-[#A56312] border-[#F4DFB4]",
+      avatarBg: "bg-tone-amber-soft border-tone-amber-border",
+      avatarText: "text-tone-amber",
+      badgeClass: "bg-tone-amber-soft text-tone-amber border-tone-amber-border",
     };
   }
   return {
-    avatarBg: "bg-[#F4F0E9] border-[#DFD8CA]",
-    avatarText: "text-[#4A443C]",
-    badgeClass: "bg-[#F4F0E9] text-[#5D564E] border-[#DFD8CA]",
+    avatarBg: "bg-tone-neutral-soft border-input",
+    avatarText: "text-tone-neutral",
+    badgeClass: "bg-tone-neutral-soft text-tone-neutral border-input",
   };
 }

@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { PaymentDialog } from "@/components/PaymentDialog";
+import { getLiteToProConversionPreview } from "@/components/paymentDialogState";
 
 export type UpgradeReason =
   | "screenshot"
@@ -46,7 +47,7 @@ const REASON_COPY: Record<
   },
   general: {
     title: "升级会员，解锁全部高情商回复能力",
-    subtitle: "扫码付款后核账直通生效，无需手动粘贴兑换码",
+    subtitle: "扫码付款核账后直接自动生效，畅享全部高情商回复能力",
     recommended: "lite",
   },
 };
@@ -62,15 +63,16 @@ export function UpgradePromptDialog({
   reason?: UpgradeReason;
   customSubtitle?: string;
 }) {
-  const { tier } = useQuota();
+  const { quota, tier } = useQuota();
   const [paymentTier, setPaymentTier] = useState<"lite" | "pro" | null>(null);
   const copy = REASON_COPY[reason];
 
   const paidPlans = PRICING_PLANS.filter((p) => p.id !== "free").filter(
-    (p) => !(tier === "lite" && p.id === "lite"),
+    (p) => !((tier === "lite" || tier === "pro") && p.id === "lite"),
   );
 
   const handleSelectTier = (targetTier: "lite" | "pro") => {
+    if (tier === "pro" && targetTier === "lite") return;
     void analytics.trackUpgradeClick(targetTier);
     onOpenChange(false);
     setPaymentTier(targetTier);
@@ -82,7 +84,7 @@ export function UpgradePromptDialog({
         <DialogContent className="w-[calc(100%-1.5rem)] max-w-xl rounded-2xl border-border p-5 sm:p-6">
           <DialogHeader className="text-left">
             <div className="mb-1 flex items-center gap-2">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-xl border border-[#F4DFB4] bg-[#FEF6E7] text-[#A56312]">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-xl border border-tone-amber-border bg-tone-amber-soft text-tone-amber">
                 {reason === "model_pro" ? (
                   <Crown className="size-4" />
                 ) : (
@@ -102,12 +104,17 @@ export function UpgradePromptDialog({
             {paidPlans.map((plan) => {
               const targetTier = plan.id === "lite" ? "lite" : "pro";
               const isHighlighted = targetTier === copy.recommended;
+              const conversionPreview = getLiteToProConversionPreview(
+                quota?.tier,
+                quota?.subscriptionRemainingSeconds,
+                targetTier,
+              );
               return (
                 <div
                   key={plan.id}
                   className={`flex flex-col justify-between rounded-2xl border p-4 transition-colors ${
                     isHighlighted
-                      ? "border-primary/45 bg-[#EEF1FB]/45 ring-1 ring-primary/15"
+                      ? "border-primary/45 bg-tone-indigo-soft/45 ring-1 ring-primary/15"
                       : "border-border bg-secondary/30"
                   }`}
                 >
@@ -128,6 +135,12 @@ export function UpgradePromptDialog({
                         </li>
                       ))}
                     </ul>
+                    {conversionPreview && (
+                      <p className="mt-3 rounded-lg border border-tone-indigo-border bg-tone-indigo-soft/70 px-2.5 py-1.5 text-[11px] leading-4 text-tone-indigo">
+                        当前 Lite 剩约 {conversionPreview.remainingLiteLabel}，升级将按价值折算约{" "}
+                        <strong>{conversionPreview.convertedProLabel}</strong> Pro 与新购 1 个月叠加
+                      </p>
+                    )}
                   </div>
 
                   <Button
@@ -142,7 +155,9 @@ export function UpgradePromptDialog({
                     }`}
                   >
                     <Zap className="mr-1 size-3.5" />
-                    立即开通 {plan.name}（{plan.priceLabel}）
+                    {tier === targetTier
+                      ? `续费会员（${plan.priceLabel}）`
+                      : `立即开通 ${plan.name}（${plan.priceLabel}）`}
                   </Button>
                 </div>
               );

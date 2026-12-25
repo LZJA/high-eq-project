@@ -387,7 +387,7 @@ export default function TalkTypeSharedResult({ shareId }: { shareId: string }) {
             <div className="space-y-3">
               <div className="rounded-xl border border-border bg-secondary/45 p-4">
                 <div className="flex items-center gap-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#D5DDF7] bg-[#EEF1FB] text-[#3444B5]">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-tone-indigo-border bg-tone-indigo-soft text-tone-indigo">
                     <Share2 className="h-4 w-4" />
                   </span>
                   <div>
@@ -449,7 +449,7 @@ function SharedSnapshotReportCards({ report }: { report: NonNullable<TalkTypeSha
           {"tags" in item && Array.isArray(item.tags) && (
             <div className="mt-2.5 flex flex-wrap gap-1.5">
               {item.tags.map((tag: string) => (
-                <span key={tag} className="rounded-full border border-[#D5DDF7] bg-[#EEF1FB] px-2.5 py-0.5 text-xs font-medium text-[#3444B5]">
+                <span key={tag} className="rounded-full border border-tone-indigo-border bg-tone-indigo-soft px-2.5 py-0.5 text-xs font-medium text-tone-indigo">
                   {tag}
                 </span>
               ))}
@@ -470,10 +470,10 @@ function SharedDeepReportSection({ report }: { report: TalkTypeDeepReport }) {
   };
 
   return (
-    <section className="mt-8 rounded-2xl border border-[#F4DFB4] bg-[#FEF6E7]/45 p-5 md:p-6">
+    <section className="mt-8 rounded-2xl border border-tone-amber-border bg-tone-amber-soft/45 p-5 md:p-6">
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#F4DFB4] bg-card px-3 py-1 text-xs font-medium text-[#A56312]">
+          <div className="inline-flex items-center gap-2 rounded-full border border-tone-amber-border bg-card px-3 py-1 text-xs font-medium text-tone-amber">
             <span className="size-1.5 rounded-full bg-[#D96B4F]" />
             AI 深度报告
           </div>
@@ -489,9 +489,9 @@ function SharedDeepReportSection({ report }: { report: TalkTypeDeepReport }) {
 
       <div className="mt-5 grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
         <article className="rounded-2xl border border-border bg-card p-5">
-          <p className="text-sm font-semibold text-[#A56312]">AI 读到的隐藏模式</p>
+          <p className="text-sm font-semibold text-tone-amber">AI 读到的隐藏模式</p>
           <p className="mt-3 text-sm leading-7 text-foreground/85">{report.hiddenPattern}</p>
-          <div className="mt-5 rounded-xl bg-[#FEF6E7]/70 p-4">
+          <div className="mt-5 rounded-xl bg-tone-amber-soft/70 p-4">
             <p className="text-sm font-semibold text-foreground">TA 真正需要的</p>
             <p className="mt-1.5 text-sm leading-7 text-foreground/85">{report.innerNeed}</p>
           </div>
@@ -501,7 +501,7 @@ function SharedDeepReportSection({ report }: { report: TalkTypeDeepReport }) {
           <p className="text-sm font-semibold text-primary">最容易戳中 TA 的三句话</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {report.triggerPhrases.slice(0, 3).map((phrase) => (
-              <span key={phrase} className="rounded-full border border-[#D5DDF7] bg-[#EEF1FB] px-3 py-1.5 text-xs font-medium text-[#3444B5]">
+              <span key={phrase} className="rounded-full border border-tone-indigo-border bg-tone-indigo-soft px-3 py-1.5 text-xs font-medium text-tone-indigo">
                 {phrase}
               </span>
             ))}
@@ -523,12 +523,12 @@ function SharedDeepReportSection({ report }: { report: TalkTypeDeepReport }) {
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_1fr]">
-        <article className="rounded-2xl border border-[#F5D5C9] bg-card p-5">
-          <p className="text-sm font-semibold text-[#C4553A]">一句专属提醒</p>
+        <article className="rounded-2xl border border-tone-coral-border bg-card p-5">
+          <p className="text-sm font-semibold text-tone-coral">一句专属提醒</p>
           <p className="mt-3 text-sm leading-7 text-foreground/85">{report.growthSuggestion}</p>
         </article>
-        <article className="rounded-2xl border border-[#CCE5D6] bg-card p-5">
-          <p className="text-sm font-semibold text-[#2C6E4F]">接下来可以练什么</p>
+        <article className="rounded-2xl border border-tone-sage-border bg-card p-5">
+          <p className="text-sm font-semibold text-tone-sage">接下来可以练什么</p>
           <ul className="mt-3 space-y-2 text-sm leading-6 text-foreground/85">
             {report.practicePrompts.slice(0, 3).map((prompt) => (
               <li key={prompt}>· {prompt}</li>

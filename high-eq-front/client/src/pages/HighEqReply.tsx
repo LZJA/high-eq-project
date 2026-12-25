@@ -61,14 +61,14 @@ const advancedFeatures = [
     description:
       "同一段聊天默认给出多条候选，每条都会结合关系、情绪和场景生成贴合的风格标签。你不用先猜语气，扫一眼就能判断哪条更适合当下。",
     icon: IconStyleBoundary,
-    iconBox: "bg-[#EEF1FB] text-[#3444B5] border-[#D5DDF7]",
+    iconBox: "bg-tone-indigo-soft text-tone-indigo border-tone-indigo-border",
   },
   {
     title: "继续聊保留长上下文",
     description:
       "选中一条回复后可以进入继续聊，把对方后续回应、你实际发送的话和前面聊天内容一起保留下来。后面再生成回复时，AI 会参考完整长上下文，不会只看最后一句。",
     icon: IconContinueChat,
-    iconBox: "bg-[#EEF6F1] text-[#2C6E4F] border-[#CCE5D6]",
+    iconBox: "bg-tone-sage-soft text-tone-sage border-tone-sage-border",
   },
 ];
 
@@ -347,7 +347,7 @@ export default function HighEqReply() {
         <section className="border-y border-border/80 bg-card/65 py-16 md:py-20">
           <div className="container mx-auto grid gap-10 md:grid-cols-[0.9fr_1.1fr] md:items-start">
             <div>
-              <p className="text-xs font-semibold tracking-wider text-[#C4553A]">回复示例</p>
+              <p className="text-xs font-semibold tracking-wider text-tone-coral">回复示例</p>
               <h2 className="mt-2 text-2xl font-bold text-foreground sm:text-3xl">
                 同一句话，可以有更好的说法
               </h2>
@@ -358,7 +358,7 @@ export default function HighEqReply() {
             <div className="space-y-4">
               {replyExamples.map((example) => (
                 <div key={example.scene} className="warm-card p-5">
-                  <div className="mb-2.5 inline-flex items-center gap-1.5 rounded-full border border-[#D5DDF7] bg-[#EEF1FB] px-2.5 py-0.5 text-xs font-medium text-[#3444B5]">
+                  <div className="mb-2.5 inline-flex items-center gap-1.5 rounded-full border border-tone-indigo-border bg-tone-indigo-soft px-2.5 py-0.5 text-xs font-medium text-tone-indigo">
                     {example.scene}
                   </div>
                   <p className="text-xs leading-6 text-muted-foreground sm:text-sm">

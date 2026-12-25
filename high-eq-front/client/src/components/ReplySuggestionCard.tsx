@@ -163,7 +163,7 @@ export function ReplySuggestionCard({
     <article
       className={`warm-card warm-card-hover flex flex-col ${
         compact ? "p-3 gap-2" : "p-3.5 sm:p-4 gap-2.5"
-      } ${isAdoptedFlag ? "border-[#CCE5D6] bg-[#FBFEFC]" : ""}`}
+      } ${isAdoptedFlag ? "border-tone-sage-border bg-tone-sage-soft/45" : ""}`}
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -190,7 +190,7 @@ export function ReplySuggestionCard({
             </span>
           )}
           {isAdoptedFlag && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-[#CCE5D6] bg-[#EEF6F1] px-2 py-0.5 text-[11px] font-medium text-[#2C6E4F]">
+            <span className="inline-flex items-center gap-1 rounded-full border border-tone-sage-border bg-tone-sage-soft px-2 py-0.5 text-[11px] font-medium text-tone-sage">
               <Check className="size-3" />
               已采用
             </span>
@@ -208,7 +208,7 @@ export function ReplySuggestionCard({
             <button
               type="button"
               onClick={() => setRefinedState(null)}
-              className="inline-flex items-center gap-1 rounded-full border border-[#D5DDF7] bg-[#EEF1FB] px-2 py-0.5 text-[11px] font-medium text-[#3444B5] transition-colors hover:bg-[#E1E7FA]"
+              className="inline-flex items-center gap-1 rounded-full border border-tone-indigo-border bg-tone-indigo-soft px-2 py-0.5 text-[11px] font-medium text-tone-indigo transition-colors hover:bg-tone-indigo-soft-hover"
               title="点击还原微调前的原句"
             >
               <span>已微调 · {refinedState.goalLabel}</span>
@@ -227,7 +227,7 @@ export function ReplySuggestionCard({
               title={isPhraseSaved ? "已存入话术库" : "存单条到话术库"}
               className={`inline-flex h-7 items-center gap-1 rounded-lg border px-2 text-[11px] font-medium transition-colors ${
                 isPhraseSaved
-                  ? "border-[#F5D5C9] bg-[#FDF2EE] text-[#C4553A]"
+                  ? "border-tone-coral-border bg-tone-coral-soft text-tone-coral"
                   : "border-transparent text-muted-foreground hover:border-border hover:bg-secondary hover:text-foreground"
               }`}
             >
@@ -235,7 +235,7 @@ export function ReplySuggestionCard({
                 <Spinner className="size-3" />
               ) : (
                 <Bookmark
-                  className={`size-3.5 ${isPhraseSaved ? "fill-[#D96B4F] text-[#D96B4F]" : ""}`}
+                  className={`size-3.5 ${isPhraseSaved ? "fill-[#D96B4F] text-tone-coral" : ""}`}
                 />
               )}
               <span className="hidden sm:inline">{isPhraseSaved ? "已收藏" : "存话术"}</span>
@@ -250,13 +250,13 @@ export function ReplySuggestionCard({
               title={isFavorite ? "取消收藏" : "收藏"}
               className={`inline-flex size-8 items-center justify-center rounded-lg border border-transparent transition-colors ${
                 isFavorite
-                  ? "bg-[#FDF2EE] text-[#C4553A]"
+                  ? "bg-tone-coral-soft text-tone-coral"
                   : "text-muted-foreground hover:bg-secondary hover:text-foreground"
               }`}
             >
               <Heart
                 className={`size-4 transition-transform ${
-                  isFavorite ? "fill-[#D96B4F] text-[#D96B4F] scale-105" : ""
+                  isFavorite ? "fill-[#D96B4F] text-tone-coral scale-105" : ""
                 }`}
               />
             </button>
@@ -296,7 +296,7 @@ export function ReplySuggestionCard({
 
       {activeReason && (
         <div className="flex items-start gap-2 rounded-xl bg-secondary/50 px-2.5 py-1.5 text-[12px] leading-5">
-          <span className="mt-[1px] inline-flex h-[18px] shrink-0 items-center rounded bg-[#EEF1FB] px-1.5 text-[10px] font-semibold leading-none text-[#3444B5] dark:bg-primary/15 dark:text-primary">
+          <span className="mt-[1px] inline-flex h-[18px] shrink-0 items-center rounded bg-tone-indigo-soft px-1.5 text-[10px] font-semibold leading-none text-tone-indigo dark:bg-primary/15 dark:text-primary">
             预判效果
           </span>
           <span className="min-w-0 flex-1 text-foreground/80">{activeReason}</span>
@@ -312,7 +312,7 @@ export function ReplySuggestionCard({
           onClick={handleCopyClick}
           className={`h-7.5 gap-1 rounded-lg border-border bg-card px-2.5 text-xs font-medium shadow-none transition-colors ${
             copied
-              ? "!border-[#CCE5D6] !bg-[#EEF6F1] !text-[#2C6E4F] hover:!bg-[#EEF6F1] hover:!text-[#2C6E4F]"
+              ? "!border-tone-sage-border !bg-tone-sage-soft !text-tone-sage hover:!bg-tone-sage-soft hover:!text-tone-sage"
               : "hover:bg-secondary"
           }`}
         >
@@ -330,7 +330,7 @@ export function ReplySuggestionCard({
             onClick={() => setIsRefineOpen((open) => !open)}
             className={`h-7.5 gap-1 rounded-lg border px-2.5 text-xs font-medium shadow-none transition-colors ${
               isRefineOpen
-                ? "border-primary/40 bg-[#EEF1FB]/80 text-primary hover:bg-[#EEF1FB] dark:bg-primary/15"
+                ? "border-primary/40 bg-tone-indigo-soft/80 text-primary hover:bg-tone-indigo-soft dark:bg-primary/15"
                 : "border-border bg-card text-foreground/85 hover:bg-secondary"
             }`}
           >
@@ -352,7 +352,7 @@ export function ReplySuggestionCard({
             variant="secondary"
             disabled={continueDisabled || isAdoptedFlag || isRefining}
             onClick={() => onContinue(activeSuggestion)}
-            className="h-7.5 gap-1 rounded-lg bg-[#EEF1FB] px-2.5 text-xs font-medium text-[#3444B5] shadow-none hover:bg-[#E1E7FA] dark:bg-accent dark:text-accent-foreground"
+            className="h-7.5 gap-1 rounded-lg bg-tone-indigo-soft px-2.5 text-xs font-medium text-tone-indigo shadow-none hover:bg-tone-indigo-soft-hover dark:bg-accent dark:text-accent-foreground"
           >
             <span>{isAdoptedFlag ? "已记入" : continueLabel}</span>
             <ArrowRight className="size-3" />
@@ -373,7 +373,7 @@ export function ReplySuggestionCard({
       </div>
 
       {onRefine && isRefineOpen && !isAdoptedFlag && (
-        <div className="space-y-2 rounded-xl border border-[#DCE3FA] bg-[#FAFBFD] p-2.5 dark:border-primary/25 dark:bg-primary/[0.06]">
+        <div className="space-y-2 rounded-xl border border-tone-indigo-border bg-tone-indigo-soft/45 p-2.5 dark:border-primary/25 dark:bg-primary/[0.06]">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-medium text-muted-foreground">
               单条原地微调 · 1 点（点标签或输入自定义改法）
@@ -395,7 +395,7 @@ export function ReplySuggestionCard({
                 type="button"
                 disabled={isRefining}
                 onClick={() => handleRefineGoal(goal.key, goal.label)}
-                className="rounded-full border border-border/90 bg-card px-2.5 py-1 text-xs font-medium text-foreground/85 transition-colors hover:border-primary/40 hover:bg-[#EEF1FB]/70 hover:text-primary dark:hover:bg-primary/15"
+                className="rounded-full border border-border/90 bg-card px-2.5 py-1 text-xs font-medium text-foreground/85 transition-colors hover:border-primary/40 hover:bg-tone-indigo-soft/70 hover:text-primary dark:hover:bg-primary/15"
               >
                 {goal.label}
               </button>
@@ -455,19 +455,19 @@ export function ReplySkeletonList({
   return (
     <div className="space-y-2.5 sm:space-y-3" role="status" aria-live="polite">
       {/* 潜台词诊断卡骨架 */}
-      <div className="rounded-2xl border border-[#F1D8CF] bg-gradient-to-br from-[#FFFDFB] to-[#FDF6F2] p-3.5 sm:p-4 space-y-2.5">
+      <div className="rounded-2xl border border-tone-coral-border bg-gradient-to-br from-card to-tone-coral-soft/65 p-3.5 sm:p-4 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#9A432D]">
+          <div className="flex items-center gap-2 text-xs font-semibold text-tone-coral">
             <span className="relative flex size-2 shrink-0">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#C4553A]/55 opacity-75" />
               <span className="relative inline-flex size-2 rounded-full bg-[#C4553A]" />
             </span>
             <span>{subtitle}</span>
           </div>
-          <div className="h-5 w-16 animate-pulse rounded-full bg-[#F5DDD4]/70" />
+          <div className="h-5 w-16 animate-pulse rounded-full bg-tone-coral-soft/70" />
         </div>
-        <div className="h-3.5 w-11/12 animate-pulse rounded bg-[#F5DDD4]/55" />
-        <div className="h-8 w-full animate-pulse rounded-xl bg-[#FEF4DF]/90" />
+        <div className="h-3.5 w-11/12 animate-pulse rounded bg-tone-coral-soft/55" />
+        <div className="h-8 w-full animate-pulse rounded-xl bg-tone-amber-soft/90" />
       </div>
 
       {/* 第 1 条回复轻占位（后续流式向下自然生长，不造成屏幕塌缩跳动） */}
@@ -519,15 +519,15 @@ export function StreamingReplyDeck({
       {insight ? (
         <SubtextInsightCard insight={insight} mode={mode} />
       ) : (
-        <div className="rounded-2xl border border-[#F1D8CF] bg-gradient-to-br from-[#FFFDFB] to-[#FDF6F2] p-3.5 sm:p-4 space-y-2.5">
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#9A432D]">
+        <div className="rounded-2xl border border-tone-coral-border bg-gradient-to-br from-card to-tone-coral-soft/65 p-3.5 sm:p-4 space-y-2.5">
+          <div className="flex items-center gap-2 text-xs font-semibold text-tone-coral">
             <span className="relative flex size-2 shrink-0">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#C4553A]/55 opacity-75" />
               <span className="relative inline-flex size-2 rounded-full bg-[#C4553A]" />
             </span>
             <span>{stage || "正在拆解潜台词…"}</span>
           </div>
-          <div className="h-3.5 w-10/12 animate-pulse rounded bg-[#F5DDD4]/55" />
+          <div className="h-3.5 w-10/12 animate-pulse rounded bg-tone-coral-soft/55" />
         </div>
       )}
 
@@ -580,7 +580,7 @@ export function StreamingReplyDeck({
 
             {item.reason && (
               <div className="flex items-start gap-2 rounded-xl bg-secondary/50 px-2.5 py-1.5 text-[12px] leading-5">
-                <span className="mt-[1px] inline-flex h-[18px] shrink-0 items-center rounded bg-[#EEF1FB] px-1.5 text-[10px] font-semibold leading-none text-[#3444B5] dark:bg-primary/15 dark:text-primary">
+                <span className="mt-[1px] inline-flex h-[18px] shrink-0 items-center rounded bg-tone-indigo-soft px-1.5 text-[10px] font-semibold leading-none text-tone-indigo dark:bg-primary/15 dark:text-primary">
                   预判效果
                 </span>
                 <span className="min-w-0 flex-1 text-foreground/80">{item.reason}</span>

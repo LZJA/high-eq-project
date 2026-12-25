@@ -46,7 +46,7 @@ export function ModelSelector({ value, onChange, disabled, onLockedSelect }: Mod
                 {selectedModel.label}
               </span>
               {selectedModel.supportsImage && (
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#D5DDF7] bg-[#EEF1FB] px-2 py-0.5 text-[10px] font-medium text-[#3444B5]">
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-tone-indigo-border bg-tone-indigo-soft px-2 py-0.5 text-[10px] font-medium text-tone-indigo">
                   <IconScreenshot className="size-3" />
                   支持截图
                 </span>
@@ -81,7 +81,7 @@ export function ModelSelector({ value, onChange, disabled, onLockedSelect }: Mod
                   </div>
                 </div>
                 {!isAllowed && (
-                  <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full border border-[#F4DFB4] bg-[#FEF6E7] px-2 py-0.5 text-[11px] font-medium text-[#A56312]">
+                  <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full border border-tone-amber-border bg-tone-amber-soft px-2 py-0.5 text-[11px] font-medium text-tone-amber">
                     <Lock className="size-3" />
                     {model.tier.includes('lite') ? 'Lite 解锁' : 'PRO 解锁'}
                   </span>

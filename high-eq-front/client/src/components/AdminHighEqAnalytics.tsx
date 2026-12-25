@@ -179,9 +179,9 @@ interface UserTimelineData {
 
 const TIMELINE_BADGE: Record<string, { label: string; cls: string }> = {
   ACCOUNT: { label: "账号", cls: "bg-secondary text-muted-foreground" },
-  REPLY: { label: "AI 回复", cls: "bg-[#EEF1FB] text-[#3444B5]" },
-  FEATURE: { label: "功能使用", cls: "bg-[#EEF6F1] text-[#2C6E4F]" },
-  PAYMENT: { label: "付费订单", cls: "bg-[#FEF6E7] text-[#A56312]" },
+  REPLY: { label: "AI 回复", cls: "bg-tone-indigo-soft text-tone-indigo" },
+  FEATURE: { label: "功能使用", cls: "bg-tone-sage-soft text-tone-sage" },
+  PAYMENT: { label: "付费订单", cls: "bg-tone-amber-soft text-tone-amber" },
 };
 
 const formatYuan = (v: number | undefined) => {
@@ -334,7 +334,7 @@ export function AdminHighEqAnalytics() {
       value: days === 1 ? (kpi?.todayActiveUsers ?? 0) : (kpi?.rangeActiveUsers ?? kpi?.todayActiveUsers ?? 0),
       sub: `今日 DAU ${kpi?.todayActiveUsers ?? 0} · 7日 WAU ${kpi?.wau7d ?? 0}`,
       icon: Flame,
-      box: "border-[#F5D5C9] bg-[#FDF2EE] text-[#C4553A]",
+      box: "border-tone-coral-border bg-tone-coral-soft text-tone-coral",
     },
     {
       label: days === 0 ? "累计注册用户" : `${rangeLabel}新增注册`,
@@ -344,35 +344,35 @@ export function AdminHighEqAnalytics() {
           ? `累计游客：${kpi?.totalGuests ?? 0} 人`
           : `${rangeLabel}游客 +${kpi?.rangeNewGuests ?? 0} · 累计注册 ${kpi?.totalUsers ?? 0}`,
       icon: Users,
-      box: "border-[#D5DDF7] bg-[#EEF1FB] text-[#3444B5]",
+      box: "border-tone-indigo-border bg-tone-indigo-soft text-tone-indigo",
     },
     {
       label: `${rangeLabel}回复生成`,
       value: kpi?.rangeReplies ?? kpi?.totalReplies ?? 0,
       sub: `${rangeLabel}测评 ${kpi?.rangeTalkTypeReports ?? kpi?.talkTypeReportCount ?? 0} · 累计 ${kpi?.totalReplies ?? 0}`,
       icon: Activity,
-      box: "border-[#CCE5D6] bg-[#EEF6F1] text-[#2C6E4F]",
+      box: "border-tone-sage-border bg-tone-sage-soft text-tone-sage",
     },
     {
       label: `${rangeLabel}发码实收`,
       value: `¥${formatYuan(kpi?.rangeRevenueYuan ?? kpi?.totalRevenueYuan)}`,
       sub: `${rangeLabel} ${kpi?.rangePaidOrderCount ?? kpi?.paidOrderCount ?? 0} 单 · 累计 ¥${formatYuan(kpi?.totalRevenueYuan)}`,
       icon: Coins,
-      box: "border-[#F4DFB4] bg-[#FEF6E7] text-[#A56312]",
+      box: "border-tone-amber-border bg-tone-amber-soft text-tone-amber",
     },
     {
       label: `${rangeLabel}付费转化`,
       value: `${kpi?.rangePaidConversionRate ?? kpi?.paidConversionRate ?? 0}%`,
       sub: `当前存量 Lite ${kpi?.liteUsers ?? 0} · Pro ${kpi?.proUsers ?? 0}`,
       icon: UserCheck,
-      box: "border-[#F7D3E3] bg-[#FFF0F6] text-[#C43B73]",
+      box: "border-tone-rose-border bg-tone-rose-soft text-tone-rose",
     },
     {
       label: `次日留存(${retentionScopeLabel})`,
       value: `${kpi?.day1RetentionRate ?? 0}%`,
       sub: `7 日留存：${kpi?.day7RetentionRate ?? 0}%`,
       icon: TrendingUp,
-      box: "border-[#E3D8F8] bg-[#F5F0FE] text-[#6B42C6]",
+      box: "border-tone-purple-border bg-tone-purple-soft text-tone-purple",
     },
   ];
 
@@ -380,14 +380,14 @@ export function AdminHighEqAnalytics() {
     const t = (tier || "free").toUpperCase();
     if (t === "PRO") {
       return (
-        <span className="inline-flex rounded-full border border-[#F4DFB4] bg-[#FEF6E7] px-2 py-0.5 text-[10px] font-semibold text-[#A56312]">
+        <span className="inline-flex rounded-full border border-tone-amber-border bg-tone-amber-soft px-2 py-0.5 text-[10px] font-semibold text-tone-amber">
           Pro
         </span>
       );
     }
     if (t === "LITE") {
       return (
-        <span className="inline-flex rounded-full border border-[#D5DDF7] bg-[#EEF1FB] px-2 py-0.5 text-[10px] font-semibold text-[#3444B5]">
+        <span className="inline-flex rounded-full border border-tone-indigo-border bg-tone-indigo-soft px-2 py-0.5 text-[10px] font-semibold text-tone-indigo">
           Lite
         </span>
       );
@@ -431,7 +431,7 @@ export function AdminHighEqAnalytics() {
               onClick={() => setExcludeAdmin((v) => !v)}
               className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
                 excludeAdmin
-                  ? "border-[#CCE5D6] bg-[#EEF6F1] text-[#2C6E4F]"
+                  ? "border-tone-sage-border bg-tone-sage-soft text-tone-sage"
                   : "border-border bg-card text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -520,7 +520,7 @@ export function AdminHighEqAnalytics() {
                     ? "近 30 天增长、活跃与变现趋势"
                     : `${rangeLabel}增长、活跃与变现趋势`}
               </h2>
-              <span className="rounded-full bg-[#EEF1FB] px-2 py-0.5 text-[10px] font-semibold text-[#3444B5]">
+              <span className="rounded-full bg-tone-indigo-soft px-2 py-0.5 text-[10px] font-semibold text-tone-indigo">
                 {days === 0 ? "近 30 天趋势" : rangeLabel}
               </span>
             </div>
@@ -602,14 +602,14 @@ export function AdminHighEqAnalytics() {
             <div className="mt-4 grid grid-cols-3 gap-2 border-t border-border pt-4 sm:gap-3">
               <div className="rounded-xl bg-secondary/50 p-2.5 text-center sm:p-3">
                 <p className="text-[10px] text-muted-foreground sm:text-[11px]">套餐点击对比</p>
-                <p className="mt-1 text-base font-bold text-[#3444B5] sm:text-lg">
+                <p className="mt-1 text-base font-bold text-tone-indigo sm:text-lg">
                   {funnel?.liteClickCount ?? 0} / {funnel?.proClickCount ?? 0}
                 </p>
                 <p className="text-[10px] text-muted-foreground sm:text-[11px]">Lite / Pro 意向</p>
               </div>
               <div className="rounded-xl bg-secondary/50 p-2.5 text-center sm:p-3">
                 <p className="text-[10px] text-muted-foreground sm:text-[11px]">订单核账通过率</p>
-                <p className="mt-1 text-base font-bold text-[#2C6E4F] sm:text-lg">
+                <p className="mt-1 text-base font-bold text-tone-sage sm:text-lg">
                   {funnel?.approvalRate != null ? `${funnel.approvalRate}%` : "-"}
                 </p>
                 <p className="text-[10px] text-muted-foreground sm:text-[11px]">
@@ -618,7 +618,7 @@ export function AdminHighEqAnalytics() {
               </div>
               <div className="rounded-xl bg-secondary/50 p-2.5 text-center sm:p-3">
                 <p className="text-[10px] text-muted-foreground sm:text-[11px]">平均多轮对话</p>
-                <p className="mt-1 text-base font-bold text-[#A56312] sm:text-lg">
+                <p className="mt-1 text-base font-bold text-tone-amber sm:text-lg">
                   {funnel?.avgSessionTurns ?? 0} 轮
                 </p>
                 <p className="text-[10px] text-muted-foreground sm:text-[11px]">每次会话深度</p>
@@ -635,7 +635,7 @@ export function AdminHighEqAnalytics() {
                 <h2 className="text-base font-semibold text-foreground sm:text-lg">
                   会员分布与功能使用热力
                 </h2>
-                <span className="rounded-full bg-[#EEF1FB] px-2 py-0.5 text-[10px] font-semibold text-[#3444B5]">
+                <span className="rounded-full bg-tone-indigo-soft px-2 py-0.5 text-[10px] font-semibold text-tone-indigo">
                   热力：{rangeLabel}
                 </span>
               </div>
@@ -678,11 +678,11 @@ export function AdminHighEqAnalytics() {
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="size-2 rounded-full bg-[#4A68D8]" />
-                Lite <strong className="text-[#3444B5]">{kpi?.liteUsers ?? 0}</strong>
+                Lite <strong className="text-tone-indigo">{kpi?.liteUsers ?? 0}</strong>
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="size-2 rounded-full bg-[#D9822B]" />
-                Pro <strong className="text-[#A56312]">{kpi?.proUsers ?? 0}</strong>
+                Pro <strong className="text-tone-amber">{kpi?.proUsers ?? 0}</strong>
               </span>
             </div>
           </div>
@@ -733,7 +733,7 @@ export function AdminHighEqAnalytics() {
                 <h2 className="text-base font-semibold text-foreground sm:text-lg">
                   {days === 0 ? "全部用户活跃与高意向明细" : `${rangeLabel}活跃用户明细`}
                 </h2>
-                <span className="rounded-full bg-[#EEF1FB] px-2 py-0.5 text-[10px] font-semibold text-[#3444B5]">
+                <span className="rounded-full bg-tone-indigo-soft px-2 py-0.5 text-[10px] font-semibold text-tone-indigo">
                   {rangeLabel}
                 </span>
               </div>
@@ -803,7 +803,7 @@ export function AdminHighEqAnalytics() {
                   }}
                   className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors ${
                     sortBy === s.key
-                      ? "border-[#D5DDF7] bg-[#EEF1FB] text-[#3444B5]"
+                      ? "border-tone-indigo-border bg-tone-indigo-soft text-tone-indigo"
                       : "border-border bg-card text-muted-foreground hover:text-foreground"
                   }`}
                 >
@@ -829,14 +829,14 @@ export function AdminHighEqAnalytics() {
                         className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-medium ${
                           item.userType === "GUEST"
                             ? "border-border bg-secondary text-muted-foreground"
-                            : "border-[#D5DDF7] bg-[#EEF1FB] text-[#3444B5]"
+                            : "border-tone-indigo-border bg-tone-indigo-soft text-tone-indigo"
                         }`}
                       >
                         {item.userType === "GUEST" ? "游客" : "注册"}
                       </span>
                       {renderTierBadge(item.subscriptionTier)}
                       {item.highIntent && (
-                        <span className="inline-flex rounded-full bg-[#FEF6E7] px-2 py-0.5 text-[10px] font-semibold text-[#A56312]">
+                        <span className="inline-flex rounded-full bg-tone-amber-soft px-2 py-0.5 text-[10px] font-semibold text-tone-amber">
                           高意向
                         </span>
                       )}
@@ -850,7 +850,7 @@ export function AdminHighEqAnalytics() {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="h-8 shrink-0 rounded-lg border-[#D5DDF7] bg-[#EEF1FB]/60 px-2.5 text-xs text-[#3444B5] shadow-none"
+                      className="h-8 shrink-0 rounded-lg border-tone-indigo-border bg-tone-indigo-soft/60 px-2.5 text-xs text-tone-indigo shadow-none"
                       onClick={() => openUserTimeline(item.userId!)}
                     >
                       <Clock className="mr-1 size-3" />
@@ -914,7 +914,7 @@ export function AdminHighEqAnalytics() {
                         className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-medium ${
                           item.userType === "GUEST"
                             ? "border-border bg-secondary text-muted-foreground"
-                            : "border-[#D5DDF7] bg-[#EEF1FB] text-[#3444B5]"
+                            : "border-tone-indigo-border bg-tone-indigo-soft text-tone-indigo"
                         }`}
                       >
                         {item.userType === "GUEST" ? "游客" : "注册"}
@@ -922,7 +922,7 @@ export function AdminHighEqAnalytics() {
                       <span className="font-medium text-foreground">{item.identifier}</span>
                       {renderTierBadge(item.subscriptionTier)}
                       {item.highIntent && (
-                        <span className="rounded-full bg-[#FEF6E7] px-2 py-0.5 text-[10px] font-semibold text-[#A56312]">
+                        <span className="rounded-full bg-tone-amber-soft px-2 py-0.5 text-[10px] font-semibold text-tone-amber">
                           高意向
                         </span>
                       )}
@@ -937,9 +937,9 @@ export function AdminHighEqAnalytics() {
                     <strong className="text-foreground">{item.sessionCount}</strong>
                   </td>
                   <td className="px-3 py-2.5 text-xs">
-                    <span className="text-[#3444B5]">{item.liteUpgradeClickCount}</span>
+                    <span className="text-tone-indigo">{item.liteUpgradeClickCount}</span>
                     <span className="mx-1 text-muted-foreground">/</span>
-                    <span className="text-[#A56312]">{item.proUpgradeClickCount}</span>
+                    <span className="text-tone-amber">{item.proUpgradeClickCount}</span>
                   </td>
                   <td className="px-3 py-2.5 text-xs text-foreground">{item.paidOrderCount}</td>
                   <td className="px-3 py-2.5 text-xs text-muted-foreground">{item.lastActiveAt}</td>
@@ -948,7 +948,7 @@ export function AdminHighEqAnalytics() {
                       <Button
                         size="sm"
                         variant="ghost"
-                        className="h-7 px-2.5 text-xs text-[#3444B5]"
+                        className="h-7 px-2.5 text-xs text-tone-indigo"
                         onClick={() => openUserTimeline(item.userId!)}
                       >
                         <Clock className="mr-1 size-3.5" />

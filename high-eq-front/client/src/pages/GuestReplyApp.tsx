@@ -351,7 +351,7 @@ export default function GuestReplyApp() {
           </Link>
 
           <div className="flex items-center gap-2 sm:gap-2.5">
-            <span className="inline-flex items-center gap-1 rounded-full border border-[#F4DFB4] bg-[#FEF6E7] px-2.5 py-1 text-xs font-medium text-[#A56312]">
+            <span className="inline-flex items-center gap-1 rounded-full border border-tone-amber-border bg-tone-amber-soft px-2.5 py-1 text-xs font-medium text-tone-amber">
               <Zap className="size-3" />
               今日剩 {remainingQuota}/3 点
             </span>
@@ -376,7 +376,7 @@ export default function GuestReplyApp() {
       </header>
 
       <main className="container mx-auto max-w-6xl flex-1 py-6 sm:py-8">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D5DDF7] bg-[#EEF1FB]/65 px-4 py-3 text-xs text-[#3444B5]">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-tone-indigo-border bg-tone-indigo-soft/65 px-4 py-3 text-xs text-tone-indigo">
           <span>
             游客每日可免费体验 3 次；10 秒极简注册即送{" "}
             <strong className="font-semibold">2 次聊天截图识别</strong>
@@ -457,8 +457,8 @@ export default function GuestReplyApp() {
                         onClick={() => setRoleBackground(role)}
                         className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
                           isActive
-                            ? "border-[#D5DDF7] bg-[#EEF1FB] text-[#3444B5]"
-                            : "border-border bg-card text-muted-foreground hover:border-[#D7CEBE] hover:bg-secondary/60 hover:text-foreground"
+                            ? "border-tone-indigo-border bg-tone-indigo-soft text-tone-indigo"
+                            : "border-border bg-card text-muted-foreground hover:border-tone-neutral-border hover:bg-secondary/60 hover:text-foreground"
                         }`}
                       >
                         {role}
@@ -467,7 +467,7 @@ export default function GuestReplyApp() {
                   })}
 
                   {roleBackground && !PRESET_ROLES.includes(roleBackground) && !isCustomRoleOpen && (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-[#D5DDF7] bg-[#EEF1FB] px-3 py-1.5 text-xs font-medium text-[#3444B5]">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-tone-indigo-border bg-tone-indigo-soft px-3 py-1.5 text-xs font-medium text-tone-indigo">
                       <span>{roleBackground}</span>
                       <button type="button" onClick={() => setRoleBackground("")}>
                         <X className="size-3" />
@@ -517,7 +517,7 @@ export default function GuestReplyApp() {
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <label className="text-sm font-medium text-foreground">
-                        对方说了什么 <span className="text-[#D96B4F]">*</span>
+                        对方说了什么 <span className="text-tone-coral">*</span>
                       </label>
                       <button
                         type="button"
@@ -530,7 +530,7 @@ export default function GuestReplyApp() {
                             postAction: "screenshot",
                           })
                         }
-                        className="inline-flex items-center gap-1 rounded-full border border-[#D5DDF7] bg-[#EEF1FB]/85 px-2.5 py-1 text-xs font-medium text-[#3444B5] transition-colors hover:bg-[#E1E7FA]"
+                        className="inline-flex items-center gap-1 rounded-full border border-tone-indigo-border bg-tone-indigo-soft/85 px-2.5 py-1 text-xs font-medium text-tone-indigo transition-colors hover:bg-tone-indigo-soft-hover"
                       >
                         <IconScreenshot className="size-3.5" />
                         <span>传截图</span>
@@ -593,7 +593,7 @@ export default function GuestReplyApp() {
                 <>
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-foreground">
-                      我原本想发的草稿 <span className="text-[#D96B4F]">*</span>
+                      我原本想发的草稿 <span className="text-tone-coral">*</span>
                     </label>
                     <VoiceTextareaShell
                       label="语音输入原始草稿"
@@ -645,7 +645,7 @@ export default function GuestReplyApp() {
                             onClick={() => toggleRewriteGoal(goal)}
                             className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs transition-colors ${
                               active
-                                ? "border-[#F3CFC2] bg-[#FDF2EE] font-medium text-[#C4553A]"
+                                ? "border-tone-coral-border bg-tone-coral-soft font-medium text-tone-coral"
                                 : "border-border bg-card text-muted-foreground hover:bg-secondary"
                             }`}
                           >
@@ -688,7 +688,7 @@ export default function GuestReplyApp() {
               </div>
 
               {remainingQuota === 0 && (
-                <p className="rounded-xl border border-[#F5D5C9] bg-[#FDF2EE] px-3.5 py-2.5 text-center text-xs text-[#C4553A]">
+                <p className="rounded-xl border border-tone-coral-border bg-tone-coral-soft px-3.5 py-2.5 text-center text-xs text-tone-coral">
                   今日游客免费点数已用完，
                   <button
                     type="button"
@@ -751,7 +751,7 @@ export default function GuestReplyApp() {
                       key={example.title}
                       type="button"
                       onClick={() => handleApplyExample(example)}
-                      className="rounded-full border border-border bg-secondary/50 px-3 py-1.5 text-xs font-medium text-foreground/85 transition-colors hover:border-[#D5DDF7] hover:bg-[#EEF1FB] hover:text-[#3444B5]"
+                      className="rounded-full border border-border bg-secondary/50 px-3 py-1.5 text-xs font-medium text-foreground/85 transition-colors hover:border-tone-indigo-border hover:bg-tone-indigo-soft hover:text-tone-indigo"
                     >
                       {example.title}
                     </button>

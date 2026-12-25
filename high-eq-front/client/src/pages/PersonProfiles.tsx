@@ -127,7 +127,7 @@ export default function PersonProfiles() {
                   onClick={() => setRelFilter(rel)}
                   className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                     relFilter === rel
-                      ? "border-[#D5DDF7] bg-[#EEF1FB] text-[#3444B5]"
+                      ? "border-tone-indigo-border bg-tone-indigo-soft text-tone-indigo"
                       : "border-border bg-card text-muted-foreground hover:bg-secondary"
                   }`}
                 >
@@ -193,7 +193,7 @@ export default function PersonProfiles() {
                             {profile.name}
                           </h2>
                           {profile.isFavorite && (
-                            <Heart className="size-3.5 shrink-0 fill-[#D96B4F] text-[#D96B4F]" />
+                            <Heart className="size-3.5 shrink-0 fill-[#D96B4F] text-tone-coral" />
                           )}
                         </div>
                         <div className="mt-1 flex flex-wrap gap-1.5">
@@ -275,7 +275,7 @@ export default function PersonProfiles() {
                   >
                     <Button
                       size="sm"
-                      className="h-9 w-full rounded-lg bg-[#EEF1FB] text-xs font-semibold text-[#3444B5] shadow-none hover:bg-[#E1E7FA]"
+                      className="h-9 w-full rounded-lg bg-tone-indigo-soft text-xs font-semibold text-tone-indigo shadow-none hover:bg-tone-indigo-soft-hover"
                     >
                       <IconCompose className="mr-1.5 size-3.5" />
                       给 TA 回消息

@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocation } from "wouter";
 import { paymentAPI } from "@/lib/api";
 import { analytics } from "@/lib/analytics";
 import { useQuota } from "@/contexts/QuotaContext";
@@ -11,6 +12,10 @@ import { toast } from "sonner";
 import { Check, Crown } from "lucide-react";
 import { PRICING_PLANS } from "@/data/pricingPlans";
 import { IconMembership, IllustrationEmptyRecords } from "@/components/icons/BrandIcons";
+import {
+  getLiteToProConversionPreview,
+  isActivatedOrderStatus,
+} from "@/components/paymentDialogState";
 
 type Order = {
   id: string;
@@ -21,28 +26,34 @@ type Order = {
   createTime?: string;
 };
 
+function formatOrderTime(value?: string): string | null {
+  if (!value) return null;
+  const normalized = value.replace("T", " ").replace(/\.\d+$/, "");
+  return normalized.length >= 16 ? normalized.slice(0, 16) : normalized;
+}
+
 function getOrderStatusMeta(status: string): { label: string; className: string } {
   switch (status) {
     case "PENDING":
       return {
         label: "待支付",
-        className: "border-[#F4DFB4] bg-[#FEF6E7] text-[#A56312]",
+        className: "border-tone-amber-border bg-tone-amber-soft text-tone-amber",
       };
     case "SUBMITTED":
       return {
         label: "等待核账",
-        className: "border-[#D5DDF7] bg-[#EEF1FB] text-[#3444B5]",
+        className: "border-tone-indigo-border bg-tone-indigo-soft text-tone-indigo",
       };
     case "ACTIVATED":
       return {
         label: "已自动开通生效",
-        className: "border-[#CCE5D6] bg-[#EEF6F1] text-[#2C6E4F]",
+        className: "border-tone-sage-border bg-tone-sage-soft text-tone-sage",
       };
     case "ISSUED":
     case "MAILED":
       return {
         label: "已开通生效",
-        className: "border-[#CCE5D6] bg-[#EEF6F1] text-[#2C6E4F]",
+        className: "border-tone-sage-border bg-tone-sage-soft text-tone-sage",
       };
     case "EXPIRED":
       return {
@@ -57,7 +68,7 @@ function getOrderStatusMeta(status: string): { label: string; className: string 
     case "REJECTED":
       return {
         label: "未通过",
-        className: "border-[#F5D5C9] bg-[#FDF2EE] text-[#C4553A]",
+        className: "border-tone-coral-border bg-tone-coral-soft text-tone-coral",
       };
     default:
       return {
@@ -68,54 +79,83 @@ function getOrderStatusMeta(status: string): { label: string; className: string 
 }
 
 export default function Orders() {
+  const [, setLocation] = useLocation();
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoadingOrders, setIsLoadingOrders] = useState(true);
   const [paymentTier, setPaymentTier] = useState<"lite" | "pro" | null>(null);
   const { quota, refresh } = useQuota();
+  const prevQuotaSignatureRef = useRef<string | null>(null);
 
   const handleOpenPayment = (targetTier: "lite" | "pro") => {
+    if (quota?.tier === "pro" && targetTier === "lite") {
+      toast.info("您当前已是有效期内的 PRO 会员，已包含全部 Lite 权益，无需重复购买");
+      return;
+    }
     void analytics.trackUpgradeClick(targetTier);
     setPaymentTier(targetTier);
   };
 
-  const loadOrders = () => {
-    setIsLoadingOrders(true);
+  const loadOrders = useCallback((silent = false) => {
+    if (!silent) {
+      setIsLoadingOrders(true);
+    }
     paymentAPI
       .getMyOrders()
       .then((result) => setOrders(result.data || []))
-      .catch(() => toast.error("加载订单失败"))
-      .finally(() => setIsLoadingOrders(false));
-  };
-
-  useEffect(() => {
-    loadOrders();
+      .catch(() => {
+        if (!silent) toast.error("加载订单失败");
+      })
+      .finally(() => {
+        if (!silent) setIsLoadingOrders(false);
+      });
   }, []);
 
   useEffect(() => {
+    loadOrders();
+  }, [loadOrders]);
+
+  // 当配额状态（如从配额条弹窗开通会员）发生变化时，静默同步订单列表
+  useEffect(() => {
+    if (!quota) return;
+    const signature = `${quota.tier}|${quota.subscriptionEndTime ?? ""}|${quota.dailyQuota}`;
+    if (prevQuotaSignatureRef.current === null) {
+      prevQuotaSignatureRef.current = signature;
+      return;
+    }
+    if (prevQuotaSignatureRef.current !== signature) {
+      prevQuotaSignatureRef.current = signature;
+      loadOrders(true);
+    }
+  }, [quota, loadOrders]);
+
+  useEffect(() => {
     if (!orders.some((o) => ["SUBMITTED", "PENDING"].includes(o.status))) return;
-    const id = setInterval(() => {
-      if (!document.hidden)
-        paymentAPI
-          .getMyOrders()
-          .then((r) => {
-            if (r.code === 200) {
-              const nextOrders: Order[] = r.data || [];
-              const newlyActivated = nextOrders.some(
-                (n) =>
-                  n.status === "ACTIVATED" &&
-                  orders.some((prev) => prev.id === n.id && prev.status !== "ACTIVATED"),
-              );
-              setOrders(nextOrders);
-              if (newlyActivated) {
-                void refresh();
-                toast.success("核账通过！您的会员权益已自动生效");
-              }
+    const poll = () => {
+      if (document.hidden) return;
+      paymentAPI
+        .getMyOrders()
+        .then((r) => {
+          if (r.code === 200) {
+            const nextOrders: Order[] = r.data || [];
+            const newlyActivated = nextOrders.some(
+              (n) =>
+                isActivatedOrderStatus(n.status) &&
+                orders.some((prev) => prev.id === n.id && !isActivatedOrderStatus(prev.status)),
+            );
+            setOrders(nextOrders);
+            if (newlyActivated) {
+              void refresh();
+              toast.success("核账通过！会员权益已自动生效，正在进入回复工作台");
+              setPaymentTier(null);
+              setLocation("/app");
             }
-          })
-          .catch(() => {});
-    }, 10000);
+          }
+        })
+        .catch(() => {});
+    };
+    const id = setInterval(poll, 10000);
     return () => clearInterval(id);
-  }, [orders, refresh]);
+  }, [orders, refresh, setLocation]);
 
   const currentTierName =
     quota?.tier === "pro" ? "PRO 专业会员" : quota?.tier === "lite" ? "Lite 轻享会员" : "免费体验版";
@@ -134,7 +174,7 @@ export default function Orders() {
         <section className="warm-card p-5 sm:p-6">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div className="flex items-start gap-3.5">
-              <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#FEF6E7] text-[#A56312] border border-[#F4DFB4]">
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-tone-amber-soft text-tone-amber border border-tone-amber-border">
                 <IconMembership className="size-5" />
               </div>
               <div>
@@ -151,7 +191,7 @@ export default function Orders() {
             </div>
 
             <div className="flex flex-wrap gap-2">
-              {quota?.tier !== "lite" && quota?.tier !== "pro" && (
+              {quota?.tier === "free" && (
                 <Button
                   variant="outline"
                   onClick={() => handleOpenPayment("lite")}
@@ -160,7 +200,24 @@ export default function Orders() {
                   升级 Lite
                 </Button>
               )}
-              {quota?.tier !== "pro" && (
+              {quota?.tier === "lite" && (
+                <Button
+                  variant="outline"
+                  onClick={() => handleOpenPayment("lite")}
+                  className="rounded-xl border-border bg-card shadow-none hover:bg-secondary"
+                >
+                  续费会员
+                </Button>
+              )}
+              {quota?.tier === "pro" ? (
+                <Button
+                  onClick={() => handleOpenPayment("pro")}
+                  className="rounded-xl bg-primary text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/92"
+                >
+                  <Crown className="mr-1.5 size-4" />
+                  续费会员
+                </Button>
+              ) : (
                 <Button
                   onClick={() => handleOpenPayment("pro")}
                   className="rounded-xl bg-primary text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/92"
@@ -176,11 +233,23 @@ export default function Orders() {
           <div className="mt-5 grid gap-3 border-t border-border/80 pt-5 sm:grid-cols-2">
             {PRICING_PLANS.filter((p) => p.id !== "free").map((plan) => {
               const targetTier = plan.id === "lite" ? "lite" : "pro";
+              const isCurrentPlan = quota?.tier === targetTier;
+              const isLowerThanCurrent = quota?.tier === "pro" && targetTier === "lite";
+              const conversionPreview = getLiteToProConversionPreview(
+                quota?.tier,
+                quota?.subscriptionRemainingSeconds,
+                targetTier,
+              );
+              const ctaText = isLowerThanCurrent
+                ? "无法订阅（当前已是 Pro）"
+                : isCurrentPlan
+                  ? "续费会员"
+                  : plan.ctaLabel;
               return (
                 <div
                   key={plan.id}
                   className={`flex flex-col justify-between rounded-xl border p-4 ${
-                    plan.emphasis ? "border-[#D5DDF7] bg-[#EEF1FB]/45" : "border-border bg-secondary/35"
+                    plan.emphasis ? "border-tone-indigo-border bg-tone-indigo-soft/45" : "border-border bg-secondary/35"
                   }`}
                 >
                   <div>
@@ -200,10 +269,22 @@ export default function Orders() {
                         </li>
                       ))}
                     </ul>
+                    {conversionPreview && (
+                      <p className="mt-3 rounded-lg border border-tone-indigo-border bg-tone-indigo-soft/70 px-2.5 py-1.5 text-[11px] leading-4 text-tone-indigo">
+                        当前 Lite 剩约 {conversionPreview.remainingLiteLabel}，升级将按价值折算约{" "}
+                        <strong>{conversionPreview.convertedProLabel}</strong> Pro 与新购 1 个月叠加
+                      </p>
+                    )}
+                    {isLowerThanCurrent && (
+                      <p className="mt-3 rounded-lg border border-border bg-secondary/45 px-2.5 py-1.5 text-[11px] leading-4 text-muted-foreground">
+                        您当前已是 PRO 会员（已含全部 Lite 权益），到期后可按需选择
+                      </p>
+                    )}
                   </div>
                   <Button
                     size="sm"
                     variant={plan.emphasis ? "default" : "outline"}
+                    disabled={isLowerThanCurrent}
                     onClick={() => handleOpenPayment(targetTier)}
                     className={`mt-4 w-full rounded-lg ${
                       plan.emphasis
@@ -211,7 +292,7 @@ export default function Orders() {
                         : "border-border bg-card shadow-none"
                     }`}
                   >
-                    {plan.ctaLabel}
+                    {ctaText}
                   </Button>
                 </div>
               );
@@ -242,6 +323,7 @@ export default function Orders() {
             <div className="space-y-2.5">
               {orders.map((order) => {
                 const statusMeta = getOrderStatusMeta(order.status);
+                const formattedTime = formatOrderTime(order.createTime);
                 return (
                   <div
                     key={order.id}
@@ -259,6 +341,11 @@ export default function Orders() {
                       <p className="mt-1 font-mono text-xs text-muted-foreground">
                         订单号：{order.orderNo}
                       </p>
+                      {formattedTime && (
+                        <p className="mt-0.5 text-[11px] text-muted-foreground/80">
+                          下单时间：{formattedTime}
+                        </p>
+                      )}
                     </div>
                     <span
                       className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${statusMeta.className}`}

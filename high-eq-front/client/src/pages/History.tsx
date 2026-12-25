@@ -257,7 +257,7 @@ export default function History() {
                     onClick={() => loadHistoryDetail(item.id)}
                     className={`cursor-pointer rounded-xl border p-3 transition-colors ${
                       isSelected
-                        ? "border-[#D5DDF7] bg-[#EEF1FB]/65"
+                        ? "border-tone-indigo-border bg-tone-indigo-soft/65"
                         : "border-border/80 bg-card hover:bg-secondary/50"
                     }`}
                   >
@@ -279,7 +279,7 @@ export default function History() {
                         >
                           <Heart
                             className={`size-3.5 ${
-                              item.isFavorite ? "fill-[#D96B4F] text-[#D96B4F]" : "text-muted-foreground"
+                              item.isFavorite ? "fill-[#D96B4F] text-tone-coral" : "text-muted-foreground"
                             }`}
                           />
                         </Button>
@@ -370,13 +370,13 @@ export default function History() {
                   onClick={() => handleToggleFavorite(selectedHistory.id)}
                   className={`h-8 rounded-lg border-border text-xs shadow-none ${
                     selectedHistory.isFavorite
-                      ? "border-[#F5D5C9] bg-[#FDF2EE] text-[#C4553A]"
+                      ? "border-tone-coral-border bg-tone-coral-soft text-tone-coral"
                       : "bg-card"
                   }`}
                 >
                   <Heart
                     className={`mr-1.5 size-3.5 ${
-                      selectedHistory.isFavorite ? "fill-[#D96B4F] text-[#D96B4F]" : ""
+                      selectedHistory.isFavorite ? "fill-[#D96B4F] text-tone-coral" : ""
                     }`}
                   />
                   {selectedHistory.isFavorite ? "已收藏" : "收藏"}

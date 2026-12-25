@@ -9,8 +9,12 @@ import { toast } from "sonner";
 import ContactSidebar from "@/components/ContactSidebar";
 import { PaymentDialog } from "@/components/PaymentDialog";
 import { QuickAuthDialog } from "@/components/QuickAuthDialog";
-import { getRecoverablePaymentTier } from "@/components/paymentDialogState";
+import {
+  getLiteToProConversionPreview,
+  getRecoverablePaymentTier,
+} from "@/components/paymentDialogState";
 import { useAuth } from "@/contexts/AuthContext";
+import { useQuota } from "@/contexts/QuotaContext";
 import { saveHomeReplyDraft } from "@/lib/homeDraft";
 import {
   BrandMark,
@@ -154,31 +158,31 @@ const STYLE_PILLS = [
     value: "柔软安抚",
     desc: "先接情绪再回应",
     icon: IconStyleSoft,
-    badgeClass: "bg-[#FDF2EE] text-[#C4553A] border-[#F5D5C9]",
+    badgeClass: "bg-tone-coral-soft text-tone-coral border-tone-coral-border",
   },
   {
     value: "轻松转场",
     desc: "缓和紧绷氛围",
     icon: IconStyleLight,
-    badgeClass: "bg-[#EEF6F1] text-[#2C6E4F] border-[#CCE5D6]",
+    badgeClass: "bg-tone-sage-soft text-tone-sage border-tone-sage-border",
   },
   {
     value: "边界清晰",
     desc: "温和立住立场",
     icon: IconStyleBoundary,
-    badgeClass: "bg-[#EEF1FB] text-[#3444B5] border-[#D5DDF7]",
+    badgeClass: "bg-tone-indigo-soft text-tone-indigo border-tone-indigo-border",
   },
   {
     value: "认真负责",
     desc: "推进解释有担当",
     icon: IconCompose,
-    badgeClass: "bg-[#EEF1FB] text-[#3444B5] border-[#D5DDF7]",
+    badgeClass: "bg-tone-indigo-soft text-tone-indigo border-tone-indigo-border",
   },
   {
     value: "俏皮亲近",
     desc: "自然拉近关系",
     icon: IconStylePlayful,
-    badgeClass: "bg-[#FEF6E7] text-[#A56312] border-[#F4DFB4]",
+    badgeClass: "bg-tone-amber-soft text-tone-amber border-tone-amber-border",
   },
 ];
 
@@ -220,6 +224,7 @@ export default function Home() {
   const [pendingUpgradeTier, setPendingUpgradeTier] = useState<"lite" | "pro" | null>(null);
   const trackedRecoveredRef = useRef(false);
   const { isAuthenticated } = useAuth();
+  const { quota } = useQuota();
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -280,6 +285,10 @@ export default function Home() {
 
   const handleUpgradeClick = async (planId: string) => {
     const targetTier = planId === "lite" ? "lite" : "pro";
+    if (isAuthenticated && quota?.tier === "pro" && targetTier === "lite") {
+      toast.info("您当前已是有效期内的 PRO 会员，已包含全部 Lite 权益，无需重复购买");
+      return;
+    }
     await analytics.trackUpgradeClick(targetTier);
     if (!isAuthenticated) {
       setPendingUpgradeTier(targetTier);
@@ -452,7 +461,7 @@ export default function Home() {
                     }}
                     className={`rounded-full border px-2.5 py-1 font-medium transition-colors ${
                       activeScenarioIdx === idx
-                        ? "border-[#D5DDF7] bg-[#EEF1FB] text-[#3444B5]"
+                        ? "border-tone-indigo-border bg-tone-indigo-soft text-tone-indigo"
                         : "border-border bg-card text-muted-foreground hover:bg-secondary hover:text-foreground"
                     }`}
                   >
@@ -514,7 +523,7 @@ export default function Home() {
                     </p>
                   </div>
 
-                  <div className="flex items-start gap-2 rounded-xl border border-[#D5DDF7]/80 bg-[#EEF1FB]/55 px-3.5 py-2.5 text-xs leading-5 text-[#3444B5]">
+                  <div className="flex items-start gap-2 rounded-xl border border-tone-indigo-border/80 bg-tone-indigo-soft/55 px-3.5 py-2.5 text-xs leading-5 text-tone-indigo">
                     <span className="shrink-0 font-semibold">真实意图：</span>
                     <span>{currentScenario.intent}</span>
                   </div>
@@ -571,7 +580,7 @@ export default function Home() {
                         onClick={() => handleCopyHeroCandidate(currentCandidate.output)}
                         className={`h-8 gap-1.5 rounded-lg border-border bg-card text-xs shadow-none ${
                           copiedHero
-                            ? "border-[#CCE5D6] bg-[#EEF6F1] text-[#2C6E4F]"
+                            ? "border-tone-sage-border bg-tone-sage-soft text-tone-sage"
                             : ""
                         }`}
                       >
@@ -604,7 +613,7 @@ export default function Home() {
       <section id="compare" className="border-y border-border/80 bg-card/70 py-16 sm:py-20">
         <div className="container mx-auto">
           <div className="mx-auto mb-10 max-w-2xl text-center">
-            <p className="text-xs font-semibold tracking-wider text-[#C4553A]">
+            <p className="text-xs font-semibold tracking-wider text-tone-coral">
               真实沟通对照
             </p>
             <h2 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
@@ -692,12 +701,12 @@ export default function Home() {
               <div>
                 <div className="mb-3 flex items-center justify-between">
                   <div className="inline-flex items-center gap-2 text-sm font-semibold text-foreground">
-                    <span className="flex size-8 items-center justify-center rounded-lg border border-[#CCE5D6] bg-[#EEF6F1] text-[#2C6E4F]">
+                    <span className="flex size-8 items-center justify-center rounded-lg border border-tone-sage-border bg-tone-sage-soft text-tone-sage">
                       <IconContinueChat className="size-4" />
                     </span>
                     <span>继续聊 · 长上下文衔接</span>
                   </div>
-                  <span className="rounded-full border border-[#D5DDF7] bg-[#EEF1FB] px-2.5 py-0.5 text-[11px] font-medium text-[#3444B5]">
+                  <span className="rounded-full border border-tone-indigo-border bg-tone-indigo-soft px-2.5 py-0.5 text-[11px] font-medium text-tone-indigo">
                     第 3/100 轮
                   </span>
                 </div>
@@ -711,8 +720,8 @@ export default function Home() {
                   <span className="text-[10px] text-muted-foreground block">对方</span>
                   今晚临时被留下开会，火锅可能去不了了。
                 </div>
-                <div className="ml-auto max-w-[84%] rounded-xl rounded-tr-sm border border-[#F5D5C9] bg-[#FDF2EE] px-3.5 py-2 text-xs leading-5 text-foreground">
-                  <span className="text-[10px] font-medium text-[#C4553A] block">
+                <div className="ml-auto max-w-[84%] rounded-xl rounded-tr-sm border border-tone-coral-border bg-tone-coral-soft px-3.5 py-2 text-xs leading-5 text-foreground">
+                  <span className="text-[10px] font-medium text-tone-coral block">
                     HighEQ 建议 · 柔软安抚
                   </span>
                   没关系，工作先忙完。火锅可以改天，但我期待见你这件事没变。
@@ -724,7 +733,7 @@ export default function Home() {
             <div className="warm-card flex flex-col justify-between p-6 lg:col-span-5">
               <div>
                 <div className="mb-3 inline-flex items-center gap-2 text-sm font-semibold text-foreground">
-                  <span className="flex size-8 items-center justify-center rounded-lg border border-[#D5DDF7] bg-[#EEF1FB] text-[#3444B5]">
+                  <span className="flex size-8 items-center justify-center rounded-lg border border-tone-indigo-border bg-tone-indigo-soft text-tone-indigo">
                     <IconScreenshot className="size-4" />
                   </span>
                   <span>聊天截图一键识别</span>
@@ -734,11 +743,11 @@ export default function Home() {
                 </p>
               </div>
 
-              <div className="mt-5 rounded-xl border border-dashed border-[#D5DDF7] bg-[#EEF1FB]/40 p-4">
+              <div className="mt-5 rounded-xl border border-dashed border-tone-indigo-border bg-tone-indigo-soft/40 p-4">
                 <div className="rounded-lg border border-border bg-card p-3 shadow-xs">
                   <div className="mb-2 flex items-center justify-between text-[10px] text-muted-foreground">
                     <span>微信聊天截图 · 已识别 4 句对话</span>
-                    <span className="rounded bg-[#EEF6F1] px-1.5 py-0.5 font-medium text-[#2C6E4F]">
+                    <span className="rounded bg-tone-sage-soft px-1.5 py-0.5 font-medium text-tone-sage">
                       Lite / PRO
                     </span>
                   </div>
@@ -755,7 +764,7 @@ export default function Home() {
             <div className="warm-card flex flex-col justify-between p-6 lg:col-span-5">
               <div>
                 <div className="mb-3 inline-flex items-center gap-2 text-sm font-semibold text-foreground">
-                  <span className="flex size-8 items-center justify-center rounded-lg border border-[#F4DFB4] bg-[#FEF6E7] text-[#A56312]">
+                  <span className="flex size-8 items-center justify-center rounded-lg border border-tone-amber-border bg-tone-amber-soft text-tone-amber">
                     <IconProfileCard className="size-4" />
                   </span>
                   <span>人物档案 · 按人定分寸</span>
@@ -772,14 +781,14 @@ export default function Home() {
                     name: "林总监",
                     rel: "领导",
                     note: "重结果、喜欢先说结论再给方案",
-                    avatar: "bg-[#EEF1FB] text-[#3444B5] border-[#D5DDF7]",
+                    avatar: "bg-tone-indigo-soft text-tone-indigo border-tone-indigo-border",
                   },
                   {
                     initial: "晚",
                     name: "阿晚",
                     rel: "伴侣",
                     note: "细腻慢热、吃软不吃硬、看重情绪回应",
-                    avatar: "bg-[#FDF2EE] text-[#C4553A] border-[#F5D5C9]",
+                    avatar: "bg-tone-coral-soft text-tone-coral border-tone-coral-border",
                   },
                 ].map((person) => (
                   <div
@@ -811,7 +820,7 @@ export default function Home() {
             <div className="warm-card flex flex-col justify-between p-6 lg:col-span-7">
               <div>
                 <div className="mb-3 inline-flex items-center gap-2 text-sm font-semibold text-foreground">
-                  <span className="flex size-8 items-center justify-center rounded-lg border border-[#F5D5C9] bg-[#FDF2EE] text-[#C4553A]">
+                  <span className="flex size-8 items-center justify-center rounded-lg border border-tone-coral-border bg-tone-coral-soft text-tone-coral">
                     <IconRecords className="size-4" />
                   </span>
                   <span>5 条智能候选 · 动态风格标签</span>
@@ -854,7 +863,7 @@ export default function Home() {
         <div className="container mx-auto">
           <div className="warm-card mx-auto grid max-w-5xl items-center gap-10 overflow-hidden p-6 sm:p-9 lg:grid-cols-[1fr_390px]">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F5D5C9] bg-[#FDF2EE] px-3 py-1 text-xs font-medium text-[#C4553A]">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-tone-coral-border bg-tone-coral-soft px-3 py-1 text-xs font-medium text-tone-coral">
                 公开免费测试 · TalkType
               </span>
               <h2 className="mt-4 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
@@ -874,7 +883,7 @@ export default function Home() {
                     onClick={() => setActivePersonaIdx(idx)}
                     className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                       activePersonaIdx === idx
-                        ? "border-[#D5DDF7] bg-[#EEF1FB] text-[#3444B5]"
+                        ? "border-tone-indigo-border bg-tone-indigo-soft text-tone-indigo"
                         : "border-border bg-secondary/50 text-muted-foreground hover:text-foreground"
                     }`}
                   >
@@ -962,57 +971,91 @@ export default function Home() {
           </div>
 
           <div className="mx-auto grid max-w-5xl gap-5 md:grid-cols-3">
-            {PRICING_PLANS.map((plan) => (
-              <div
-                key={plan.id}
-                className={`warm-card flex flex-col justify-between p-6 ${
-                  plan.emphasis ? "border-primary/45 ring-1 ring-primary/15" : ""
-                }`}
-              >
-                <div>
-                  <div className="mb-3 flex items-start justify-between gap-2">
-                    <div>
-                      <div className="text-lg font-semibold text-foreground">{plan.name}</div>
-                      <div className="mt-1.5 text-2xl font-bold text-foreground">
-                        {plan.priceLabel}
+            {PRICING_PLANS.map((plan) => {
+              const targetTier = plan.id === "lite" ? "lite" : plan.id === "pro" ? "pro" : undefined;
+              const isLowerThanCurrent =
+                isAuthenticated && quota?.tier === "pro" && plan.id === "lite";
+              const isCurrentPaidPlan =
+                isAuthenticated && targetTier !== undefined && quota?.tier === targetTier;
+              const conversionPreview =
+                isAuthenticated && targetTier
+                  ? getLiteToProConversionPreview(
+                      quota?.tier,
+                      quota?.subscriptionRemainingSeconds,
+                      targetTier,
+                    )
+                  : null;
+              const ctaText = isLowerThanCurrent
+                ? "无法订阅（当前已是 Pro）"
+                : isCurrentPaidPlan
+                  ? "续费会员"
+                  : plan.ctaLabel;
+              return (
+                <div
+                  key={plan.id}
+                  className={`warm-card flex flex-col justify-between p-6 ${
+                    plan.emphasis ? "border-primary/45 ring-1 ring-primary/15" : ""
+                  }`}
+                >
+                  <div>
+                    <div className="mb-3 flex items-start justify-between gap-2">
+                      <div>
+                        <div className="text-lg font-semibold text-foreground">{plan.name}</div>
+                        <div className="mt-1.5 text-2xl font-bold text-foreground">
+                          {plan.priceLabel}
+                        </div>
                       </div>
+                      {plan.badge && (
+                        <span className="rounded-full border border-tone-coral-border bg-tone-coral-soft px-2.5 py-0.5 text-xs font-medium text-tone-coral">
+                          {plan.badge}
+                        </span>
+                      )}
                     </div>
-                    {plan.badge && (
-                      <span className="rounded-full border border-[#F5D5C9] bg-[#FDF2EE] px-2.5 py-0.5 text-xs font-medium text-[#C4553A]">
-                        {plan.badge}
-                      </span>
+
+                    <p className="mb-5 text-xs leading-5 text-muted-foreground sm:text-sm">
+                      {plan.description}
+                    </p>
+
+                    <div className="mb-6 space-y-2.5">
+                      {plan.features.map((feature) => (
+                        <div key={feature} className="flex items-start gap-2 text-sm">
+                          <Check className="mt-0.5 size-4 shrink-0 text-primary" />
+                          <span className="text-foreground/85">{feature}</span>
+                        </div>
+                      ))}
+                    </div>
+
+                    {conversionPreview && (
+                      <p className="mb-4 rounded-lg border border-tone-indigo-border bg-tone-indigo-soft/70 px-2.5 py-1.5 text-[11px] leading-4 text-tone-indigo">
+                        当前 Lite 剩约 {conversionPreview.remainingLiteLabel}，升级将按价值折算约{" "}
+                        <strong>{conversionPreview.convertedProLabel}</strong> Pro 与新购 1 个月叠加
+                      </p>
+                    )}
+
+                    {isLowerThanCurrent && (
+                      <p className="mb-4 rounded-lg border border-border bg-secondary/45 px-2.5 py-1.5 text-[11px] leading-4 text-muted-foreground">
+                        您当前已是 PRO 会员（已含全部 Lite 权益），到期后可按需选择
+                      </p>
                     )}
                   </div>
 
-                  <p className="mb-5 text-xs leading-5 text-muted-foreground sm:text-sm">
-                    {plan.description}
-                  </p>
-
-                  <div className="mb-6 space-y-2.5">
-                    {plan.features.map((feature) => (
-                      <div key={feature} className="flex items-start gap-2 text-sm">
-                        <Check className="mt-0.5 size-4 shrink-0 text-primary" />
-                        <span className="text-foreground/85">{feature}</span>
-                      </div>
-                    ))}
-                  </div>
+                  <Button
+                    disabled={isLowerThanCurrent}
+                    className={`h-10 w-full rounded-xl ${
+                      plan.emphasis
+                        ? "bg-primary text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/92"
+                        : "border-border bg-card shadow-none hover:bg-secondary"
+                    }`}
+                    variant={plan.emphasis ? "default" : "outline"}
+                    onClick={() =>
+                      plan.id === "free" ? handleStart() : handleUpgradeClick(plan.id)
+                    }
+                  >
+                    {ctaText}
+                  </Button>
                 </div>
-
-                <Button
-                  className={`h-10 w-full rounded-xl ${
-                    plan.emphasis
-                      ? "bg-primary text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/92"
-                      : "border-border bg-card shadow-none hover:bg-secondary"
-                  }`}
-                  variant={plan.emphasis ? "default" : "outline"}
-                  onClick={() =>
-                    plan.id === "free" ? handleStart() : handleUpgradeClick(plan.id)
-                  }
-                >
-                  {plan.ctaLabel}
-                </Button>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>

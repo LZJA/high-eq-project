@@ -121,7 +121,7 @@ export function QuickAuthDialog({
         </DialogHeader>
 
         {mode === "register" && perkHighlight && (
-          <div className="flex items-start gap-2 rounded-xl border border-[#D5DDF7] bg-[#EEF1FB]/75 px-3 py-2 text-xs leading-5 text-[#3444B5]">
+          <div className="flex items-start gap-2 rounded-xl border border-tone-indigo-border bg-tone-indigo-soft/75 px-3 py-2 text-xs leading-5 text-tone-indigo">
             <Sparkles className="mt-0.5 size-3.5 shrink-0" />
             <span>{perkHighlight}</span>
           </div>
@@ -188,7 +188,7 @@ export function QuickAuthDialog({
                 className="h-10 rounded-xl border-input bg-card text-sm shadow-none"
               />
               {confirmPassword && confirmPassword !== password && (
-                <p className="text-[11px] text-[#C4553A]">两次输入的密码不一致</p>
+                <p className="text-[11px] text-tone-coral">两次输入的密码不一致</p>
               )}
             </div>
           )}

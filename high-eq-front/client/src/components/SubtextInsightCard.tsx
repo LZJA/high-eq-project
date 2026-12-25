@@ -46,19 +46,19 @@ export function SubtextInsightCard({
   return (
     <section
       aria-label={isRewrite ? "原草稿语气诊断" : "潜台词与情绪诊断"}
-      className={`rounded-2xl border border-[#F1D8CF] bg-gradient-to-br from-[#FFFDFB] to-[#FDF6F2] shadow-[0_1px_2px_rgba(31,29,26,0.03)] ${
+      className={`rounded-2xl border border-tone-coral-border bg-gradient-to-br from-card to-tone-coral-soft/65 shadow-[0_1px_2px_rgba(31,29,26,0.03)] ${
         compact ? "p-3.5" : "p-4 sm:p-4.5"
       }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <IconInsightCompass className="size-4 shrink-0" />
-          <h3 className="text-xs font-semibold tracking-wide text-[#9A432D]">
+          <h3 className="text-xs font-semibold tracking-wide text-tone-coral">
             {isRewrite ? "原草稿诊断" : "潜台词与情绪诊断"}
           </h3>
         </div>
         {emotion && (
-          <span className="inline-flex items-center rounded-full border border-[#F3CFC2] bg-[#FDF2EE] px-2.5 py-0.5 text-[11px] font-medium text-[#C4553A]">
+          <span className="inline-flex items-center rounded-full border border-tone-coral-border bg-tone-coral-soft px-2.5 py-0.5 text-[11px] font-medium text-tone-coral">
             {emotion}
           </span>
         )}
@@ -74,7 +74,7 @@ export function SubtextInsightCard({
           </p>
         )}
         {warning && (
-          <div className="flex items-start gap-2 rounded-xl border border-[#F3E2C5] bg-[#FEF9EE] px-3 py-2 text-xs leading-5 text-[#8A5616]">
+          <div className="flex items-start gap-2 rounded-xl border border-tone-amber-border bg-tone-amber-soft px-3 py-2 text-xs leading-5 text-tone-amber">
             <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-[#C98524]" />
             <p>
               <span className="font-semibold">

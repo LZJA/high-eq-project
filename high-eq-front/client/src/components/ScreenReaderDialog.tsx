@@ -237,7 +237,7 @@ export function ScreenReaderDialog({
         {isReview ? (
           <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-4 py-4 sm:px-5">
             {parsedReview?.hasStructuredTurns && (
-              <div className="flex items-center justify-between gap-2 rounded-xl border border-[#D5DDF7] bg-[#EEF1FB]/70 px-3 py-2 text-xs text-[#3444B5]">
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-tone-indigo-border bg-tone-indigo-soft/70 px-3 py-2 text-xs text-tone-indigo">
                 <span>
                   已识别 <strong>{parsedReview.messages.length}</strong> 条对话（对方{" "}
                   {parsedReview.opponentCount} · 我 {parsedReview.userCount}），确认后自动写入「对话脉络」

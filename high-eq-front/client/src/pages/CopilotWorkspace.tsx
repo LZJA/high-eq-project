@@ -1844,7 +1844,7 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                     onClick={() => handleSelectProfile(profile)}
                     className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors ${
                       isSelected
-                        ? "bg-[#EEF1FB] text-[#3444B5]"
+                        ? "bg-tone-indigo-soft text-tone-indigo"
                         : "text-foreground/90 hover:bg-secondary/75"
                     }`}
                   >
@@ -1905,7 +1905,7 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                     key={item.id}
                     className={`group relative flex items-center gap-1 rounded-xl py-1.5 pl-2.5 pr-1 transition-colors ${
                       isActive
-                        ? "bg-[#EEF1FB] text-[#3444B5]"
+                        ? "bg-tone-indigo-soft text-tone-indigo"
                         : "text-foreground/90 hover:bg-secondary/70"
                     }`}
                   >
@@ -1930,7 +1930,7 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                           </span>
                         )}
                         {item.mode === "rewrite" && (
-                          <span className="rounded bg-[#FDF2EE] px-1.5 py-0.5 text-[#C4553A]">润色</span>
+                          <span className="rounded bg-tone-coral-soft px-1.5 py-0.5 text-tone-coral">润色</span>
                         )}
                         <span>{item.turnCount || 0} 轮</span>
                       </div>
@@ -1986,7 +1986,7 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
           href="/favorites"
           className="flex items-center justify-center gap-1.5 rounded-lg border border-border/80 bg-card px-2 py-1.5 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
         >
-          <Bookmark className="size-3.5 text-[#C4553A]" />
+          <Bookmark className="size-3.5 text-tone-coral" />
           <span>话术库</span>
         </Link>
         <Link
@@ -2134,7 +2134,7 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                     {isGenerating && mode === "reply" ? (
                       <span className="size-1.5 rounded-full bg-primary animate-pulse" />
                     ) : suggestions.length > 0 && phase === "reply" ? (
-                      <span className="rounded-full bg-[#EEF1FB] px-1.5 py-0.2 text-[10px] leading-tight font-semibold text-[#3444B5]">
+                      <span className="rounded-full bg-tone-indigo-soft px-1.5 py-0.2 text-[10px] leading-tight font-semibold text-tone-indigo">
                         {suggestions.length}
                       </span>
                     ) : null}
@@ -2158,7 +2158,7 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                     {isGenerating && mode === "rewrite" ? (
                       <span className="size-1.5 rounded-full bg-primary animate-pulse" />
                     ) : suggestions.length > 0 && phase === "rewrite" ? (
-                      <span className="rounded-full bg-[#EEF1FB] px-1.5 py-0.2 text-[10px] leading-tight font-semibold text-[#3444B5]">
+                      <span className="rounded-full bg-tone-indigo-soft px-1.5 py-0.2 text-[10px] leading-tight font-semibold text-tone-indigo">
                         {suggestions.length}
                       </span>
                     ) : null}
@@ -2183,7 +2183,7 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                       <span
                         className={`rounded-full px-1.5 py-0.2 text-[10px] leading-tight tabular-nums ${
                           effectiveMobileTab === "timeline"
-                            ? "bg-[#EEF1FB] font-semibold text-[#3444B5]"
+                            ? "bg-tone-indigo-soft font-semibold text-tone-indigo"
                             : "bg-secondary text-muted-foreground"
                         }`}
                       >
@@ -2247,7 +2247,7 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                       <div className="flex items-center gap-1.5 min-w-0">
                         <label className="text-xs font-medium text-foreground/85 shrink-0">沟通对象</label>
                         {!selectedProfile && messages.length > 0 && !rolePickerOpen && (
-                          <span className="inline-flex items-center rounded-full border border-primary/30 bg-[#EEF1FB] px-2 py-0.5 text-[11px] font-medium text-[#3444B5]">
+                          <span className="inline-flex items-center rounded-full border border-primary/30 bg-tone-indigo-soft px-2 py-0.5 text-[11px] font-medium text-tone-indigo">
                             {roleBackground || "日常聊天对象"}
                           </span>
                         )}
@@ -2267,7 +2267,7 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                               hydrate();
                             }
                           }}
-                          className="inline-flex items-center gap-1 rounded-full border border-[#D5DDF7] bg-[#EEF1FB] px-2 py-0.5 text-[11px] font-medium text-[#3444B5] hover:bg-[#E1E7FA]"
+                          className="inline-flex items-center gap-1 rounded-full border border-tone-indigo-border bg-tone-indigo-soft px-2 py-0.5 text-[11px] font-medium text-tone-indigo hover:bg-tone-indigo-soft-hover"
                         >
                           <span>档案：{selectedProfile.name}</span>
                           <X className="size-3" />
@@ -2298,7 +2298,7 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                               }}
                               className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs transition-colors ${
                                 active
-                                  ? "border-primary/40 bg-[#EEF1FB] font-medium text-[#3444B5]"
+                                  ? "border-primary/40 bg-tone-indigo-soft font-medium text-tone-indigo"
                                   : "border-border bg-card text-muted-foreground hover:bg-secondary hover:text-foreground"
                               }`}
                             >
@@ -2310,7 +2310,7 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                         {roleBackground &&
                           !PRESET_ROLES.includes(roleBackground) &&
                           !isCustomRoleOpen && (
-                            <span className="shrink-0 inline-flex items-center gap-1 rounded-full border border-primary/40 bg-[#EEF1FB] px-2.5 py-0.5 text-xs font-medium text-[#3444B5]">
+                            <span className="shrink-0 inline-flex items-center gap-1 rounded-full border border-primary/40 bg-tone-indigo-soft px-2.5 py-0.5 text-xs font-medium text-tone-indigo">
                               <span>{roleBackground}</span>
                               <button
                                 type="button"
@@ -2386,7 +2386,7 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                             <button
                               type="button"
                               onClick={handleScreenshotClick}
-                              className="inline-flex items-center gap-1 rounded-full border border-[#D5DDF7] bg-[#EEF1FB]/75 px-2.5 py-1 text-xs font-medium text-[#3444B5] transition-colors hover:bg-[#E1E7FA]"
+                              className="inline-flex items-center gap-1 rounded-full border border-tone-indigo-border bg-tone-indigo-soft/75 px-2.5 py-1 text-xs font-medium text-tone-indigo transition-colors hover:bg-tone-indigo-soft-hover"
                             >
                               <IconScreenshot className="size-3.5" />
                               <span>传截图</span>
@@ -2396,7 +2396,7 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                                 </span>
                               )}
                               {!canUseScreenshot && (
-                                <span className="rounded-full bg-[#FEF6E7] px-1.5 py-0.2 text-[10px] text-[#A56312] border border-[#F4DFB4]">
+                                <span className="rounded-full bg-tone-amber-soft px-1.5 py-0.2 text-[10px] text-tone-amber border border-tone-amber-border">
                                   Lite
                                 </span>
                               )}
@@ -2477,7 +2477,7 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                               onClick={() => setUserIntent((prev) => (prev === intent ? "" : intent))}
                               className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] transition-colors ${
                                 userIntent === intent
-                                  ? "border-[#F3CFC2] bg-[#FDF2EE] font-medium text-[#C4553A]"
+                                  ? "border-tone-coral-border bg-tone-coral-soft font-medium text-tone-coral"
                                   : "border-border/80 bg-secondary/40 text-muted-foreground hover:bg-secondary hover:text-foreground"
                               }`}
                             >
@@ -2519,7 +2519,7 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                                 );
                                 document.getElementById("copilot-draft-reply")?.focus();
                               }}
-                              className="inline-flex items-center rounded-full border border-[#D5DDF7] bg-[#EEF1FB]/75 px-2.5 py-0.5 text-[11px] font-medium text-[#3444B5] transition-colors hover:bg-[#E1E7FA]"
+                              className="inline-flex items-center rounded-full border border-tone-indigo-border bg-tone-indigo-soft/75 px-2.5 py-0.5 text-[11px] font-medium text-tone-indigo transition-colors hover:bg-tone-indigo-soft-hover"
                             >
                               试个示例
                             </button>
@@ -2569,7 +2569,7 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                                 onClick={() => toggleRewriteGoal(goal)}
                                 className={`shrink-0 inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] transition-colors ${
                                   active
-                                    ? "border-[#F3CFC2] bg-[#FDF2EE] font-medium text-[#C4553A]"
+                                    ? "border-tone-coral-border bg-tone-coral-soft font-medium text-tone-coral"
                                     : "border-border/80 bg-secondary/40 text-muted-foreground hover:bg-secondary hover:text-foreground"
                                 }`}
                               >
@@ -2815,7 +2815,7 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                             <div
                               className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap ${
                                 isUser
-                                  ? "rounded-tr-sm bg-[#EEF1FB] text-[#243086] border border-[#DCE3FA]"
+                                  ? "rounded-tr-sm bg-tone-indigo-soft text-tone-indigo border border-tone-indigo-border"
                                   : "rounded-tl-sm bg-secondary/75 text-foreground border border-border/70"
                               }`}
                             >
@@ -2960,8 +2960,8 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                               disabled={busy}
                               className={`h-8 gap-1.5 rounded-lg border text-xs font-medium shadow-none transition-colors ${
                                 showSupplementComposer
-                                  ? "border-primary/45 bg-[#EEF1FB] text-primary hover:bg-[#E4EAFA] dark:bg-primary/15"
-                                  : "border-[#DCE3FA] bg-[#FAFBFD] text-primary hover:bg-[#EEF1FB]/70 dark:border-primary/30 dark:bg-primary/10"
+                                  ? "border-primary/45 bg-tone-indigo-soft text-primary hover:bg-tone-indigo-soft-hover dark:bg-primary/15"
+                                  : "border-tone-indigo-border bg-tone-indigo-soft/45 text-primary hover:bg-tone-indigo-soft/70 dark:border-primary/30 dark:bg-primary/10"
                               }`}
                             >
                               <IconSupplement className="size-3.5" />
@@ -2991,9 +2991,9 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                       activeSession?.status !== "completed" &&
                       !suggestions.some((s) => s.isAdopted) &&
                       showSupplementComposer && (
-                        <div className="rounded-2xl border border-[#DCE3FA] bg-gradient-to-b from-[#FAFBFD] to-card p-3.5 sm:p-4 shadow-xs dark:border-primary/25 dark:from-primary/[0.07] dark:to-card">
+                        <div className="rounded-2xl border border-tone-indigo-border bg-gradient-to-b from-tone-indigo-soft/45 to-card p-3.5 sm:p-4 shadow-xs dark:border-primary/25 dark:from-primary/[0.07] dark:to-card">
                           <div className="flex items-center gap-2.5">
-                            <span className="inline-flex size-7 sm:size-8 shrink-0 items-center justify-center rounded-xl bg-[#EEF1FB] text-primary dark:bg-primary/15">
+                            <span className="inline-flex size-7 sm:size-8 shrink-0 items-center justify-center rounded-xl bg-tone-indigo-soft text-primary dark:bg-primary/15">
                               <IconSupplement className="size-4" />
                             </span>
                             <div className="min-w-0 flex-1">
@@ -3019,7 +3019,7 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                                       : (prev.trim() ? `${prev.trim()}，${tip}` : tip).slice(0, 400),
                                   )
                                 }
-                                className="rounded-full border border-border/85 bg-card px-2.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:border-primary/35 hover:bg-[#EEF1FB]/60 hover:text-primary dark:hover:bg-primary/15"
+                                className="rounded-full border border-border/85 bg-card px-2.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:border-primary/35 hover:bg-tone-indigo-soft/60 hover:text-primary dark:hover:bg-primary/15"
                               >
                                 + {tip}
                               </button>
@@ -3137,7 +3137,7 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                       activeSession?.status !== "completed" &&
                       !suggestions.some((s) => s.isAdopted) &&
                       !showSupplementComposer && (
-                        <div className="flex items-center justify-between gap-2 rounded-xl border border-[#DCE3FA] bg-[#FAFBFD] px-3 py-2.5 dark:border-primary/25 dark:bg-primary/[0.06]">
+                        <div className="flex items-center justify-between gap-2 rounded-xl border border-tone-indigo-border bg-tone-indigo-soft/45 px-3 py-2.5 dark:border-primary/25 dark:bg-primary/[0.06]">
                           <span className="text-xs text-muted-foreground">
                             这几条都不太合适？说说你的想法
                           </span>
@@ -3155,7 +3155,7 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                                 });
                               }, 40);
                             }}
-                            className="h-7.5 shrink-0 gap-1 rounded-lg border-primary/35 bg-card px-2.5 text-xs font-medium text-primary shadow-none hover:bg-[#EEF1FB]"
+                            className="h-7.5 shrink-0 gap-1 rounded-lg border-primary/35 bg-card px-2.5 text-xs font-medium text-primary shadow-none hover:bg-tone-indigo-soft"
                           >
                             <IconSupplement className="size-3.5" />
                             <span>补充想法重写</span>
@@ -3194,7 +3194,7 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                             className="group rounded-xl border border-border/90 bg-secondary/35 p-3 text-left transition-all hover:border-primary/40 hover:bg-card"
                           >
                             <div className="flex items-center justify-between gap-1.5">
-                              <span className="rounded-full bg-[#EEF1FB] px-2 py-0.5 text-[10px] font-medium text-[#3444B5]">
+                              <span className="rounded-full bg-tone-indigo-soft px-2 py-0.5 text-[10px] font-medium text-tone-indigo">
                                 {scenario.badge}
                               </span>
                               <span className="text-[10px] text-muted-foreground">{scenario.role}</span>
@@ -3425,7 +3425,7 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
           type="button"
           aria-label="回到顶部"
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          className="fixed right-3 bottom-[118px] z-20 inline-flex items-center gap-1 rounded-full border border-border/90 bg-card/95 px-3 py-1.5 text-xs font-medium text-primary shadow-sm backdrop-blur-sm transition-colors hover:bg-secondary md:right-6 md:bottom-8"
+          className="fixed right-3 bottom-[calc(var(--tab-height,52px)+68px)] z-30 inline-flex items-center gap-1 rounded-full border border-border/90 bg-card/95 px-3 py-1.5 text-xs font-medium text-primary shadow-sm backdrop-blur-sm transition-colors hover:bg-secondary md:right-6 md:bottom-8"
         >
           <span>回到顶部 ↑</span>
         </button>

@@ -328,7 +328,7 @@ export default function ReplyChatSession({ sessionId }: ReplyChatSessionProps) {
             className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${
               isSessionEnded
                 ? "border-border bg-secondary text-muted-foreground"
-                : "border-[#D5DDF7] bg-[#EEF1FB] text-[#3444B5]"
+                : "border-tone-indigo-border bg-tone-indigo-soft text-tone-indigo"
             }`}
           >
             {session.status === "active"
@@ -336,7 +336,7 @@ export default function ReplyChatSession({ sessionId }: ReplyChatSessionProps) {
               : "会话已结束"}
           </span>
           {shouldWarnLimit && !isSessionEnded && (
-            <span className="inline-flex items-center rounded-full border border-[#F4DFB4] bg-[#FEF6E7] px-2.5 py-0.5 text-xs font-medium text-[#A56312]">
+            <span className="inline-flex items-center rounded-full border border-tone-amber-border bg-tone-amber-soft px-2.5 py-0.5 text-xs font-medium text-tone-amber">
               接近上限，建议自然收尾
             </span>
           )}
@@ -346,7 +346,7 @@ export default function ReplyChatSession({ sessionId }: ReplyChatSessionProps) {
               onClick={() =>
                 suggestionsSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
               }
-              className="inline-flex items-center gap-1 rounded-full border border-[#F5D5C9] bg-[#FDF2EE] px-2.5 py-0.5 text-xs font-medium text-[#C4553A] lg:hidden"
+              className="inline-flex items-center gap-1 rounded-full border border-tone-coral-border bg-tone-coral-soft px-2.5 py-0.5 text-xs font-medium text-tone-coral lg:hidden"
             >
               <span>本轮候选 ({suggestions.length})</span>
               <ArrowDown className="size-3" />

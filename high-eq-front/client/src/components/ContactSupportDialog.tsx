@@ -50,7 +50,7 @@ export function ContactSupportDialog({
         <div className="shrink-0 border-b border-border/60 px-4 pt-4 pb-3 sm:px-5 sm:pt-5">
           <DialogHeader className="pr-7 text-left">
             <div className="flex items-center gap-2.5">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-xl border border-[#CCE5D6] bg-[#EEF6F1] text-[#2C6E4F] dark:border-[#2C6E4F]/40 dark:bg-[#2C6E4F]/20 dark:text-[#6EE7B7] sm:size-9">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-xl border border-tone-sage-border bg-tone-sage-soft text-tone-sage dark:border-[#2C6E4F]/40 dark:bg-[#2C6E4F]/20 dark:text-[#6EE7B7] sm:size-9">
                 <Headset className="size-4 sm:size-4.5" />
               </span>
               <div className="min-w-0 text-left">

@@ -72,6 +72,19 @@ class ManualPaymentServiceTest {
     }
 
     @Test
+    void rejectsCreatingLiteOrderForActiveProUser() {
+        CreatePaymentOrderRequest request = new CreatePaymentOrderRequest();
+        request.setTier("lite");
+        when(userMapper.selectById("user-1")).thenReturn(User.builder()
+                .id("user-1").username("prouser").subscriptionTier("pro")
+                .subscriptionEndTime(LocalDateTime.now().plusDays(15)).build());
+
+        assertThatThrownBy(() -> service.createOrder("user-1", request))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("当前已是有效期内的 PRO 会员，无需购买 Lite");
+    }
+
+    @Test
     void preventsAnotherUserFromSubmittingAnOrder() {
         when(orderMapper.selectById("order-1")).thenReturn(ManualPaymentOrder.builder()
                 .id("order-1").userId("user-1").status("PENDING").build());

@@ -157,7 +157,7 @@ export default function PersonProfileForm({ profileId }: PersonProfileFormProps)
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="name">
-                姓名 / 称呼 <span className="text-[#D96B4F]">*</span>
+                姓名 / 称呼 <span className="text-tone-coral">*</span>
               </Label>
               <Input
                 id="name"
@@ -197,7 +197,7 @@ export default function PersonProfileForm({ profileId }: PersonProfileFormProps)
                     onClick={() => setRelationship(isActive ? "" : rel)}
                     className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
                       isActive
-                        ? "border-[#D5DDF7] bg-[#EEF1FB] text-[#3444B5]"
+                        ? "border-tone-indigo-border bg-tone-indigo-soft text-tone-indigo"
                         : "border-border bg-card text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
                     }`}
                   >
