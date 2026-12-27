@@ -8,8 +8,8 @@ import { PaymentDialog } from "@/components/PaymentDialog";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "sonner";
-import { Check, Crown } from "lucide-react";
-import { PRICING_PLANS } from "@/data/pricingPlans";
+import { BookOpen, Check, Crown, ScanEye, Swords } from "lucide-react";
+import { MEMBERSHIP_FEATURED_PERKS, PRICING_PLANS } from "@/data/pricingPlans";
 import { IconMembership, IllustrationEmptyRecords } from "@/components/icons/BrandIcons";
 import {
   getLiteToProConversionPreview,
@@ -241,8 +241,24 @@ export default function Orders() {
                       <span className="text-base font-bold text-foreground">{plan.priceLabel}</span>
                     </div>
                     <p className="mt-1 text-xs text-muted-foreground">{plan.description}</p>
+                    {plan.highlights && plan.highlights.length > 0 && (
+                      <div className="mt-2 flex flex-wrap gap-1">
+                        {plan.highlights.map((tag) => (
+                          <span
+                            key={tag}
+                            className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${
+                              plan.emphasis
+                                ? "border-tone-purple-border bg-tone-purple-soft text-tone-purple"
+                                : "border-tone-indigo-border bg-tone-indigo-soft text-tone-indigo"
+                            }`}
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                     <ul className="mt-3 space-y-1.5">
-                      {plan.features.slice(0, 4).map((feature) => (
+                      {plan.features.map((feature) => (
                         <li
                           key={feature}
                           className="flex items-start gap-1.5 text-xs text-foreground/85"
@@ -280,6 +296,56 @@ export default function Orders() {
                 </div>
               );
             })}
+          </div>
+          {/* 会员专属特色功能详细介绍 */}
+          <div className="mt-5 border-t border-border/80 pt-5">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-foreground">会员专属特色功能亮点</h2>
+              <span className="text-xs text-muted-foreground">不只是换模型，更是懂局势的私人沟通军师</span>
+            </div>
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {MEMBERSHIP_FEATURED_PERKS.map((perk) => {
+                const Icon =
+                  perk.id === "roleplay"
+                    ? Swords
+                    : perk.id === "pro-strategist"
+                      ? Crown
+                      : perk.id === "playbook"
+                        ? BookOpen
+                        : ScanEye;
+                const toneClass =
+                  perk.tone === "purple"
+                    ? "text-tone-purple bg-tone-purple-soft border-tone-purple-border"
+                    : perk.tone === "indigo"
+                      ? "text-tone-indigo bg-tone-indigo-soft border-tone-indigo-border"
+                      : perk.tone === "coral"
+                        ? "text-tone-coral bg-tone-coral-soft border-tone-coral-border"
+                        : "text-tone-sage bg-tone-sage-soft border-tone-sage-border";
+                return (
+                  <div
+                    key={perk.id}
+                    className="flex items-start gap-3 rounded-xl border border-border/80 bg-secondary/25 p-3.5"
+                  >
+                    <span
+                      className={`mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-xl border ${toneClass}`}
+                    >
+                      <Icon className="size-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-xs font-semibold text-foreground">{perk.title}</span>
+                        <span className="rounded-full border border-border bg-card px-2 py-0.2 text-[10px] font-medium text-muted-foreground">
+                          {perk.tierLabel}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                        {perk.description}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </section>
 

@@ -1,6 +1,6 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { readLocal, remember, storeLocal, type Recent } from "@/lib/workspace";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { profileAPI, replyAPI, replyChatAPI, savedPhraseAPI, type SavedPhrase } from "@/lib/api";
 import { saveHomeReplyDraft } from "@/lib/homeDraft";
@@ -27,6 +27,13 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "sonner";
 import {
@@ -121,11 +128,36 @@ export default function Favorites() {
     }
   };
   const [activeTab, setActiveTab] = useState<"phrases" | "recent" | "legacy">("phrases");
+  const subTabsRef = useRef<HTMLDivElement | null>(null);
+  const subTabItemRefs = useRef<Record<string, HTMLElement | null>>({});
+  const sceneTabsRef = useRef<HTMLDivElement | null>(null);
+  const sceneItemRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
+  const centerHorizontalItem = (
+    container: HTMLElement | null,
+    item: HTMLElement | null,
+  ) => {
+    if (!container || !item) return;
+    const targetLeft =
+      item.offsetLeft - container.clientWidth / 2 + item.clientWidth / 2;
+    container.scrollTo({
+      left: Math.max(0, targetLeft),
+      behavior: "smooth",
+    });
+  };
+
+  useEffect(() => {
+    centerHorizontalItem(subTabsRef.current, subTabItemRefs.current[activeTab]);
+  }, [activeTab]);
 
   // Single-phrase library state
   const [isLoadingPhrases, setIsLoadingPhrases] = useState(true);
   const [phrases, setPhrases] = useState<SavedPhrase[]>([]);
   const [activeScene, setActiveScene] = useState<string>("全部");
+
+  useEffect(() => {
+    centerHorizontalItem(sceneTabsRef.current, sceneItemRefs.current[activeScene]);
+  }, [activeScene]);
   const [keyword, setKeyword] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -418,40 +450,58 @@ export default function Favorites() {
         </div>
       </div>
 
-      {/* Sub-tabs: Single-Phrase Bank vs Legacy History Favorites */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex flex-wrap rounded-xl border border-border bg-card p-1">
+      {/* Sub-tabs: 横向滑动切换，点击自动居中 */}
+      <div className="mb-4 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <div
+          ref={subTabsRef}
+          className="flex flex-nowrap items-center gap-1 overflow-x-auto no-scrollbar rounded-xl border border-border bg-card p-1 scroll-smooth"
+        >
           <button
+            ref={(el) => {
+              subTabItemRefs.current.phrases = el;
+            }}
             type="button"
             onClick={() => setActiveTab("phrases")}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+            className={`inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-xs font-medium transition-colors ${
               activeTab === "phrases"
                 ? "bg-tone-indigo-soft text-tone-indigo"
-                : "text-muted-foreground hover:text-foreground"
+                : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
             }`}
           >
             <Bookmark className="size-3.5" />
             <span>我的话术</span>
           </button>
           <button
-            className={
-              "rounded-lg px-3 py-2 text-sm " +
-              (activeTab === "recent" ? "bg-accent text-accent-foreground" : "")
-            }
+            ref={(el) => {
+              subTabItemRefs.current.recent = el;
+            }}
+            type="button"
             onClick={() => setActiveTab("recent")}
+            className={`inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-xs font-medium transition-colors ${
+              activeTab === "recent"
+                ? "bg-tone-indigo-soft text-tone-indigo"
+                : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
+            }`}
           >
-            最近使用
+            <Clock className="size-3.5" />
+            <span>最近使用</span>
           </button>
-          <Link className="px-3 py-2 text-sm" href="/reply-chat-history">
+          <Link
+            href="/reply-chat-history"
+            className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-lg px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary/60 hover:text-foreground"
+          >
             历史记录
           </Link>
           <button
+            ref={(el) => {
+              subTabItemRefs.current.legacy = el;
+            }}
             type="button"
             onClick={() => setActiveTab("legacy")}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+            className={`inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-xs font-medium transition-colors ${
               activeTab === "legacy"
                 ? "bg-tone-indigo-soft text-tone-indigo"
-                : "text-muted-foreground hover:text-foreground"
+                : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
             }`}
           >
             <Heart className="size-3.5" />
@@ -460,13 +510,19 @@ export default function Favorites() {
         </div>
 
         {activeTab === "phrases" && (
-          <div className="flex flex-wrap gap-1.5">
+          <div
+            ref={sceneTabsRef}
+            className="flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 scroll-smooth"
+          >
             {SCENE_TAGS.map((tag) => (
               <button
                 key={tag}
+                ref={(el) => {
+                  sceneItemRefs.current[tag] = el;
+                }}
                 type="button"
                 onClick={() => setActiveScene(tag)}
-                className={`rounded-full border px-2.5 py-1 text-xs transition-colors ${
+                className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs transition-colors ${
                   activeScene === tag
                     ? "border-tone-coral-border bg-tone-coral-soft font-medium text-tone-coral"
                     : "border-border bg-card text-muted-foreground hover:bg-secondary hover:text-foreground"
@@ -481,17 +537,25 @@ export default function Favorites() {
 
       {activeTab === "phrases" && (
         <div className="mb-4 flex items-center gap-2 flex-wrap">
-          <select
-            aria-label="筛选文件夹"
-            className="border rounded-xl p-2 bg-card text-sm max-w-44"
-            value={folderFilter}
-            onChange={(e) => setFolderFilter(e.target.value)}
+          <Select
+            value={folderFilter || "__ALL__"}
+            onValueChange={(val) => setFolderFilter(val === "__ALL__" ? "" : val)}
           >
-            <option value="">全部文件夹</option>
-            {Array.from(new Set(phrases.map((p) => p.folder).filter(Boolean))).map((name) => (
-              <option key={name}>{name}</option>
-            ))}
-          </select>
+            <SelectTrigger
+              aria-label="筛选文件夹"
+              className="h-9 w-auto min-w-[132px] max-w-[200px] rounded-xl border-border bg-card px-3 text-xs font-medium shadow-none"
+            >
+              <SelectValue placeholder="全部文件夹" />
+            </SelectTrigger>
+            <SelectContent className="rounded-xl">
+              <SelectItem value="__ALL__">全部文件夹</SelectItem>
+              {Array.from(new Set(phrases.map((p) => p.folder).filter(Boolean))).map((name) => (
+                <SelectItem key={name} value={name!}>
+                  {name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           {selected.length > 0 && (
             <>
               <Button

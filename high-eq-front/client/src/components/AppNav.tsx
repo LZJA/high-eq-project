@@ -93,6 +93,7 @@ export function AppNav({ activePage }: AppNavProps) {
   const { preference, theme, schedule, setPreference, setSchedule } = useTheme();
   const { isStandalone, triggerInstall } = usePwaInstall();
   const [contactOpen, setContactOpen] = useState(false);
+  const [editingScheduleField, setEditingScheduleField] = useState<"start" | "end" | null>(null);
   const formatHour = (h: number) => `${String(h).padStart(2, "0")}:00`;
   const isAdmin = user?.role?.toUpperCase() === "ADMIN";
   const initial = (user?.username || "U").slice(0, 1).toUpperCase();
@@ -223,39 +224,95 @@ export function AppNav({ activePage }: AppNavProps) {
                     })}
                   </div>
                   {preference === "schedule" && (
-                    <div className="mt-2 flex items-center justify-between gap-1.5 rounded-lg bg-secondary/50 px-2 py-1.5 text-[11px] text-muted-foreground">
-                      <span className="shrink-0">深色时段</span>
-                      <div className="flex items-center gap-1">
-                        <select
-                          aria-label="深色开始时间"
-                          value={schedule.startHour}
-                          onChange={(e) =>
-                            setSchedule({ ...schedule, startHour: Number(e.target.value) })
-                          }
-                          className="h-6 rounded-md border border-border bg-card px-1 text-[11px] font-medium text-foreground outline-none"
-                        >
-                          {Array.from({ length: 24 }, (_, h) => (
-                            <option key={h} value={h} disabled={h === schedule.endHour}>
-                              {formatHour(h)}
-                            </option>
-                          ))}
-                        </select>
-                        <span>至</span>
-                        <select
-                          aria-label="深色结束时间"
-                          value={schedule.endHour}
-                          onChange={(e) =>
-                            setSchedule({ ...schedule, endHour: Number(e.target.value) })
-                          }
-                          className="h-6 rounded-md border border-border bg-card px-1 text-[11px] font-medium text-foreground outline-none"
-                        >
-                          {Array.from({ length: 24 }, (_, h) => (
-                            <option key={h} value={h} disabled={h === schedule.startHour}>
-                              {formatHour(h)}
-                            </option>
-                          ))}
-                        </select>
+                    <div className="mt-2 rounded-lg border border-border/70 bg-secondary/50 px-2.5 py-2 text-[11px] text-muted-foreground">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="shrink-0 font-medium">深色时段</span>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            aria-label="选择深色开始时间"
+                            onClick={() =>
+                              setEditingScheduleField((curr) => (curr === "start" ? null : "start"))
+                            }
+                            className={`inline-flex h-6.5 items-center rounded-md border px-2 text-xs font-semibold tabular-nums transition-colors ${
+                              editingScheduleField === "start"
+                                ? "border-primary bg-primary/10 text-primary"
+                                : "border-border bg-card text-foreground hover:bg-secondary"
+                            }`}
+                          >
+                            {formatHour(schedule.startHour)}
+                          </button>
+                          <span className="text-[11px] text-muted-foreground">至</span>
+                          <button
+                            type="button"
+                            aria-label="选择深色结束时间"
+                            onClick={() =>
+                              setEditingScheduleField((curr) => (curr === "end" ? null : "end"))
+                            }
+                            className={`inline-flex h-6.5 items-center rounded-md border px-2 text-xs font-semibold tabular-nums transition-colors ${
+                              editingScheduleField === "end"
+                                ? "border-primary bg-primary/10 text-primary"
+                                : "border-border bg-card text-foreground hover:bg-secondary"
+                            }`}
+                          >
+                            {formatHour(schedule.endHour)}
+                          </button>
+                        </div>
                       </div>
+                      {editingScheduleField && (
+                        <div className="mt-2 border-t border-border/60 pt-2">
+                          <div className="mb-1.5 flex items-center justify-between text-[10.5px]">
+                            <span>
+                              选择{editingScheduleField === "start" ? "开始" : "结束"}整点
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setEditingScheduleField(null)}
+                              className="text-primary hover:underline"
+                            >
+                              完成
+                            </button>
+                          </div>
+                          <div className="grid grid-cols-6 gap-1">
+                            {Array.from({ length: 24 }, (_, h) => {
+                              const currentVal =
+                                editingScheduleField === "start"
+                                  ? schedule.startHour
+                                  : schedule.endHour;
+                              const otherVal =
+                                editingScheduleField === "start"
+                                  ? schedule.endHour
+                                  : schedule.startHour;
+                              const isSelected = h === currentVal;
+                              const isDisabled = h === otherVal;
+                              return (
+                                <button
+                                  key={h}
+                                  type="button"
+                                  disabled={isDisabled}
+                                  onClick={() => {
+                                    if (editingScheduleField === "start") {
+                                      setSchedule({ ...schedule, startHour: h });
+                                    } else {
+                                      setSchedule({ ...schedule, endHour: h });
+                                    }
+                                    setEditingScheduleField(null);
+                                  }}
+                                  className={`h-6 rounded text-[11px] font-medium tabular-nums transition-colors ${
+                                    isSelected
+                                      ? "bg-primary text-primary-foreground"
+                                      : isDisabled
+                                        ? "opacity-30 cursor-not-allowed"
+                                        : "bg-card text-foreground/85 hover:bg-primary/10 hover:text-primary"
+                                  }`}
+                                >
+                                  {String(h).padStart(2, "0")}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>

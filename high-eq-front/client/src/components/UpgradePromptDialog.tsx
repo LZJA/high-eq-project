@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Check, Crown, Sparkles, Zap } from "lucide-react";
-import { PRICING_PLANS } from "@/data/pricingPlans";
+import { Check, Crown, Sparkles, Swords, BookOpen, ScanEye, Zap } from "lucide-react";
+import { MEMBERSHIP_FEATURED_PERKS, PRICING_PLANS } from "@/data/pricingPlans";
 import { analytics } from "@/lib/analytics";
 import { useQuota } from "@/hooks/useQuota";
 import { Button } from "@/components/ui/button";
@@ -81,7 +81,7 @@ export function UpgradePromptDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="w-[calc(100%-1.5rem)] max-w-xl rounded-2xl border-border p-5 sm:p-6">
+        <DialogContent className="max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-2xl overflow-y-auto rounded-2xl border-border p-4 sm:p-6">
           <DialogHeader className="text-left">
             <div className="mb-1 flex items-center gap-2">
               <span className="flex size-8 shrink-0 items-center justify-center rounded-xl border border-tone-amber-border bg-tone-amber-soft text-tone-amber">
@@ -99,6 +99,51 @@ export function UpgradePromptDialog({
               {customSubtitle || copy.subtitle}
             </DialogDescription>
           </DialogHeader>
+
+          {/* 会员核心特色功能速览 */}
+          <div className="grid grid-cols-1 gap-2 rounded-2xl border border-border/80 bg-secondary/35 p-3 sm:grid-cols-2">
+            {MEMBERSHIP_FEATURED_PERKS.map((perk) => {
+              const Icon =
+                perk.id === "roleplay"
+                  ? Swords
+                  : perk.id === "pro-strategist"
+                    ? Crown
+                    : perk.id === "playbook"
+                      ? BookOpen
+                      : ScanEye;
+              const toneClass =
+                perk.tone === "purple"
+                  ? "text-tone-purple bg-tone-purple-soft border-tone-purple-border"
+                  : perk.tone === "indigo"
+                    ? "text-tone-indigo bg-tone-indigo-soft border-tone-indigo-border"
+                    : perk.tone === "coral"
+                      ? "text-tone-coral bg-tone-coral-soft border-tone-coral-border"
+                      : "text-tone-sage bg-tone-sage-soft border-tone-sage-border";
+              return (
+                <div
+                  key={perk.id}
+                  className="flex items-start gap-2.5 rounded-xl border border-border/70 bg-card/90 p-2.5"
+                >
+                  <span
+                    className={`mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-lg border ${toneClass}`}
+                  >
+                    <Icon className="size-3.5" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-xs font-semibold text-foreground">{perk.title}</span>
+                      <span className="rounded-full bg-secondary px-1.5 py-0.2 text-[9.5px] font-medium text-muted-foreground">
+                        {perk.tierLabel}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 line-clamp-2 text-[11px] leading-4 text-muted-foreground">
+                      {perk.description}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
 
           <div className={`grid gap-3 ${paidPlans.length > 1 ? "sm:grid-cols-2" : "grid-cols-1"}`}>
             {paidPlans.map((plan) => {
@@ -124,8 +169,24 @@ export function UpgradePromptDialog({
                       <span className="text-base font-bold text-primary">{plan.priceLabel}</span>
                     </div>
                     <p className="mt-1 text-xs text-muted-foreground">{plan.description}</p>
+                    {plan.highlights && plan.highlights.length > 0 && (
+                      <div className="mt-2 flex flex-wrap gap-1">
+                        {plan.highlights.map((tag) => (
+                          <span
+                            key={tag}
+                            className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${
+                              plan.emphasis
+                                ? "border-tone-purple-border bg-tone-purple-soft text-tone-purple"
+                                : "border-tone-indigo-border bg-tone-indigo-soft text-tone-indigo"
+                            }`}
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                     <ul className="mt-3 space-y-1.5">
-                      {plan.features.slice(0, 4).map((feature) => (
+                      {plan.features.map((feature) => (
                         <li
                           key={feature}
                           className="flex items-start gap-1.5 text-xs leading-5 text-foreground/85"

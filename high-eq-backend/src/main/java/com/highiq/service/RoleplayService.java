@@ -78,6 +78,8 @@ public class RoleplayService {
 
     public record HighlightMove(String quote, String why, String betterVersion) {}
 
+    public record CoachHintOption(String label, String content, String tip) {}
+
     public record RoleplayReview(
             int score,
             String grade,
@@ -401,6 +403,74 @@ public class RoleplayService {
                 writeJson(review), sessionId, userId
         );
         return getSession(userId, sessionId);
+    }
+
+    @Transactional
+    public List<CoachHintOption> getCoachHints(String userId, String sessionId) {
+        requireProTier(userId);
+        Map<String, Object> row = requireSessionRow(userId, sessionId);
+        if (!"active".equals(String.valueOf(row.get("status")))) {
+            throw new IllegalArgumentException("本场对练已结束，无需救急灵感");
+        }
+        List<TurnMessage> messages = parseMessages(row.get("messagesJson") == null ? null : row.get("messagesJson").toString());
+        String prompt = """
+                你是高情商实战军师。用户正在「模拟对练」中被对方卡住了，请结合当前局势给出 2 条不同策略、可直接发出去的微信口语参考回复。
+                【场景】%s
+                【对手角色】%s（%s）
+                【用户目标】%s
+                【当前对话】
+                %s
+
+                严格只输出一个合法 JSON 对象，不要 markdown 代码块：
+                {
+                  "options": [
+                    { "label": "稳妥控场（4-6字风格标签）", "content": "可直接发送的真实微信短句（18-65字，无AI腔）", "tip": "为什么这样回有效（10-28字）" },
+                    { "label": "柔和立界（4-6字风格标签）", "content": "另一种思路的真实微信短句（18-65字，无AI腔）", "tip": "为什么这样回有效（10-28字）" }
+                  ]
+                }
+                """.formatted(
+                row.get("scenarioTitle"),
+                row.get("opponentRole"),
+                row.get("opponentPersona"),
+                row.get("userGoal"),
+                formatTranscript(messages)
+        );
+        String raw = aiService.generateText(prompt, ROLEPLAY_MODEL, 700);
+        String json = extractJsonObject(raw);
+        List<CoachHintOption> options = new ArrayList<>();
+        if (json != null) {
+            try {
+                JsonNode root = objectMapper.readTree(json);
+                JsonNode arr = root.path("options");
+                if (arr.isArray()) {
+                    for (JsonNode item : arr) {
+                        String content = textOr(item, "content", "");
+                        if (content.isBlank()) continue;
+                        options.add(new CoachHintOption(
+                                textOr(item, "label", "稳妥回复"),
+                                content,
+                                textOr(item, "tip", "先接住情绪再推进核心目标")
+                        ));
+                        if (options.size() >= 2) break;
+                    }
+                }
+            } catch (Exception e) {
+                log.warn("Failed to parse roleplay hint JSON: {}", e.getMessage());
+            }
+        }
+        if (options.isEmpty()) {
+            options.add(new CoachHintOption(
+                    "稳妥控场",
+                    "理解你这边的顾虑，我先把核心情况和备选方案整理出来，咱们挑个双方都稳妥的节奏推进你看行吗？",
+                    "先共情对方立场再把主动权拉回方案本身"
+            ));
+            options.add(new CoachHintOption(
+                    "柔和立界",
+                    "这件事我也特别重视，不过按目前情况确实没法硬扛，你看我们把重点先对齐一下怎么样？",
+                    "温和表态同时清晰划出边界"
+            ));
+        }
+        return options;
     }
 
     @Transactional

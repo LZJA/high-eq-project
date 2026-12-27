@@ -1000,6 +1000,12 @@ export interface RoleplayHighlightMove {
   betterVersion?: string | null;
 }
 
+export interface RoleplayCoachHint {
+  label: string;
+  content: string;
+  tip: string;
+}
+
 export interface RoleplayReview {
   score: number;
   grade: string;
@@ -1082,6 +1088,15 @@ export const roleplayAPI = {
       { timeout: 90000 }
     );
     return response.data as { code: number; message: string; data: RoleplaySessionDetail };
+  },
+
+  getCoachHints: async (sessionId: string) => {
+    const response = await apiClient.post(
+      `/roleplay/sessions/${sessionId}/hint`,
+      {},
+      { timeout: 60000 }
+    );
+    return response.data as { code: number; message: string; data: RoleplayCoachHint[] };
   },
 
   deleteSession: async (sessionId: string) => {

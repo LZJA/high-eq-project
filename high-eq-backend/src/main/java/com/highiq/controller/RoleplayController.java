@@ -106,6 +106,23 @@ public class RoleplayController {
         }
     }
 
+    @PostMapping("/sessions/{sessionId}/hint")
+    public ResponseEntity<ApiResponse<List<RoleplayService.CoachHintOption>>> getCoachHints(
+            @PathVariable String sessionId,
+            @RequestHeader("Authorization") String authHeader) {
+        try {
+            String userId = extractUserId(authHeader);
+            return ResponseEntity.ok(ApiResponse.success("军师灵感已生成", roleplayService.getCoachHints(userId, sessionId)));
+        } catch (SecurityException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ApiResponse.error(403, e.getMessage()));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.error(400, e.getMessage()));
+        } catch (Exception e) {
+            log.error("Failed to generate roleplay coach hints", e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ApiResponse.error(500, "获取灵感失败，请稍后重试"));
+        }
+    }
+
     @DeleteMapping("/sessions/{sessionId}")
     public ApiResponse<Void> deleteSession(
             @PathVariable String sessionId,
