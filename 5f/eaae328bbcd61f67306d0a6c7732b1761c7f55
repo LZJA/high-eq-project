@@ -1,0 +1,26 @@
+high-eq-front/client/src/components/QuickAuthDialog.tsx
+  s_4d800b18dabe17::t_1ad7fc909bf657 143,160,187
+high-eq-front/client/src/components/EmailVerifyTrialDialog.tsx
+  s_4d800b18dabe17::t_5151efc44c8807 193,229
+high-eq-front/client/src/index.css
+  s_4d800b18dabe17::t_4690ebcf86d397 442-445
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.41",
+  "base_commit_sha": "5feaae328bbcd61f67306d0a6c7732b1761c7f55",
+  "prompts": {},
+  "sessions": {
+    "s_4d800b18dabe17": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "f6a2d3fd-d779-4859-a762-d6f1f67243a1",
+        "model": "gemini-4-neon-high"
+      },
+      "human_author": "lizijian <lizijian@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,devops.console.sdtyun.com,sd"
+      }
+    }
+  }
+}
