@@ -17,9 +17,9 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -69,7 +69,7 @@ class ProfilePlaybookServiceTest {
         when(userMapper.selectById("u-1")).thenReturn(liteUser);
         when(quotaService.ensureSubscriptionValid(liteUser)).thenReturn(liteUser);
         when(copilotTools.memories("u-1", "p-1")).thenReturn(List.of());
-        when(jdbc.queryForList(anyString(), any(), any())).thenReturn(List.of());
+        when(jdbc.queryForList(anyString(), eq("u-1"), eq("p-1"))).thenReturn(List.of());
         when(quotaService.checkAndConsumeQuota(anyString(), anyString(), anyString())).thenReturn(true);
         when(aiService.generateText(anyString(), anyString(), anyInt())).thenReturn("""
                 {
