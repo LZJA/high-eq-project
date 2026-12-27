@@ -1,0 +1,43 @@
+high-eq-front/client/src/components/AppNav.tsx
+  s_4313e507745c22::t_675fc70c070fa0 96,227-260,262-315
+high-eq-front/client/src/lib/api.ts
+  s_4313e507745c22::t_d253783f8f60ea 1003-1008,1093-1099
+  s_4313e507745c22::t_75d4b45ca9d636 1100-1101
+high-eq-front/client/src/data/pricingPlans.ts
+  s_4313e507745c22::t_a220b01264cfe7 7,13-55,62,65-68,76,78,80-85,93,95,97-102
+high-eq-front/client/src/pages/RoleplayPractice.tsx
+  s_4313e507745c22::t_596d126835422a 30,860,1109-1124,1130-1145,1154-1169,1176-1192
+  s_4313e507745c22::t_6f8f299055a1f0 7-8,22-28,43-44,51,55,58,68,74,109-111,114,116,120,124,126-127,132,139,143,158,174,196,199,201-212,218,221,244-245,248-255,268-269,276-293,323,338,349-351,360-367,375,380-381,384,396-410,413-414,416-418,420,423,428-429,431,436-448,455,470-471,496-568,571-587,590,596,599,603,610-624,626-634,636,638-654,656-661,663-691,693-707,711-712,718,724,726,729-730,734,740,743,749,758-768,770-836,838-839,851-852,854-859,861-863,865-873,875-876,884-897,902-941,943-946,948-952,955,957,960-992,994,996-1028,1031,1036,1046,1051,1056-1085,1087-1107,1125-1129,1149-1153,1170-1175,1193-1203,1230
+high-eq-backend/src/main/java/com/highiq/controller/RoleplayController.java
+  s_4313e507745c22::t_ae6891e8059ece 109-125
+high-eq-backend/src/main/java/com/highiq/service/RoleplayService.java
+  s_4313e507745c22::t_d91148c5df151f 81-82,409-473
+  s_4313e507745c22::t_9ad6454aaccaa0 474-476
+high-eq-front/client/src/pages/Orders.tsx
+  s_4313e507745c22::t_2d039002191aa3 11-12,244-259,261,300-348
+  s_4313e507745c22::t_36e951fbe1163b 349
+high-eq-front/client/src/components/UpgradePromptDialog.tsx
+  s_4313e507745c22::t_8b5c434d1eb65a 2-3,84,103-147,172-187,189
+high-eq-front/client/src/pages/Favorites.tsx
+  s_4313e507745c22::t_3a4221e8899e91 3,30-36,131-151,453-458,460-462,465,468,475-478,480-484,486-487,489-492,496-498,501,504,513-516,520-522,525,540-542,544-558
+  s_4313e507745c22::t_a6c8196c4803bf 157-160
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.41",
+  "base_commit_sha": "fbbd65e14fc8b9e9420f4acd15d995de0fad21b3",
+  "prompts": {},
+  "sessions": {
+    "s_4313e507745c22": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "9e4ef863-3d99-46b1-ae03-c94a7d6d7236",
+        "model": "gemini-4-neon-high"
+      },
+      "human_author": "lizijian <lizijian@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,devops.console.sdtyun.com,sd"
+      }
+    }
+  }
+}
