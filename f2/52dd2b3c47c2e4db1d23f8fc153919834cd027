@@ -1,0 +1,24 @@
+high-eq-front/client/src/components/ui/select.tsx
+  s_4d800b18dabe17::t_c2496282f134ac 63
+high-eq-front/client/src/components/ModelSelector.tsx
+  s_4d800b18dabe17::t_fc3111879af719 65,73-74,83,95,107,109-111,115-119,123-145
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.41",
+  "base_commit_sha": "f252dd2b3c47c2e4db1d23f8fc153919834cd027",
+  "prompts": {},
+  "sessions": {
+    "s_4d800b18dabe17": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "f6a2d3fd-d779-4859-a762-d6f1f67243a1",
+        "model": "gemini-4-neon-high"
+      },
+      "human_author": "lizijian <lizijian@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,devops.console.sdtyun.com,sd"
+      }
+    }
+  }
+}
