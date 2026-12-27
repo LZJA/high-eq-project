@@ -1,0 +1,36 @@
+high-eq-backend/src/main/java/com/highiq/service/AiService.java
+  s_4d800b18dabe17::t_d78a7f96b4abc3 26-29,61-62,64-65,75,785,842
+high-eq-front/client/src/components/QuickAuthDialog.tsx
+  s_4d800b18dabe17::t_8329b0ef887255 38
+high-eq-front/client/src/components/SubtextInsightCard.tsx
+  s_4d800b18dabe17::t_72869405fe10c0 93,98,279,283-285,287-291
+high-eq-backend/src/main/java/com/highiq/service/DoubaoVisionService.java
+  s_4d800b18dabe17::t_c2ae4d3c6c23d7 153-154,188-189
+high-eq-backend/src/main/java/com/highiq/service/QwenVisionService.java
+  s_4d800b18dabe17::t_7bf50752e48c89 151
+high-eq-front/client/src/types/index.ts
+  s_4d800b18dabe17::t_4d4fe7dfc2ac9f 64,71
+high-eq-front/client/src/pages/Register.tsx
+  s_4d800b18dabe17::t_eced59ef9af126 90
+high-eq-front/client/src/pages/GuestReplyApp.tsx
+  s_4d800b18dabe17::t_1a8cc1a6e38ca7 24,792-826
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.41",
+  "base_commit_sha": "93b7b48549f09af7cf466288dc506134bbc5adee",
+  "prompts": {},
+  "sessions": {
+    "s_4d800b18dabe17": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "f6a2d3fd-d779-4859-a762-d6f1f67243a1",
+        "model": "gemini-4-neon-high"
+      },
+      "human_author": "lizijian <lizijian@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,devops.console.sdtyun.com,sd"
+      }
+    }
+  }
+}
