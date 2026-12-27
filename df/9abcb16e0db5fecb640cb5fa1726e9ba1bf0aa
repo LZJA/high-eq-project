@@ -1,0 +1,77 @@
+high-eq-front/client/src/lib/api.ts
+  s_4d800b18dabe17::t_61236aec648e4b 148-166
+high-eq-backend/src/main/java/com/highiq/service/RedemptionMailService.java
+  s_4d800b18dabe17::t_a79702d5836844 60-83
+high-eq-front/client/src/contexts/QuotaContext.tsx
+  s_4d800b18dabe17::t_94fad1eb801878 15-16,93-94,107-108
+high-eq-front/client/src/components/ModelSelector.tsx
+  s_4d800b18dabe17::t_1fbd13cb7a6944 18,24,26-33,37-40,45-48,99,106,115-117,122-124,132-135
+  s_4d800b18dabe17::t_c8c4c4043fd285 136
+high-eq-backend/src/main/java/com/highiq/entity/User.java
+  s_4d800b18dabe17::t_65f1df4d112084 56-65
+high-eq-backend/src/main/java/com/highiq/service/AdminHighEqAnalyticsService.java
+  s_4d800b18dabe17::t_9db0b579ab148f 43,115-117,685-779,788,818-819,826-836
+  s_4d800b18dabe17::t_f83c9eee60da4e 837
+high-eq-front/client/src/types/index.ts
+  s_4d800b18dabe17::t_71a16cf5d7e35a 20-21
+high-eq-front/client/src/components/EmailVerifyTrialDialog.tsx
+  s_4d800b18dabe17::t_bf6400488ba71a 1-279
+high-eq-front/client/src/lib/deviceId.ts
+  s_4d800b18dabe17::t_6585366185c3f9 1-60
+high-eq-front/client/src/components/AdminHighEqAnalytics.tsx
+  s_4d800b18dabe17::t_637493b47ef60d 60-113,210,777-851
+  s_4d800b18dabe17::t_2a65fa5e54a84d 852
+high-eq-front/client/src/components/ConversionFunnel.tsx
+  s_4d800b18dabe17::t_925071c80afd28 23,40-44
+  s_4d800b18dabe17::t_35130ebbfbcbf5 45
+high-eq-backend/src/main/java/com/highiq/dto/QuotaStatusDTO.java
+  s_4d800b18dabe17::t_976ac79d8d5ca1 89-98
+high-eq-front/client/src/lib/analytics.ts
+  s_4d800b18dabe17::t_28cd3dc52155fd 15-30
+high-eq-backend/src/main/java/com/highiq/entity/EmailVerificationCode.java
+  s_4d800b18dabe17::t_a5d0f52632782c 1-33
+high-eq-backend/src/main/java/com/highiq/entity/TrialFunnelEvent.java
+  s_4d800b18dabe17::t_253fd785a85d69 1-28
+high-eq-backend/src/main/java/com/highiq/service/EmailTrialVerificationService.java
+  s_4d800b18dabe17::t_eed68ce26ff7f9 1-123,125-179,182-204,206-342
+  s_4d800b18dabe17::t_f15b22684ed5dc 124,180-181,205
+high-eq-backend/src/main/java/com/highiq/controller/AnalyticsController.java
+  s_4d800b18dabe17::t_9eb9d0735f97b9 6,13,16-18,25-26,30-58
+  s_4d800b18dabe17::t_82968c2b1acb10 59
+high-eq-backend/src/test/java/com/highiq/service/EmailTrialVerificationServiceTest.java
+  s_4d800b18dabe17::t_fc3c07328678af 1-121
+high-eq-backend/src/main/java/com/highiq/service/QuotaService.java
+  s_4d800b18dabe17::t_662fbe75356265 6,11,14,22,34-36,153-154,173,184-186,192,204-206,214,219,230-232,238,250-252,260,264-278
+  s_4d800b18dabe17::t_0e28eea9e71e85 279-280
+high-eq-front/client/src/pages/CopilotWorkspace.tsx
+  s_4d800b18dabe17::t_2b23051a4502b2 3572
+  s_4d800b18dabe17::t_0232c49aebc31b 74-79,259,348-353,359-367,391-393,396,402,408-411,416,850-853,865-868,1224-1228,1235-1238,2474,2477,2775,3262-3268,3272-3276,3559-3571,3573-3580
+  s_4d800b18dabe17::t_259f32783631b8 3581
+high-eq-backend/src/main/java/com/highiq/mapper/EmailVerificationCodeMapper.java
+  s_4d800b18dabe17::t_af3256d58f7ab9 1-9
+high-eq-backend/src/main/java/com/highiq/mapper/TrialFunnelEventMapper.java
+  s_4d800b18dabe17::t_0f3e95496aee8b 1-9
+high-eq-backend/src/main/resources/db/migration/V27__email_verification_and_trial_funnel.sql
+  s_4d800b18dabe17::t_3c040585659655 1-43
+high-eq-backend/src/main/java/com/highiq/controller/AuthController.java
+  s_4d800b18dabe17::t_ef9954c0bf9974 6,9-10,12-13,16,19-23,33-36,39-47,53,56,58-61,63,71-120,174-224
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.41",
+  "base_commit_sha": "df9abcb16e0db5fecb640cb5fa1726e9ba1bf0aa",
+  "prompts": {},
+  "sessions": {
+    "s_4d800b18dabe17": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "f6a2d3fd-d779-4859-a762-d6f1f67243a1",
+        "model": "gemini-4-neon-high"
+      },
+      "human_author": "lizijian <lizijian@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,devops.console.sdtyun.com,sd"
+      }
+    }
+  }
+}
