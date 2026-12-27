@@ -190,7 +190,7 @@ export function EmailVerifyTrialDialog({
                   disabled={sending || verifying}
                   placeholder="例如：name@qq.com / 163.com"
                   autoComplete="email"
-                  className="h-10 rounded-xl border-input bg-card pl-8.5 text-sm shadow-none"
+                  className="h-10 rounded-xl border-input bg-card pl-8.5 text-base shadow-none sm:text-sm"
                 />
               </div>
               <Button
@@ -226,7 +226,7 @@ export function EmailVerifyTrialDialog({
               onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
               disabled={verifying}
               placeholder="输入邮件中的 6 位数字验证码"
-              className="h-10 rounded-xl border-input bg-card font-mono tracking-widest text-sm shadow-none"
+              className="h-10 rounded-xl border-input bg-card font-mono tracking-widest text-base shadow-none sm:text-sm"
             />
           </div>
 

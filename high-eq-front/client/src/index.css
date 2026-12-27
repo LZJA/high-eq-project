@@ -439,8 +439,10 @@ html {
   .warm-canvas:has(nav[aria-label="移动端主导航"]) main.container {
     padding-bottom: calc(var(--tab-height) + 18px);
   }
-  .warm-canvas input:not([type="file"]),
-  .warm-canvas textarea {
+  /* 全局覆盖移动端所有输入框（含 Radix Portal 弹窗/抽屉），防止 iOS Safari 聚焦小于 16px 输入框时自动放大页面且关闭弹窗后不还原 */
+  input:not([type="file"]):not([type="checkbox"]):not([type="radio"]),
+  textarea,
+  select {
     font-size: 16px;
   }
   .workspace .compose-action {

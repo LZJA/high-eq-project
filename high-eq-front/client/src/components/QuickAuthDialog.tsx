@@ -135,13 +135,12 @@ export function QuickAuthDialog({
             <Input
               id="quick-auth-username"
               type="text"
-              autoFocus
               autoComplete="username"
               placeholder={mode === "register" ? "取个好记的用户名（至少 3 位）" : "请输入用户名"}
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               disabled={isSubmitting}
-              className="h-10 rounded-xl border-input bg-card text-sm shadow-none"
+              className="h-10 rounded-xl border-input bg-card text-base shadow-none sm:text-sm"
             />
           </div>
 
@@ -158,7 +157,7 @@ export function QuickAuthDialog({
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 disabled={isSubmitting}
-                className="h-10 rounded-xl border-input bg-card pr-10 text-sm shadow-none"
+                className="h-10 rounded-xl border-input bg-card pr-10 text-base shadow-none sm:text-sm"
               />
               <button
                 type="button"
@@ -185,7 +184,7 @@ export function QuickAuthDialog({
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 disabled={isSubmitting}
-                className="h-10 rounded-xl border-input bg-card text-sm shadow-none"
+                className="h-10 rounded-xl border-input bg-card text-base shadow-none sm:text-sm"
               />
               {confirmPassword && confirmPassword !== password && (
                 <p className="text-[11px] text-tone-coral">两次输入的密码不一致</p>
