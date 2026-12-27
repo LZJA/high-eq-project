@@ -814,21 +814,21 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
             <section className="sticky bottom-[calc(var(--tab-height,52px)+env(safe-area-inset-bottom)+0.35rem)] z-20 rounded-2xl border border-border/90 bg-card/96 p-3 shadow-md backdrop-blur-md md:bottom-4 sm:p-3.5">
               {/* 军师救急灵感卡片 */}
               {coachHints.length > 0 && (
-                <div className="mb-2.5 space-y-1.5">
-                  <div className="flex items-center justify-between text-[11px]">
+                <div className="mb-2.5 space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
                     <span className="inline-flex items-center gap-1 font-semibold text-tone-purple">
-                      <Sparkles className="size-3" />
-                      点击下方灵感直接填入回复框（可微调）
+                      <Sparkles className="size-3 shrink-0" />
+                      <span>点击下方灵感直接填入回复框（可微调）</span>
                     </span>
                     <button
                       type="button"
                       onClick={() => setCoachHints([])}
-                      className="text-muted-foreground hover:text-foreground"
+                      className="shrink-0 rounded-md px-1.5 py-0.5 text-muted-foreground hover:bg-secondary hover:text-foreground"
                     >
                       收起
                     </button>
                   </div>
-                  <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                  <div className="grid max-h-[38vh] grid-cols-1 gap-2 overflow-y-auto pr-0.5 sm:grid-cols-2">
                     {coachHints.map((opt, i) => (
                       <button
                         key={i}
@@ -838,17 +838,25 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
                           setCoachHints([]);
                           toast.success("已填入参考话术，可按自己口吻微调发送");
                         }}
-                        className="rounded-xl border border-tone-purple-border/80 bg-tone-purple-soft/40 p-2.5 text-left transition-colors hover:bg-tone-purple-soft/75"
+                        className="flex flex-col gap-1.5 rounded-xl border border-tone-purple-border/80 bg-tone-purple-soft/40 p-3 text-left transition-colors hover:bg-tone-purple-soft/75"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="rounded-full bg-card px-2 py-0.2 text-[10px] font-semibold text-tone-purple">
+                          <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-tone-purple-border/60 bg-card px-2 py-0.5 text-[11px] font-semibold text-tone-purple">
                             {opt.label}
                           </span>
-                          <span className="truncate text-[10px] text-muted-foreground">{opt.tip}</span>
+                          <span className="shrink-0 text-[10.5px] font-medium text-tone-purple/80">
+                            点击填入
+                          </span>
                         </div>
-                        <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-foreground">
+                        <p className="whitespace-pre-wrap break-words text-[13px] leading-5 text-foreground">
                           {opt.content}
                         </p>
+                        {opt.tip && (
+                          <p className="whitespace-pre-wrap break-words rounded-lg bg-card/75 px-2 py-1 text-[11px] leading-4.5 text-muted-foreground">
+                            <span className="font-semibold text-tone-purple">军师建议：</span>
+                            {opt.tip}
+                          </p>
+                        )}
                       </button>
                     ))}
                   </div>
@@ -889,7 +897,7 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
                     disabled={sending || finishing}
                     rows={2}
                     placeholder="输入你准备怎么回 TA…"
-                    className="min-h-[46px] max-h-28 resize-none rounded-xl border-border bg-secondary/35 pr-10 text-base leading-snug focus-visible:bg-card sm:text-sm"
+                    className="min-h-[48px] max-h-32 resize-none rounded-xl border-border bg-secondary/35 py-2.5 pr-11 text-base leading-snug focus-visible:bg-card sm:text-sm"
                   />
                   <div className="absolute right-1.5 bottom-1.5">
                     <VoiceInputButton
