@@ -777,7 +777,7 @@ export function AdminHighEqAnalytics() {
       {/* 绑邮箱领体验转化漏斗 & 防薅监控 */}
       {data?.trialEmailFunnel && (
         <ConversionFunnel
-          title="绑邮箱领体验转化漏斗（方案 B）"
+          title="绑邮箱领体验转化漏斗"
           subtitle="追踪有多少用户愿意验证邮箱领取「2 次 PRO 军师 + 2 次识图」，以及防薅拦截效果"
           scopeLabel={rangeLabel}
           steps={data.trialEmailFunnel.steps || []}
