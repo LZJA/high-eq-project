@@ -40,6 +40,7 @@ public class AdminHighEqAnalyticsService {
     private final TalkTypeShareReportMapper talkTypeReportMapper;
     private final ManualPaymentOrderMapper orderMapper;
     private final ActivationCodeRedemptionMapper redemptionMapper;
+    private final TrialFunnelEventMapper trialFunnelEventMapper;
 
     @Value("${analytics.test-usernames:ceshi,ceshi3,ceshi4,231519}")
     private String testUsernamesConfig;
@@ -110,6 +111,9 @@ public class AdminHighEqAnalyticsService {
                 .toList();
         List<ActivationCodeRedemption> redemptions = safeList(redemptionMapper.selectList(null)).stream()
                 .filter(r -> r.getUserId() == null || !excludedUserIds.contains(r.getUserId()))
+                .toList();
+        List<TrialFunnelEvent> trialEvents = safeList(trialFunnelEventMapper.selectList(null)).stream()
+                .filter(e -> e.getUserId() == null || !excludedUserIds.contains(e.getUserId()))
                 .toList();
 
         // 1. 按用户聚合统计
@@ -678,6 +682,101 @@ public class AdminHighEqAnalyticsService {
             actorRows = actorRows.subList(0, 300);
         }
 
+        // 8.5 绑邮箱领体验转化漏斗 & 防薅拦截统计（严格按所选时间区间）
+        List<TrialFunnelEvent> rangeTrialEvents = trialEvents.stream()
+                .filter(e -> inRange(e.getCreateTime(), startDate, today, allTime))
+                .toList();
+        Set<String> allPaidUserIds = orders.stream()
+                .filter(o -> o.getUserId() != null && o.getStatus() != null
+                        && Set.of("ISSUED", "MAILED", "ACTIVATED").contains(o.getStatus().toUpperCase()))
+                .map(ManualPaymentOrder::getUserId)
+                .collect(Collectors.toSet());
+
+        Set<String> promptOpenUsers = new HashSet<>();
+        Set<String> codeSentUsers = new HashSet<>();
+        Set<String> verifiedUsers = new HashSet<>();
+        Set<String> proTrialUsers = new HashSet<>();
+        Set<String> visionTrialUsers = new HashSet<>();
+        int promptOpenCount = 0;
+        int codeSentCount = 0;
+        int verifiedCount = 0;
+        int proTrialUsedCount = 0;
+        int visionTrialUsedCount = 0;
+        int blockedCount = 0;
+        Map<String, Integer> blockedByReason = new LinkedHashMap<>();
+        Map<String, Integer> sourceBreakdown = new LinkedHashMap<>();
+
+        for (TrialFunnelEvent ev : rangeTrialEvents) {
+            String type = ev.getEventType() == null ? "" : ev.getEventType();
+            String uid = ev.getUserId();
+            switch (type) {
+                case "email_prompt_open" -> {
+                    promptOpenCount++;
+                    if (uid != null) promptOpenUsers.add(uid);
+                    String src = ev.getTriggerSource() == null || ev.getTriggerSource().isBlank()
+                            ? "other" : ev.getTriggerSource();
+                    sourceBreakdown.merge(src, 1, Integer::sum);
+                }
+                case "email_code_sent" -> {
+                    codeSentCount++;
+                    if (uid != null) codeSentUsers.add(uid);
+                }
+                case "email_verified" -> {
+                    verifiedCount++;
+                    if (uid != null) verifiedUsers.add(uid);
+                }
+                case "trial_pro_used" -> {
+                    proTrialUsedCount++;
+                    if (uid != null) proTrialUsers.add(uid);
+                }
+                case "trial_vision_used" -> {
+                    visionTrialUsedCount++;
+                    if (uid != null) visionTrialUsers.add(uid);
+                }
+                case "email_claim_blocked" -> {
+                    blockedCount++;
+                    String reason = ev.getDetail() == null || ev.getDetail().isBlank() ? "other" : ev.getDetail();
+                    blockedByReason.merge(reason, 1, Integer::sum);
+                }
+                default -> {}
+            }
+        }
+        // 漏斗逐层归并，避免前端关闭弹窗丢埋点导致下游大于上游
+        Set<String> funnelVerified = new HashSet<>(verifiedUsers);
+        Set<String> funnelCodeSent = new HashSet<>(codeSentUsers);
+        funnelCodeSent.addAll(funnelVerified);
+        Set<String> funnelPromptOpened = new HashSet<>(promptOpenUsers);
+        funnelPromptOpened.addAll(funnelCodeSent);
+
+        Set<String> funnelTrialUsed = new HashSet<>(proTrialUsers);
+        funnelTrialUsed.addAll(visionTrialUsers);
+
+        Set<String> funnelPaidAfterVerify = funnelVerified.stream()
+                .filter(allPaidUserIds::contains)
+                .collect(Collectors.toSet());
+
+        List<Map<String, Object>> trialFunnelSteps = buildFunnelSteps(List.of(
+                new FunnelRaw("prompt_opened", "触发绑邮箱领体验弹窗", funnelPromptOpened.size()),
+                new FunnelRaw("code_sent", "填邮箱并发送验证码", funnelCodeSent.size()),
+                new FunnelRaw("email_verified", "验证通过解锁体验礼包", funnelVerified.size()),
+                new FunnelRaw("trial_used", "实际用掉 PRO/识图体验", funnelTrialUsed.size()),
+                new FunnelRaw("paid_after_verify", "领体验后付费成交", funnelPaidAfterVerify.size())
+        ));
+
+        Map<String, Object> trialEmailFunnel = new LinkedHashMap<>();
+        trialEmailFunnel.put("steps", trialFunnelSteps);
+        trialEmailFunnel.put("promptOpenCount", promptOpenCount);
+        trialEmailFunnel.put("codeSentCount", codeSentCount);
+        trialEmailFunnel.put("verifiedCount", verifiedCount);
+        trialEmailFunnel.put("verifiedUsers", funnelVerified.size());
+        trialEmailFunnel.put("proTrialUsedUsers", proTrialUsers.size());
+        trialEmailFunnel.put("proTrialUsedCount", proTrialUsedCount);
+        trialEmailFunnel.put("visionTrialUsedUsers", visionTrialUsers.size());
+        trialEmailFunnel.put("visionTrialUsedCount", visionTrialUsedCount);
+        trialEmailFunnel.put("blockedCount", blockedCount);
+        trialEmailFunnel.put("blockedByReason", blockedByReason);
+        trialEmailFunnel.put("sourceBreakdown", sourceBreakdown);
+
         Map<String, Object> resp = new LinkedHashMap<>();
         resp.put("days", safeDays);
         resp.put("excludeAdmin", excludeAdmin);
@@ -686,6 +785,7 @@ public class AdminHighEqAnalyticsService {
         resp.put("kpi", kpi);
         resp.put("dailyTrend", dailyTrend);
         resp.put("funnel", funnel);
+        resp.put("trialEmailFunnel", trialEmailFunnel);
         resp.put("featureUsage", featureUsage);
         resp.put("users", actorRows);
         return resp;
@@ -715,11 +815,25 @@ public class AdminHighEqAnalyticsService {
                 new QueryWrapper<ManualPaymentOrder>().eq("user_id", userId).orderByDesc("create_time").last("LIMIT 50")));
         List<ActivationCodeRedemption> redemptions = safeList(redemptionMapper.selectList(
                 new QueryWrapper<ActivationCodeRedemption>().eq("user_id", userId).orderByDesc("redeemed_time").last("LIMIT 30")));
+        List<TrialFunnelEvent> userTrialEvents = safeList(trialFunnelEventMapper.selectList(
+                new QueryWrapper<TrialFunnelEvent>().eq("user_id", userId).orderByDesc("create_time").last("LIMIT 30")));
 
         List<TimelineRow> events = new ArrayList<>();
         if (user.getCreateTime() != null) {
             events.add(new TimelineRow(user.getCreateTime(), "ACCOUNT", "注册账号",
                     "初始等级：" + (user.getSubscriptionTier() == null ? "free" : user.getSubscriptionTier())));
+        }
+        for (TrialFunnelEvent ev : userTrialEvents) {
+            if ("email_verified".equals(ev.getEventType())) {
+                events.add(new TimelineRow(ev.getCreateTime(), "ACCOUNT", "绑邮箱领免费体验",
+                        "入口：" + (ev.getTriggerSource() == null ? "工作台" : ev.getTriggerSource())));
+            } else if ("trial_pro_used".equals(ev.getEventType())) {
+                events.add(new TimelineRow(ev.getCreateTime(), "FEATURE", "使用免费 PRO 专家军师",
+                        ev.getDetail() == null ? "0 点免费体验" : ev.getDetail()));
+            } else if ("trial_vision_used".equals(ev.getEventType())) {
+                events.add(new TimelineRow(ev.getCreateTime(), "FEATURE", "使用免费聊天截图识别",
+                        ev.getDetail() == null ? "0 点免费体验" : ev.getDetail()));
+            }
         }
         for (PersonProfile p : profiles) {
             String rel = p.getRelationship() != null && !p.getRelationship().isBlank() ? "关系：" + p.getRelationship() : "自定义人物档案";

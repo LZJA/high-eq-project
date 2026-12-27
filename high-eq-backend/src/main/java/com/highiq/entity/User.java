@@ -53,6 +53,16 @@ public class User {
 
     private Integer freeProTrialUsed;     // 非PRO用户已使用的PRO专家军师体验次数
 
+    private Boolean emailVerified;        // 是否已验证邮箱（解锁免费高成本体验）
+
+    private LocalDateTime emailVerifiedAt;
+
+    private String emailNormalized;       // 归一化邮箱（防+号别名重复领体验）
+
+    private String trialClaimedDeviceId;  // 领取体验的设备ID
+
+    private String trialClaimedIp;        // 领取体验的客户端IP
+
     private String currentToken;          // 当前有效token，用于互踢
 
     private String role;                  // 用户角色: USER/ADMIN

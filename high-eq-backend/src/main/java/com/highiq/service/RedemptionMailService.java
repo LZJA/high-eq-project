@@ -57,6 +57,30 @@ public class RedemptionMailService {
         return true;
     }
 
+    public void sendEmailVerificationCode(String email, String code) {
+        JavaMailSender sender = mailSender.getIfAvailable();
+        if (sender == null || from.isBlank()) {
+            throw new IllegalStateException("邮件服务尚未配置，请稍后再试");
+        }
+        String recipient = normalizeRecipient(email);
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setFrom(from);
+        message.setTo(recipient);
+        message.setSubject("HighEQ 邮箱验证码：" + code);
+        message.setText("您好！\n\n"
+                + "您正在 HighEQ 验证邮箱以免费领取「2 次 PRO 专家军师 + 2 次聊天截图识别」体验礼包。\n\n"
+                + "您的 6 位验证码为：" + code + "（5 分钟内有效，请勿泄露给他人）。\n\n"
+                + "如非本人操作，请忽略此邮件。");
+        try {
+            sender.send(message);
+        } catch (MailSendException exception) {
+            if (isUnknownRecipient(exception)) {
+                throw new IllegalArgumentException("收件邮箱不存在或未开通，请核对后重试：" + recipient, exception);
+            }
+            throw exception;
+        }
+    }
+
     static String normalizeRecipient(String email) {
         if (email == null || email.isBlank()) throw new IllegalArgumentException("订单缺少接收兑换码的邮箱");
         String recipient = email.trim();

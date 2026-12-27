@@ -71,6 +71,12 @@ import {
 import { AppNav } from "@/components/AppNav";
 import { ModelSelector } from "@/components/ModelSelector";
 import { UpgradePromptDialog, type UpgradeReason } from "@/components/UpgradePromptDialog";
+import {
+  EmailVerifyTrialDialog,
+  type EmailVerifyTriggerSource,
+} from "@/components/EmailVerifyTrialDialog";
+import { analytics } from "@/lib/analytics";
+import { getDeviceId } from "@/lib/deviceId";
 
 import { SubtextInsightCard } from "@/components/SubtextInsightCard";
 import {
@@ -250,6 +256,7 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
     tier,
     freeVisionTrialRemaining,
     freeProTrialRemaining,
+    emailVerified,
     refresh: refreshQuota,
   } = useQuota();
   const { showBanner: showPwaBanner, dismissBanner: dismissPwaBanner, triggerInstall: triggerPwaInstall } = usePwaInstall();
@@ -338,9 +345,24 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
     reason: UpgradeReason;
     subtitle?: string;
   }>({ open: false, reason: "general" });
+  const [emailVerifyPrompt, setEmailVerifyPrompt] = useState<{
+    open: boolean;
+    source: EmailVerifyTriggerSource;
+    pendingAction?: "pro_compare" | "screenshot" | "select_pro";
+    pendingFiles?: File[];
+  }>({ open: false, source: "pro_compare" });
 
   const openUpgrade = (reason: UpgradeReason, subtitle?: string) => {
     setUpgradePrompt({ open: true, reason, subtitle });
+  };
+
+  const openEmailVerify = (
+    source: EmailVerifyTriggerSource,
+    pendingAction?: "pro_compare" | "screenshot" | "select_pro",
+    pendingFiles?: File[],
+  ) => {
+    void analytics.trackTrialEvent("email_prompt_open", source, getDeviceId());
+    setEmailVerifyPrompt({ open: true, source, pendingAction, pendingFiles });
   };
 
   // Dialog states
@@ -366,27 +388,32 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
   const supportsImage = selectedModel?.supportsImage || false;
   const selectedModelCost = selectedModel?.costPoints ?? 1;
   const canUseImageModels = tier === "lite" || tier === "pro";
-  const canUseScreenshot = canUseImageModels || freeVisionTrialRemaining > 0;
+  const needsEmailForVisionTrial =
+    !canUseImageModels && freeVisionTrialRemaining > 0 && !emailVerified;
+  const canUseScreenshot = canUseImageModels || (freeVisionTrialRemaining > 0 && emailVerified);
   const isProModelSelected = modelPreference === "doubao-seed-2.0-pro";
   const isUsingFreeProTrial =
-    isProModelSelected && tier !== "pro" && freeProTrialRemaining > 0;
+    isProModelSelected && tier !== "pro" && freeProTrialRemaining > 0 && emailVerified;
 
   const effectiveRoleBackground = selectedProfile
     ? buildProfileRoleBackground(selectedProfile)
     : roleBackground.trim() || "日常聊天对象";
 
-  // Keep model valid for current tier (allowing PRO model while free PRO trials remain)
+  // Keep model valid for current tier (allowing PRO model while verified free PRO trials remain)
   useEffect(() => {
     const current = AI_MODELS.find((m) => m.value === modelPreference);
     if (!isQuotaLoading && current && tier) {
       const allowedByTier = current.tier.includes(tier as "free" | "lite" | "pro");
       const allowedByProTrial =
-        current.value === "doubao-seed-2.0-pro" && tier !== "pro" && freeProTrialRemaining > 0;
+        current.value === "doubao-seed-2.0-pro" &&
+        tier !== "pro" &&
+        freeProTrialRemaining > 0 &&
+        emailVerified;
       if (!allowedByTier && !allowedByProTrial) {
         setModelPreference(tier === "lite" ? "deepseek-v4-pro" : "deepseek-v4-flash");
       }
     }
-  }, [tier, modelPreference, isQuotaLoading, freeProTrialRemaining]);
+  }, [tier, modelPreference, isQuotaLoading, freeProTrialRemaining, emailVerified]);
 
   useEffect(() => {
     const isTextInputFocused = () => {
@@ -820,6 +847,10 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
   };
 
   function chooseImages(list: File[]) {
+    if (needsEmailForVisionTrial) {
+      openEmailVerify("screenshot", "screenshot", list);
+      return;
+    }
     if (!canUseScreenshot) {
       openUpgrade("screenshot");
       return;
@@ -831,6 +862,10 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
     setFiles(list);
   }
   function handleScreenshotClick() {
+    if (needsEmailForVisionTrial) {
+      openEmailVerify("screenshot", "screenshot");
+      return;
+    }
     if (!canUseScreenshot) {
       openUpgrade("screenshot");
       return;
@@ -1186,14 +1221,21 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
     }
   };
 
-  const handleRegenerate = async (supplementNote?: string, modelOverride?: string) => {
+  const handleRegenerate = async (
+    supplementNote?: string,
+    modelOverride?: string,
+    bypassEmailVerifiedCheck = false,
+  ) => {
     if (!activeSessionId || busy) return;
     const effectiveModel = modelOverride || modelPreference;
     const effectiveModelObj = AI_MODELS.find((m) => m.value === effectiveModel);
     const effectiveCost = effectiveModelObj?.costPoints ?? selectedModelCost;
     const effectiveIsPro = effectiveModel === "doubao-seed-2.0-pro";
     const effectiveIsFreeProTrial =
-      effectiveIsPro && tier !== "pro" && freeProTrialRemaining > 0;
+      effectiveIsPro &&
+      tier !== "pro" &&
+      freeProTrialRemaining > 0 &&
+      (emailVerified || bypassEmailVerifiedCheck);
 
     if (!isUnlimited && !effectiveIsFreeProTrial && hookRemainingQuota < effectiveCost) {
       openUpgrade(
@@ -2429,10 +2471,10 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                               <span>传截图</span>
                               {!canUseImageModels && freeVisionTrialRemaining > 0 && (
                                 <span className="rounded-full bg-primary px-1.5 py-0.2 text-[10px] text-primary-foreground">
-                                  赠 {freeVisionTrialRemaining} 次
+                                  {emailVerified ? `赠 ${freeVisionTrialRemaining} 次` : `领 ${freeVisionTrialRemaining} 次`}
                                 </span>
                               )}
-                              {!canUseScreenshot && (
+                              {!canUseScreenshot && !needsEmailForVisionTrial && (
                                 <span className="rounded-full bg-tone-amber-soft px-1.5 py-0.2 text-[10px] text-tone-amber border border-tone-amber-border">
                                   Lite
                                 </span>
@@ -2730,6 +2772,7 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                         onLockedSelect={(requiredTier) =>
                           openUpgrade(requiredTier === "pro" ? "model_pro" : "model_lite")
                         }
+                        onRequireEmailVerify={() => openEmailVerify("model_selector", "select_pro")}
                       />
                     </>
                   )}
@@ -3216,11 +3259,21 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                                 type="button"
                                 size="sm"
                                 disabled={busy}
-                                onClick={() => void handleRegenerate(undefined, "doubao-seed-2.0-pro")}
+                                onClick={() => {
+                                  if (!emailVerified) {
+                                    openEmailVerify("pro_compare", "pro_compare");
+                                    return;
+                                  }
+                                  void handleRegenerate(undefined, "doubao-seed-2.0-pro");
+                                }}
                                 className="h-9 shrink-0 gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-medium text-primary-foreground shadow-none hover:bg-primary/90"
                               >
                                 <Sparkles className="size-3.5" />
-                                <span>免费 PRO 拆局对比（剩 {freeProTrialRemaining} 次）</span>
+                                <span>
+                                  {emailVerified
+                                    ? `免费 PRO 拆局对比（剩 ${freeProTrialRemaining} 次）`
+                                    : `绑邮箱领 ${freeProTrialRemaining} 次 PRO 拆局`}
+                                </span>
                               </Button>
                             ) : (
                               <Button
@@ -3502,6 +3555,29 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
         onOpenChange={(open) => setUpgradePrompt((prev) => ({ ...prev, open }))}
         reason={upgradePrompt.reason}
         customSubtitle={upgradePrompt.subtitle}
+      />
+      <EmailVerifyTrialDialog
+        open={emailVerifyPrompt.open}
+        onOpenChange={(open) => setEmailVerifyPrompt((prev) => ({ ...prev, open }))}
+        source={emailVerifyPrompt.source}
+        onOpenUpgrade={() =>
+          openUpgrade(emailVerifyPrompt.source === "screenshot" ? "screenshot" : "model_pro")
+        }
+        onVerified={() => {
+          const action = emailVerifyPrompt.pendingAction;
+          const pendingFiles = emailVerifyPrompt.pendingFiles;
+          if (action === "pro_compare") {
+            void handleRegenerate(undefined, "doubao-seed-2.0-pro", true);
+          } else if (action === "select_pro") {
+            window.setTimeout(() => setModelPreference("doubao-seed-2.0-pro"), 60);
+          } else if (action === "screenshot") {
+            if (pendingFiles && pendingFiles.length > 0) {
+              setFiles(pendingFiles);
+            } else {
+              window.setTimeout(() => fileInputRef.current?.click(), 80);
+            }
+          }
+        }}
       />
       <Dialog
         open={!!confirmDelete}

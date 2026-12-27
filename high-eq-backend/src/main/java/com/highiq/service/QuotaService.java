@@ -3,12 +3,15 @@ package com.highiq.service;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.highiq.dto.QuotaStatusDTO;
+import com.highiq.entity.TrialFunnelEvent;
 import com.highiq.entity.User;
 import com.highiq.enums.AiModel;
 import com.highiq.enums.PaymentPlan;
 import com.highiq.enums.SubscriptionTier;
+import com.highiq.mapper.TrialFunnelEventMapper;
 import com.highiq.mapper.UserMapper;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,6 +19,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * 配额与订阅服务
@@ -26,6 +30,9 @@ public class QuotaService extends ServiceImpl<UserMapper, User> {
 
     @org.springframework.beans.factory.annotation.Autowired
     private org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+    @Autowired(required = false)
+    private TrialFunnelEventMapper trialFunnelEventMapper;
 
     private static final int DEFAULT_SUBSCRIPTION_MONTHS = 1;
     public static final int FREE_VISION_TRIAL_LIMIT = 2;
@@ -143,6 +150,8 @@ public class QuotaService extends ServiceImpl<UserMapper, User> {
                 .freeVisionTrialRemaining(freeVisionRemaining)
                 .freeProTrialTotal(freeProTotal)
                 .freeProTrialRemaining(freeProRemaining)
+                .email(user.getEmail())
+                .emailVerified(Boolean.TRUE.equals(user.getEmailVerified()))
                 .build();
     }
 
@@ -161,7 +170,7 @@ public class QuotaService extends ServiceImpl<UserMapper, User> {
     }
 
     /**
-     * 检查免费用户是否还有聊天截图识别体验次数
+     * 检查免费用户是否还有聊天截图识别体验次数（需先完成邮箱验证）
      */
     public boolean hasFreeVisionTrial(String userId) {
         User user = baseMapper.selectById(userId);
@@ -172,12 +181,15 @@ public class QuotaService extends ServiceImpl<UserMapper, User> {
         if (SubscriptionTier.fromCode(user.getSubscriptionTier()) != SubscriptionTier.FREE) {
             return false;
         }
+        if (!Boolean.TRUE.equals(user.getEmailVerified())) {
+            return false;
+        }
         int used = user.getFreeVisionTrialUsed() == null ? 0 : user.getFreeVisionTrialUsed();
         return used < FREE_VISION_TRIAL_LIMIT;
     }
 
     /**
-     * 扣减 1 次免费聊天截图识别体验次数
+     * 扣减 1 次免费聊天截图识别体验次数（需先完成邮箱验证）
      */
     @Transactional
     public boolean consumeFreeVisionTrial(String userId, String operation) {
@@ -189,6 +201,9 @@ public class QuotaService extends ServiceImpl<UserMapper, User> {
         if (SubscriptionTier.fromCode(user.getSubscriptionTier()) != SubscriptionTier.FREE) {
             return false;
         }
+        if (!Boolean.TRUE.equals(user.getEmailVerified())) {
+            return false;
+        }
         int used = user.getFreeVisionTrialUsed() == null ? 0 : user.getFreeVisionTrialUsed();
         if (used >= FREE_VISION_TRIAL_LIMIT) {
             return false;
@@ -196,11 +211,12 @@ public class QuotaService extends ServiceImpl<UserMapper, User> {
         user.setFreeVisionTrialUsed(used + 1);
         baseMapper.updateById(user);
         recordUsage(userId, AiModel.QWEN3_VL_PLUS.getId(), operation, 0);
+        recordTrialUsageEvent(userId, "trial_vision_used", operation);
         return true;
     }
 
     /**
-     * 检查非 PRO 用户是否还有 PRO 专家军师免费体验次数
+     * 检查非 PRO 用户是否还有 PRO 专家军师免费体验次数（需先完成邮箱验证）
      */
     public boolean hasFreeProTrial(String userId) {
         User user = baseMapper.selectById(userId);
@@ -211,12 +227,15 @@ public class QuotaService extends ServiceImpl<UserMapper, User> {
         if (SubscriptionTier.fromCode(user.getSubscriptionTier()) == SubscriptionTier.PRO) {
             return false;
         }
+        if (!Boolean.TRUE.equals(user.getEmailVerified())) {
+            return false;
+        }
         int used = user.getFreeProTrialUsed() == null ? 0 : user.getFreeProTrialUsed();
         return used < FREE_PRO_TRIAL_LIMIT;
     }
 
     /**
-     * 扣减 1 次 PRO 专家军师免费体验次数（不消耗每日点数）
+     * 扣减 1 次 PRO 专家军师免费体验次数（不消耗每日点数，需先完成邮箱验证）
      */
     @Transactional
     public boolean consumeFreeProTrial(String userId, String operation) {
@@ -228,6 +247,9 @@ public class QuotaService extends ServiceImpl<UserMapper, User> {
         if (SubscriptionTier.fromCode(user.getSubscriptionTier()) == SubscriptionTier.PRO) {
             return false;
         }
+        if (!Boolean.TRUE.equals(user.getEmailVerified())) {
+            return false;
+        }
         int used = user.getFreeProTrialUsed() == null ? 0 : user.getFreeProTrialUsed();
         if (used >= FREE_PRO_TRIAL_LIMIT) {
             return false;
@@ -235,7 +257,25 @@ public class QuotaService extends ServiceImpl<UserMapper, User> {
         user.setFreeProTrialUsed(used + 1);
         baseMapper.updateById(user);
         recordUsage(userId, AiModel.DOUBAO_SEED_2_PRO.getId(), "PRO专家体验-" + operation, 0);
+        recordTrialUsageEvent(userId, "trial_pro_used", operation);
         return true;
+    }
+
+    private void recordTrialUsageEvent(String userId, String eventType, String detail) {
+        if (trialFunnelEventMapper == null) {
+            return;
+        }
+        try {
+            trialFunnelEventMapper.insert(TrialFunnelEvent.builder()
+                    .id(UUID.randomUUID().toString())
+                    .userId(userId)
+                    .eventType(eventType)
+                    .detail(detail != null && detail.length() > 160 ? detail.substring(0, 160) : detail)
+                    .createTime(LocalDateTime.now())
+                    .build());
+        } catch (Exception e) {
+            log.warn("Failed to record trial usage funnel event ({}): {}", eventType, e.getMessage());
+        }
     }
 
     /**

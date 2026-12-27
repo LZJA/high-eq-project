@@ -12,5 +12,20 @@ export const analytics = {
     } catch (error) {
       console.error('Analytics tracking failed:', error);
     }
-  }
+  },
+  trackTrialEvent: async (
+    eventType: 'email_prompt_open',
+    triggerSource: string,
+    deviceId?: string,
+  ) => {
+    try {
+      await apiClient.post('/analytics/trial-event', {
+        eventType,
+        triggerSource,
+        deviceId,
+      });
+    } catch (error) {
+      console.error('Trial analytics tracking failed:', error);
+    }
+  },
 };

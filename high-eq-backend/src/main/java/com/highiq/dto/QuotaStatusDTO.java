@@ -86,4 +86,14 @@ public class QuotaStatusDTO {
      * PRO 专家军师剩余免费体验次数（PRO 会员为 -1）
      */
     private Integer freeProTrialRemaining;
+
+    /**
+     * 当前绑定邮箱（可能为空）
+     */
+    private String email;
+
+    /**
+     * 是否已通过邮箱验证码验证（解锁免费 PRO / 截图体验）
+     */
+    private Boolean emailVerified;
 }

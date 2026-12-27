@@ -17,6 +17,8 @@ export interface QuotaStatus {
   freeVisionTrialRemaining?: number;
   freeProTrialTotal?: number;
   freeProTrialRemaining?: number;
+  email?: string | null;
+  emailVerified?: boolean;
 }
 
 // 人物档案

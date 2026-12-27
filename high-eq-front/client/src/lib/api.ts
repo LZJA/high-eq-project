@@ -145,6 +145,25 @@ export const authAPI = {
     const response = await apiClient.get('/auth/token/validate');
     return response.data;
   },
+
+  sendEmailVerificationCode: async (data: {
+    email: string;
+    source?: string;
+    deviceId?: string;
+  }) => {
+    const response = await apiClient.post('/auth/email-verification/send', data);
+    return response.data;
+  },
+
+  verifyEmailCode: async (data: {
+    email: string;
+    code: string;
+    source?: string;
+    deviceId?: string;
+  }) => {
+    const response = await apiClient.post('/auth/email-verification/verify', data);
+    return response.data;
+  },
 };
 
 export type MemoryCategory = "taboo" | "promise" | "preference" | "fact";

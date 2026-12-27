@@ -15,23 +15,37 @@ interface ModelSelectorProps {
   onChange: (value: string) => void;
   disabled?: boolean;
   onLockedSelect?: (requiredTier: 'lite' | 'pro') => void;
+  onRequireEmailVerify?: () => void;
 }
 
 const PRO_MODEL_ID = 'doubao-seed-2.0-pro';
 
 /**
- * 模型选择器组件（温润克制风格，带权限、识图能力与 PRO 专家免费体验提示；点击锁定模型直接触发原地升级弹窗）
+ * 模型选择器组件（温润克制风格，带权限、识图能力与 PRO 专家免费体验提示；点击锁定模型直接触发原地升级/绑邮箱弹窗）
  */
-export function ModelSelector({ value, onChange, disabled, onLockedSelect }: ModelSelectorProps) {
-  const { tier, freeProTrialRemaining } = useQuota();
+export function ModelSelector({
+  value,
+  onChange,
+  disabled,
+  onLockedSelect,
+  onRequireEmailVerify,
+}: ModelSelectorProps) {
+  const { tier, freeProTrialRemaining, emailVerified } = useQuota();
   const selectedModel = AI_MODELS.find((model) => model.value === value);
 
   const isProTrialUnlocked = (modelValue: string) =>
-    modelValue === PRO_MODEL_ID && tier !== 'pro' && freeProTrialRemaining > 0;
+    modelValue === PRO_MODEL_ID && tier !== 'pro' && freeProTrialRemaining > 0 && emailVerified;
+
+  const isProTrialNeedsEmail = (modelValue: string) =>
+    modelValue === PRO_MODEL_ID && tier !== 'pro' && freeProTrialRemaining > 0 && !emailVerified;
 
   const handleValueChange = (nextValue: string) => {
     const target = AI_MODELS.find((m) => m.value === nextValue);
     if (!target) return;
+    if (isProTrialNeedsEmail(target.value)) {
+      onRequireEmailVerify?.();
+      return;
+    }
     const isAllowed =
       target.tier.includes(tier as 'free' | 'lite' | 'pro') || isProTrialUnlocked(target.value);
     if (!isAllowed) {
@@ -82,13 +96,14 @@ export function ModelSelector({ value, onChange, disabled, onLockedSelect }: Mod
         {AI_MODELS.map((model) => {
           const isTierAllowed = model.tier.includes(tier as 'free' | 'lite' | 'pro');
           const trialUnlocked = !isTierAllowed && isProTrialUnlocked(model.value);
+          const trialNeedsEmail = !isTierAllowed && isProTrialNeedsEmail(model.value);
           const isSelectable = isTierAllowed || trialUnlocked;
 
           return (
             <SelectItem
               key={model.value}
               value={model.value}
-              disabled={!isSelectable && !onLockedSelect}
+              disabled={!isSelectable && !trialNeedsEmail && !onLockedSelect}
               className="rounded-lg py-2"
             >
               <div className="flex w-full items-center justify-between gap-3">
@@ -97,18 +112,27 @@ export function ModelSelector({ value, onChange, disabled, onLockedSelect }: Mod
                     {model.value === PRO_MODEL_ID && (
                       <Crown className="size-3.5 shrink-0 text-tone-purple" />
                     )}
-                    <span className={!isSelectable ? 'text-foreground/80' : ''}>{model.label}</span>
+                    <span className={!isSelectable && !trialNeedsEmail ? 'text-foreground/80' : ''}>
+                      {model.label}
+                    </span>
                   </div>
                   <div className="text-xs text-muted-foreground">
                     {trialUnlocked
                       ? `免费体验（0 点消耗）· ${model.description}`
-                      : `${model.costPoints} 点/次 · ${model.description || (model.supportsImage ? '支持聊天截图识别' : '纯文字对话')}`}
+                      : trialNeedsEmail
+                        ? `绑邮箱即送 ${freeProTrialRemaining} 次免费体验 · ${model.description}`
+                        : `${model.costPoints} 点/次 · ${model.description || (model.supportsImage ? '支持聊天截图识别' : '纯文字对话')}`}
                   </div>
                 </div>
                 {trialUnlocked ? (
                   <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full border border-tone-purple-border bg-tone-purple-soft px-2 py-0.5 text-[11px] font-medium text-tone-purple">
                     <Sparkles className="size-3" />
                     赠 {freeProTrialRemaining} 次
+                  </span>
+                ) : trialNeedsEmail ? (
+                  <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full border border-tone-purple-border bg-tone-purple-soft px-2 py-0.5 text-[11px] font-medium text-tone-purple">
+                    <Sparkles className="size-3" />
+                    绑邮箱领 {freeProTrialRemaining} 次
                   </span>
                 ) : !isSelectable ? (
                   <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full border border-tone-amber-border bg-tone-amber-soft px-2 py-0.5 text-[11px] font-medium text-tone-amber">

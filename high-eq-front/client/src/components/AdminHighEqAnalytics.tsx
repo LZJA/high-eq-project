@@ -57,6 +57,60 @@ const HIGH_EQ_FUNNEL_COPY: Record<string, FunnelStepCopy> = {
   },
 };
 
+const TRIAL_EMAIL_FUNNEL_COPY: Record<string, FunnelStepCopy> = {
+  prompt_opened: {
+    title: "看到绑邮箱引导",
+    hint: "点击 PRO 体验 / 传截图 / 模型切换时弹出验证弹窗",
+  },
+  code_sent: {
+    title: "发送邮箱验证码",
+    hint: "填写常用邮箱并通过防薅检查、成功发出验证码",
+  },
+  email_verified: {
+    title: "完成验证领体验",
+    hint: "成功核验验证码，解锁 2 次 PRO 军师 + 2 次识图",
+  },
+  trial_used: {
+    title: "实际使用免费体验",
+    hint: "至少实际使用过 1 次免费 PRO 专家军师或聊天截图识别",
+  },
+  paid_after_verify: {
+    title: "体验后付费成交",
+    hint: "绑邮箱领体验的用户中，最终付费开通 Lite/Pro 的人数",
+  },
+};
+
+const BLOCK_REASON_LABELS: Record<string, string> = {
+  disposable_email: "临时邮箱",
+  email_already_used: "邮箱已领过",
+  device_already_claimed: "同设备复领",
+  ip_limit_reached: "同 IP 达上限",
+  email_send_rate_limit: "发信频控",
+  ip_send_rate_limit: "IP 发信频控",
+};
+
+const SOURCE_LABELS: Record<string, string> = {
+  pro_compare: "同题 PRO 对比",
+  screenshot: "传聊天截图",
+  model_selector: "模型选择器",
+  workspace_banner: "工作台入口",
+};
+
+interface TrialEmailFunnelSummary {
+  steps: FunnelStep[];
+  promptOpenCount: number;
+  codeSentCount: number;
+  verifiedCount: number;
+  verifiedUsers: number;
+  proTrialUsedUsers: number;
+  proTrialUsedCount: number;
+  visionTrialUsedUsers: number;
+  visionTrialUsedCount: number;
+  blockedCount: number;
+  blockedByReason: Record<string, number>;
+  sourceBreakdown: Record<string, number>;
+}
+
 interface HighEqKpi {
   todayActiveUsers: number;
   wau7d: number;
@@ -153,6 +207,7 @@ interface HighEqDashboardData {
   kpi: HighEqKpi;
   dailyTrend: DailyTrendPoint[];
   funnel: FunnelSummary;
+  trialEmailFunnel?: TrialEmailFunnelSummary;
   featureUsage: FeatureItem[];
   users: ActorRow[];
 }
@@ -718,6 +773,82 @@ export function AdminHighEqAnalytics() {
           </div>
         </section>
       </div>
+
+      {/* 绑邮箱领体验转化漏斗 & 防薅监控 */}
+      {data?.trialEmailFunnel && (
+        <ConversionFunnel
+          title="绑邮箱领体验转化漏斗（方案 B）"
+          subtitle="追踪有多少用户愿意验证邮箱领取「2 次 PRO 军师 + 2 次识图」，以及防薅拦截效果"
+          scopeLabel={rangeLabel}
+          steps={data.trialEmailFunnel.steps || []}
+          stepCopyMap={TRIAL_EMAIL_FUNNEL_COPY}
+          theme="amber"
+          footer={
+            <div className="mt-4 space-y-3 border-t border-border pt-4">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+                <div className="rounded-xl bg-secondary/50 p-2.5 text-center sm:p-3">
+                  <p className="text-[10px] text-muted-foreground sm:text-[11px]">绑邮箱领体验</p>
+                  <p className="mt-1 text-base font-bold text-tone-sage sm:text-lg">
+                    {data.trialEmailFunnel.verifiedUsers} 人
+                  </p>
+                  <p className="text-[10px] text-muted-foreground sm:text-[11px]">
+                    发码 {data.trialEmailFunnel.codeSentCount} 次
+                  </p>
+                </div>
+                <div className="rounded-xl bg-secondary/50 p-2.5 text-center sm:p-3">
+                  <p className="text-[10px] text-muted-foreground sm:text-[11px]">PRO 专家体验</p>
+                  <p className="mt-1 text-base font-bold text-tone-purple sm:text-lg">
+                    {data.trialEmailFunnel.proTrialUsedCount} 次
+                  </p>
+                  <p className="text-[10px] text-muted-foreground sm:text-[11px]">
+                    {data.trialEmailFunnel.proTrialUsedUsers} 人用过
+                  </p>
+                </div>
+                <div className="rounded-xl bg-secondary/50 p-2.5 text-center sm:p-3">
+                  <p className="text-[10px] text-muted-foreground sm:text-[11px]">免费识图体验</p>
+                  <p className="mt-1 text-base font-bold text-tone-indigo sm:text-lg">
+                    {data.trialEmailFunnel.visionTrialUsedCount} 次
+                  </p>
+                  <p className="text-[10px] text-muted-foreground sm:text-[11px]">
+                    {data.trialEmailFunnel.visionTrialUsedUsers} 人用过
+                  </p>
+                </div>
+                <div className="rounded-xl bg-secondary/50 p-2.5 text-center sm:p-3">
+                  <p className="text-[10px] text-muted-foreground sm:text-[11px]">防薅规则拦截</p>
+                  <p className="mt-1 text-base font-bold text-tone-coral sm:text-lg">
+                    {data.trialEmailFunnel.blockedCount} 次
+                  </p>
+                  <p className="text-[10px] text-muted-foreground sm:text-[11px]">
+                    临时邮箱/重复设备IP
+                  </p>
+                </div>
+              </div>
+
+              {(Object.keys(data.trialEmailFunnel.sourceBreakdown || {}).length > 0 ||
+                Object.keys(data.trialEmailFunnel.blockedByReason || {}).length > 0) && (
+                <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+                  {Object.entries(data.trialEmailFunnel.sourceBreakdown || {}).map(([src, cnt]) => (
+                    <span
+                      key={src}
+                      className="rounded-full border border-border bg-card px-2.5 py-0.5 text-foreground/85"
+                    >
+                      入口 · {SOURCE_LABELS[src] || src}：<strong>{cnt}</strong>
+                    </span>
+                  ))}
+                  {Object.entries(data.trialEmailFunnel.blockedByReason || {}).map(([reason, cnt]) => (
+                    <span
+                      key={reason}
+                      className="rounded-full border border-tone-coral-border bg-tone-coral-soft px-2.5 py-0.5 text-tone-coral"
+                    >
+                      拦截 · {BLOCK_REASON_LABELS[reason] || reason}：<strong>{cnt}</strong>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          }
+        />
+      )}
 
       {/* 待核账订单 */}
       <section className="warm-card p-4 sm:p-6">

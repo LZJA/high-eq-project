@@ -20,7 +20,7 @@ interface ConversionFunnelProps {
   scopeLabel: string;
   steps: FunnelStepInput[];
   stepCopyMap: Record<string, FunnelStepCopy>;
-  theme: "rose" | "indigo";
+  theme: "rose" | "indigo" | "amber";
   footer?: ReactNode;
 }
 
@@ -36,6 +36,12 @@ const THEME_STYLES = {
     stepNum: "bg-tone-indigo-soft text-tone-indigo border-tone-indigo-border",
     bar: "from-[#4A68D8] to-[#8AA0F5]",
     totalPct: "text-tone-indigo bg-tone-indigo-soft",
+  },
+  amber: {
+    badge: "bg-tone-amber-soft text-tone-amber",
+    stepNum: "bg-tone-amber-soft text-tone-amber border-tone-amber-border",
+    bar: "from-[#D9822B] to-[#F0B45A]",
+    totalPct: "text-tone-amber bg-tone-amber-soft",
   },
 };
 
