@@ -1,0 +1,22 @@
+high-eq-front/client/src/pages/RoleplayPractice.tsx
+  s_4d800b18dabe17::t_4aee333aa1c6fb 817-818,820-821,826,831,841,844,847-849,851,854-859,900
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.41",
+  "base_commit_sha": "084510673b629422a3bc1dffd7e66c8bbfd55f47",
+  "prompts": {},
+  "sessions": {
+    "s_4d800b18dabe17": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "f6a2d3fd-d779-4859-a762-d6f1f67243a1",
+        "model": "gemini-4-neon-high"
+      },
+      "human_author": "lizijian <lizijian@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,devops.console.sdtyun.com,sd"
+      }
+    }
+  }
+}
