@@ -1,0 +1,103 @@
+high-eq-backend/src/main/java/com/highiq/service/SessionProfileConversionService.java
+  s_4313e507745c22::t_1ab8e441e3cc51 1-288
+high-eq-backend/src/test/java/com/highiq/service/EmailAuthServiceTest.java
+  s_4313e507745c22::t_fee392c14676e3 1-114
+high-eq-front/client/src/components/SubtextInsightCard.tsx
+  s_4313e507745c22::t_e07a8f0bdbdf6e 4,21,62,323-332,364-373
+high-eq-front/client/src/App.tsx
+  s_4313e507745c22::t_3acaca73a76ad6 35,166-179
+high-eq-backend/src/main/java/com/highiq/controller/RoleplayController.java
+  s_4313e507745c22::t_96231cadfb6014 1-124
+high-eq-front/client/src/lib/phraseRecall.test.ts
+  s_4313e507745c22::t_62ed08cb7675f7 1-49
+high-eq-backend/src/main/java/com/highiq/service/ReplyChatSessionService.java
+  s_4313e507745c22::t_9ec35cc2c4f492 71-73,528,533-535,846-850,878-902,907,909-935,942-981,983-984,987-988
+high-eq-backend/src/main/java/com/highiq/service/RoleplayService.java
+  s_4313e507745c22::t_d58a31fdd6e3d8 298-302
+  s_4313e507745c22::t_9241ae42644688 1-297,303-652
+high-eq-front/client/src/pages/PersonProfileDetail.tsx
+  s_4313e507745c22::t_a53799d099beaf 3,14,266-273,306
+high-eq-front/client/src/components/AppNav.tsx
+  s_4313e507745c22::t_5d9060e572b248 7,33,75-81,295-305,349
+high-eq-backend/src/main/java/com/highiq/mapper/UserMapper.java
+  s_4313e507745c22::t_a7e6631e68a49c 19-21
+high-eq-front/client/src/lib/api.ts
+  s_4313e507745c22::t_78a7e5a4dfdf18 167-191,706-729,931-1090
+high-eq-backend/src/main/resources/db/migration/V28__deep_optimization_features.sql
+  s_4313e507745c22::t_1a15dad3060a3b 1-35
+high-eq-front/client/src/components/ConvertSessionToProfileDialog.tsx
+  s_4313e507745c22::t_89cd6f5d90ad3c 1-306
+high-eq-backend/src/main/java/com/highiq/controller/ReplyChatSessionController.java
+  s_4313e507745c22::t_8ff21eb7a94e7d 13,15,20-21,23,50-52,253-290
+  s_4313e507745c22::t_8677435a8f37cd 291
+high-eq-backend/src/main/java/com/highiq/controller/AuthController.java
+  s_4313e507745c22::t_d6265eba53eba7 9,43-45,125-181
+  s_4313e507745c22::t_70e27585e0cfc6 182
+high-eq-backend/src/main/java/com/highiq/entity/PersonProfile.java
+  s_4313e507745c22::t_6a0567cee1cd2c 54-57
+high-eq-front/client/src/components/ProfilePlaybookCard.tsx
+  s_4313e507745c22::t_1819663863859d 1-277,280-283
+  s_4313e507745c22::t_1a1f492180e458 278-279
+high-eq-backend/src/main/java/com/highiq/config/SecurityConfig.java
+  s_4313e507745c22::t_bdcfae122cbc47 48-58
+high-eq-front/client/src/pages/CopilotWorkspace.tsx
+  s_4313e507745c22::t_e159311d2eed2f 24-25,35,85-86,346-350,369-411,2586-2648,2765-2827,3189-3193,3195-3239,3807-3820,3827
+  s_4313e507745c22::t_ab6927788e64df 3821-3826
+  s_4313e507745c22::t_f006279115740a 1678-1680,2541-2554
+  s_4313e507745c22::t_d26807934407f7 412-413
+  s_4313e507745c22::t_3787de69b8137e 2555
+  s_4313e507745c22::t_21066e76faa3f9 3828
+high-eq-backend/src/test/java/com/highiq/service/ProfilePlaybookServiceTest.java
+  s_4313e507745c22::t_071a9a6c9f98aa 1-94
+high-eq-backend/src/main/java/com/highiq/service/EmailAuthService.java
+  s_4313e507745c22::t_425bd0c6a0859f 1-233
+high-eq-backend/src/main/java/com/highiq/service/ProfilePlaybookService.java
+  s_4313e507745c22::t_9d1afca8918e53 1-77,84-270
+  s_4313e507745c22::t_aabed1ef06f596 78-83
+high-eq-front/client/src/components/ScreenReaderDialog.tsx
+  s_4313e507745c22::t_d17b91f2e6c13d 37-46,140-165,183-212,445-470
+high-eq-backend/src/test/java/com/highiq/service/RoleplayServiceTest.java
+  s_4313e507745c22::t_ea859c648c4762 1-65
+high-eq-backend/src/main/java/com/highiq/service/UserService.java
+  s_4313e507745c22::t_df6ddb905fa197 76,79,81,84-92,103-110,119
+high-eq-front/client/src/contexts/AuthContext.tsx
+  s_4313e507745c22::t_c53007ac41c540 32,110-123,153
+high-eq-front/client/src/lib/phraseRecall.ts
+  s_4313e507745c22::t_7cecb35e16dc9e 1-5,7-110
+  s_4313e507745c22::t_56593a889ad980 6
+high-eq-front/client/src/components/QuickAuthDialog.tsx
+  s_4313e507745c22::t_330cb8b4c5c522 3,16,29-30,33-34,42,45-46,50-53,61,66-93,96-153,156,179-180,184-185,190,198-203,205-212,218-230,250-270,272-314,316-334,336-426,437-441,445-448,455-470
+  s_4313e507745c22::t_52d105a8000114 471
+high-eq-front/client/src/pages/RoleplayPractice.tsx
+  s_4313e507745c22::t_438207fe8aa169 1-899,902-905
+  s_4313e507745c22::t_be36a1a013bcd4 900-901
+high-eq-backend/src/main/java/com/highiq/service/RedemptionMailService.java
+  s_4313e507745c22::t_1d369869354f3c 84-109
+high-eq-backend/src/main/java/com/highiq/controller/PersonProfileController.java
+  s_4313e507745c22::t_42cda9da8404ea 9,12,18,32-34,217-253
+  s_4313e507745c22::t_98180445a833a9 254
+high-eq-front/client/src/pages/Favorites.tsx
+  s_4313e507745c22::t_d191d55f7f5e13 90-94,96-99,107,114,116-117,497-504,507-511,963-1055
+  s_4313e507745c22::t_8b3c524e08cc50 1056-1058
+high-eq-front/client/src/pages/Login.tsx
+  s_4313e507745c22::t_e08acaba9ec50d 1,3,11-13,16-17,19-22,27-30,32-60,62,73-129,151-374,376-436,438-454
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.41",
+  "base_commit_sha": "3f120809206990d05da57577c9577881c426f9a5",
+  "prompts": {},
+  "sessions": {
+    "s_4313e507745c22": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "9e4ef863-3d99-46b1-ae03-c94a7d6d7236",
+        "model": "gemini-4-neon-high"
+      },
+      "human_author": "lizijian <lizijian@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,devops.console.sdtyun.com,sd"
+      }
+    }
+  }
+}
