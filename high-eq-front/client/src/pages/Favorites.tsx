@@ -87,11 +87,16 @@ export default function Favorites() {
   const [folderFilter, setFolderFilter] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [moving, setMoving] = useState(false);
-  const batchChange = async (remove: boolean) => {
+  const [batchDeleteOpen, setBatchDeleteOpen] = useState(false);
+  const [batchMoveOpen, setBatchMoveOpen] = useState(false);
+  const [batchTargetFolder, setBatchTargetFolder] = useState("");
+
+  const executeBatchChange = async (remove: boolean, targetFolder = "") => {
     if (!selected.length || moving) return;
-    if (remove && !confirm("确认删除选中的 " + selected.length + " 条话术？此操作不可撤销。")) return;
-    const target = remove ? "" : prompt("移到文件夹（空白表示取消分类）");
-    if (target === null || target.length > 64) return;
+    if (!remove && targetFolder.length > 64) {
+      toast.error("文件夹名称不能超过 64 个字");
+      return;
+    }
     setMoving(true);
     try {
       let failed = 0;
@@ -99,15 +104,17 @@ export default function Favorites() {
         try {
           const result = remove
             ? await savedPhraseAPI.remove(id)
-            : await savedPhraseAPI.update(id, { folder: target.trim() });
+            : await savedPhraseAPI.update(id, { folder: targetFolder.trim() });
           if (result.code !== 200) failed++;
         } catch {
           failed++;
         }
       }
       if (failed) toast.error(failed + " 条操作失败");
-      else toast.success("批量处理完成");
+      else toast.success(remove ? "已批量删除选中话术" : "已批量移动至指定文件夹");
       setSelected([]);
+      setBatchDeleteOpen(false);
+      setBatchMoveOpen(false);
       await loadPhrases();
     } finally {
       setMoving(false);
@@ -487,10 +494,21 @@ export default function Favorites() {
           </select>
           {selected.length > 0 && (
             <>
-              <Button disabled={moving} variant="outline" onClick={() => batchChange(false)}>
+              <Button
+                disabled={moving}
+                variant="outline"
+                onClick={() => {
+                  setBatchTargetFolder(folderFilter);
+                  setBatchMoveOpen(true);
+                }}
+              >
                 移动 {selected.length} 条
               </Button>
-              <Button disabled={moving} variant="destructive" onClick={() => batchChange(true)}>
+              <Button
+                disabled={moving}
+                variant="destructive"
+                onClick={() => setBatchDeleteOpen(true)}
+              >
                 删除
               </Button>
               <Button variant="ghost" onClick={() => setSelected([])}>
@@ -938,6 +956,102 @@ export default function Favorites() {
               className="rounded-xl bg-primary text-primary-foreground"
             >
               {isSavingPhrase ? "保存中..." : "保存话术"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* 批量删除确认弹窗（替代原生 confirm） */}
+      <AlertDialog open={batchDeleteOpen} onOpenChange={(v) => !moving && setBatchDeleteOpen(v)}>
+        <AlertDialogContent className="rounded-2xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>确认删除选中的 {selected.length} 条话术？</AlertDialogTitle>
+            <AlertDialogDescription>
+              删除后无法恢复，但不会影响历史对话记录。
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={moving} className="rounded-xl">
+              取消
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={moving}
+              onClick={(e) => {
+                e.preventDefault();
+                void executeBatchChange(true);
+              }}
+              className="rounded-xl bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {moving ? "删除中..." : "确认删除"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* 批量移动到文件夹弹窗（替代原生 prompt） */}
+      <Dialog open={batchMoveOpen} onOpenChange={(v) => !moving && setBatchMoveOpen(v)}>
+        <DialogContent className="w-[calc(100%-1.5rem)] max-w-sm rounded-2xl">
+          <DialogHeader>
+            <DialogTitle>移动 {selected.length} 条话术到文件夹</DialogTitle>
+            <DialogDescription>
+              输入新文件夹名称或点击已有文件夹；留空则取消文件夹分类
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-1">
+            <Input
+              value={batchTargetFolder}
+              onChange={(e) => setBatchTargetFolder(e.target.value)}
+              maxLength={64}
+              placeholder="如：职场催办、伴侣哄人（留空取消分类）"
+              className="h-10 rounded-xl text-base sm:text-sm"
+            />
+            {Array.from(new Set(phrases.map((p) => p.folder).filter(Boolean))).length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setBatchTargetFolder("")}
+                  className={`rounded-full border px-2.5 py-1 text-xs transition-colors ${
+                    batchTargetFolder === ""
+                      ? "border-primary bg-primary/10 text-primary"
+                      : "border-border bg-secondary/50 text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  未分类
+                </button>
+                {Array.from(new Set(phrases.map((p) => p.folder).filter(Boolean))).map((name) => (
+                  <button
+                    key={name}
+                    type="button"
+                    onClick={() => setBatchTargetFolder(name!)}
+                    className={`rounded-full border px-2.5 py-1 text-xs transition-colors ${
+                      batchTargetFolder === name
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-border bg-secondary/50 text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={moving}
+              onClick={() => setBatchMoveOpen(false)}
+              className="rounded-xl"
+            >
+              取消
+            </Button>
+            <Button
+              type="button"
+              disabled={moving}
+              onClick={() => void executeBatchChange(false, batchTargetFolder)}
+              className="rounded-xl bg-primary text-primary-foreground"
+            >
+              {moving ? "移动中..." : "确认移动"}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import {
+  ArrowRight,
   Check,
   ChevronDown,
   ChevronUp,
@@ -17,6 +18,7 @@ interface SubtextInsightCardProps {
   insight?: SubtextInsight | null;
   mode?: "reply" | "rewrite" | string;
   compact?: boolean;
+  onContinueBranch?: (branch: "cold" | "warm", rawText: string) => void;
 }
 
 function IconInsightCompass({ className = "size-4" }: { className?: string }) {
@@ -57,6 +59,7 @@ export function SubtextInsightCard({
   insight,
   mode = "reply",
   compact = false,
+  onContinueBranch,
 }: SubtextInsightCardProps) {
   const [stepsExpanded, setStepsExpanded] = useState(true);
   const [copiedBranch, setCopiedBranch] = useState<"cold" | "warm" | null>(null);
@@ -317,6 +320,16 @@ export function SubtextInsightCard({
                     </div>
                     <p className="text-xs leading-5 text-foreground/85">{nextMoveIfCold}</p>
                   </div>
+                  {onContinueBranch && (
+                    <button
+                      type="button"
+                      onClick={() => onContinueBranch("cold", nextMoveIfCold)}
+                      className="inline-flex w-fit items-center gap-1 rounded-lg border border-tone-indigo-border bg-tone-indigo-soft/65 px-2 py-1 text-[11px] font-medium text-tone-indigo transition-colors hover:bg-tone-indigo-soft"
+                    >
+                      <span>对方这样回了 · 直接续聊</span>
+                      <ArrowRight className="size-3" />
+                    </button>
+                  )}
                 </div>
               )}
 
@@ -348,6 +361,16 @@ export function SubtextInsightCard({
                     </div>
                     <p className="text-xs leading-5 text-foreground/85">{nextMoveIfWarm}</p>
                   </div>
+                  {onContinueBranch && (
+                    <button
+                      type="button"
+                      onClick={() => onContinueBranch("warm", nextMoveIfWarm)}
+                      className="inline-flex w-fit items-center gap-1 rounded-lg border border-tone-sage-border bg-card/85 px-2 py-1 text-[11px] font-medium text-tone-sage transition-colors hover:bg-card"
+                    >
+                      <span>对方这样回了 · 直接续聊</span>
+                      <ArrowRight className="size-3" />
+                    </button>
+                  )}
                 </div>
               )}
             </div>

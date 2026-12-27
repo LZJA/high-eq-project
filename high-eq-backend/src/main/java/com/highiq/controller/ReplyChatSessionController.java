@@ -10,12 +10,17 @@ import com.highiq.dto.PageResponse;
 import com.highiq.dto.ReplyChatSessionDTO;
 import com.highiq.dto.ReplyChatSessionListItemDTO;
 import com.highiq.dto.UpdateReplyChatSessionRequest;
+import com.highiq.exception.ProfileLimitExceededException;
 import com.highiq.service.ReplyChatSessionService;
+import com.highiq.service.SessionProfileConversionService;
 import com.highiq.util.JwtUtil;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -42,6 +47,9 @@ public class ReplyChatSessionController {
 
     private final ReplyChatSessionService chatSessionService;
     private final JwtUtil jwtUtil;
+
+    @Autowired(required = false)
+    private SessionProfileConversionService sessionProfileConversionService;
     private final ExecutorService streamExecutor = Executors.newCachedThreadPool(runnable -> {
         Thread thread = new Thread(runnable, "reply-sse-worker");
         thread.setDaemon(true);
@@ -239,6 +247,45 @@ public class ReplyChatSessionController {
         } catch (Exception e) {
             log.error("Failed to adopt reply chat suggestion", e);
             return ApiResponse.error(500, e.getMessage());
+        }
+    }
+
+    @PostMapping("/{sessionId}/extract-profile-draft")
+    public ResponseEntity<ApiResponse<SessionProfileConversionService.ProfileDraft>> extractProfileDraft(
+            @PathVariable String sessionId,
+            @RequestHeader("Authorization") String authHeader) {
+        try {
+            String userId = getUserId(authHeader);
+            return ResponseEntity.ok(ApiResponse.success(
+                    "人物档案草稿已提炼",
+                    sessionProfileConversionService.extractDraft(userId, sessionId)
+            ));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.error(400, e.getMessage()));
+        } catch (Exception e) {
+            log.error("Failed to extract profile draft from session", e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ApiResponse.error(500, "提炼失败，请稍后重试"));
+        }
+    }
+
+    @PostMapping("/{sessionId}/convert-to-profile")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> convertToProfile(
+            @PathVariable String sessionId,
+            @RequestBody SessionProfileConversionService.ConvertRequest request,
+            @RequestHeader("Authorization") String authHeader) {
+        try {
+            String userId = getUserId(authHeader);
+            return ResponseEntity.ok(ApiResponse.success(
+                    "已存为专属人物档案并关联当前会话",
+                    sessionProfileConversionService.convertToProfile(userId, sessionId, request)
+            ));
+        } catch (ProfileLimitExceededException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ApiResponse.error(403, e.getMessage()));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.error(400, e.getMessage()));
+        } catch (Exception e) {
+            log.error("Failed to convert session to profile", e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ApiResponse.error(500, "创建档案失败，请稍后重试"));
         }
     }
 

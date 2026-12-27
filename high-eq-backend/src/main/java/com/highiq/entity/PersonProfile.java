@@ -51,6 +51,10 @@ public class PersonProfile {
 
     private Integer status;
 
+    private String guideJson;
+
+    private LocalDateTime guideUpdatedAt;
+
     private LocalDateTime createTime;
 
     private LocalDateTime updateTime;

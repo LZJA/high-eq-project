@@ -45,8 +45,17 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // 放行异步流式响应（SseEmitter）完成时的 ASYNC 二次分派及容器错误分派（初始 REQUEST 仍完整鉴权）
                 .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
-                // 注册和登录接口允许匿名访问
-                .requestMatchers("/auth/register", "/auth/login", "/auth/refresh", "/status", "/actuator/health").permitAll()
+                // 注册、登录及邮箱找回密码接口允许匿名访问
+                .requestMatchers(
+                        "/auth/register",
+                        "/auth/login",
+                        "/auth/refresh",
+                        "/auth/email-code/send",
+                        "/auth/login-by-email-code",
+                        "/auth/password/reset",
+                        "/status",
+                        "/actuator/health"
+                ).permitAll()
                 // 游客接口允许匿名访问
                 .requestMatchers("/guest/**").permitAll()
                 // 统计接口允许匿名访问

@@ -21,6 +21,8 @@ import {
   SlidersHorizontal,
   Crown,
   Sparkles,
+  Copy,
+  Swords,
 } from "lucide-react";
 import {
   profileAPI,
@@ -30,6 +32,7 @@ import {
   type ReplyChatMessageItem,
   type ReplyChatSessionDetail,
   type ReplyChatSessionListItem,
+  type SavedPhrase,
   type SubtextInsight,
 } from "@/lib/api";
 import { AI_MODELS, type PersonProfile } from "@/types";
@@ -79,6 +82,8 @@ import { analytics } from "@/lib/analytics";
 import { getDeviceId } from "@/lib/deviceId";
 
 import { SubtextInsightCard } from "@/components/SubtextInsightCard";
+import { ConvertSessionToProfileDialog } from "@/components/ConvertSessionToProfileDialog";
+import { matchSavedPhrases } from "@/lib/phraseRecall";
 import {
   ReplySuggestionCard,
   ReplySkeletonList,
@@ -338,6 +343,11 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
   const [streamingInsight, setStreamingInsight] = useState<SubtextInsight | null>(null);
   const [streamingSuggestions, setStreamingSuggestions] = useState<StreamingReplyItem[]>([]);
   const [savedSuggestionIds, setSavedSuggestionIds] = useState<Set<string>>(new Set());
+  const [savedPhrases, setSavedPhrases] = useState<SavedPhrase[]>([]);
+  const [convertProfileOpen, setConvertProfileOpen] = useState(false);
+  const [dismissedConvertSessionIds, setDismissedConvertSessionIds] = useState<Set<string>>(
+    () => new Set(),
+  );
   const [isGenerating, setIsGenerating] = useState(false);
   const [isRegenerating, setIsRegenerating] = useState(false);
   const [upgradePrompt, setUpgradePrompt] = useState<{
@@ -354,6 +364,51 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
 
   const openUpgrade = (reason: UpgradeReason, subtitle?: string) => {
     setUpgradePrompt({ open: true, reason, subtitle });
+  };
+
+  // 加载个人话术库用于输入时零延迟自动召回（0 点直接复用）
+  useEffect(() => {
+    let alive = true;
+    savedPhraseAPI
+      .list()
+      .then((res) => {
+        if (alive && Array.isArray(res?.data)) {
+          setSavedPhrases(res.data);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [uid]);
+
+  const recalledPhrases = useMemo(
+    () => (mode === "reply" ? matchSavedPhrases(opponentMessage, savedPhrases, roleBackground, 2) : []),
+    [mode, opponentMessage, savedPhrases, roleBackground],
+  );
+
+  const handleContinueFromBranch = (branch: "cold" | "warm", rawText: string) => {
+    const clean = rawText.trim();
+    const replyMarker = clean.search(/(?:建议回|直接回|可回|回)[：:]/);
+    const reactionPart = replyMarker > 0 ? clean.slice(0, replyMarker).replace(/[，,。；;、\s]+$/, "") : "";
+    const hintPart = replyMarker >= 0 ? clean.slice(replyMarker).trim() : "";
+
+    setMode("reply");
+    setOpponentMessage(
+      reactionPart ||
+        (branch === "cold"
+          ? "对方态度偏冷淡或继续追问："
+          : "对方态度缓和并顺势接了茬："),
+    );
+    if (hintPart) {
+      setUserIntent(`顺着预演方向继续接话（${hintPart.slice(0, 80)}）`);
+    }
+    toast.success("已带入预演分支，可微调成对方实际回复后直接生成下一句");
+    window.setTimeout(() => {
+      const el = document.getElementById("copilot-opponent-msg");
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      el?.focus();
+    }, 60);
   };
 
   const openEmailVerify = (
@@ -1620,6 +1675,9 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
       if (res?.code !== 200) {
         throw new Error(res?.message || "收藏失败");
       }
+      if (res?.data) {
+        setSavedPhrases((prev) => [res.data, ...prev.filter((p) => p.id !== res.data.id)]);
+      }
       setSavedSuggestionIds((prev) => new Set(prev).add(suggestion.id + "|" + suggestion.content));
       toast.success("已存入个人话术库", {
         action: { label: "去查看", onClick: () => navigate("/favorites") },
@@ -2480,6 +2538,21 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                                 </span>
                               )}
                             </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                navigate(
+                                  selectedProfile
+                                    ? `/roleplay?profileId=${selectedProfile.id}`
+                                    : "/roleplay",
+                                )
+                              }
+                              className="inline-flex items-center gap-1 rounded-full border border-tone-purple-border bg-tone-purple-soft/75 px-2.5 py-1 text-xs font-medium text-tone-purple transition-colors hover:bg-tone-purple-soft"
+                            >
+                              <Swords className="size-3.5" />
+                              <span className="hidden sm:inline">模拟对练</span>
+                              <span className="sm:hidden">对练</span>
+                            </button>
                           </div>
                         </div>
 
@@ -2510,6 +2583,69 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                             className="resize-none rounded-xl border-border bg-secondary/35 pb-10 text-sm leading-relaxed shadow-none focus-visible:bg-card"
                           />
                         </VoiceTextareaShell>
+
+                        {recalledPhrases.length > 0 && (
+                          <div className="rounded-xl border border-tone-sage-border bg-tone-sage-soft/45 px-3 py-2">
+                            <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px]">
+                              <span className="inline-flex items-center gap-1 font-semibold text-tone-sage">
+                                <Bookmark className="size-3" />
+                                个人话术库召回 · 0 点直接复用
+                              </span>
+                              <Link
+                                href="/favorites"
+                                className="text-[11px] text-muted-foreground hover:text-foreground"
+                              >
+                                管理话术库
+                              </Link>
+                            </div>
+                            <div className="space-y-1.5">
+                              {recalledPhrases.map(({ phrase, matchReason }) => (
+                                <div
+                                  key={phrase.id}
+                                  className="flex items-start justify-between gap-2 rounded-lg border border-border/70 bg-card/90 px-2.5 py-1.5"
+                                >
+                                  <div className="min-w-0 flex-1">
+                                    <p className="line-clamp-2 text-xs leading-5 text-foreground">
+                                      {phrase.content}
+                                    </p>
+                                    <span className="text-[10.5px] text-muted-foreground">
+                                      {matchReason}
+                                      {phrase.sceneTag ? ` · ${phrase.sceneTag}` : ""}
+                                    </span>
+                                  </div>
+                                  <div className="flex shrink-0 items-center gap-1">
+                                    <button
+                                      type="button"
+                                      onClick={async () => {
+                                        try {
+                                          await navigator.clipboard.writeText(phrase.content);
+                                          toast.success("已复制收藏话术（0 点消耗）");
+                                        } catch {
+                                          toast.error("复制失败");
+                                        }
+                                      }}
+                                      className="inline-flex items-center gap-1 rounded-md border border-tone-sage-border bg-tone-sage-soft/70 px-2 py-1 text-[11px] font-medium text-tone-sage hover:bg-tone-sage-soft"
+                                    >
+                                      <Copy className="size-3" />
+                                      复制
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setMode("rewrite");
+                                        setDraftReply(phrase.content);
+                                        toast.success("已填入草稿润色框，可微调后再发");
+                                      }}
+                                      className="inline-flex items-center rounded-md border border-border bg-secondary/60 px-2 py-1 text-[11px] font-medium text-foreground/80 hover:bg-secondary"
+                                    >
+                                      微调
+                                    </button>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                       </div>
 
                       {/* 我的真实想法：常驻显示，不折叠 */}
@@ -2626,6 +2762,69 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                             className="resize-none rounded-xl border-border bg-secondary/35 pb-10 text-sm leading-relaxed shadow-none focus-visible:bg-card"
                           />
                         </VoiceTextareaShell>
+
+                        {recalledPhrases.length > 0 && (
+                          <div className="rounded-xl border border-tone-sage-border bg-tone-sage-soft/45 px-3 py-2">
+                            <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px]">
+                              <span className="inline-flex items-center gap-1 font-semibold text-tone-sage">
+                                <Bookmark className="size-3" />
+                                个人话术库召回 · 0 点直接复用
+                              </span>
+                              <Link
+                                href="/favorites"
+                                className="text-[11px] text-muted-foreground hover:text-foreground"
+                              >
+                                管理话术库
+                              </Link>
+                            </div>
+                            <div className="space-y-1.5">
+                              {recalledPhrases.map(({ phrase, matchReason }) => (
+                                <div
+                                  key={phrase.id}
+                                  className="flex items-start justify-between gap-2 rounded-lg border border-border/70 bg-card/90 px-2.5 py-1.5"
+                                >
+                                  <div className="min-w-0 flex-1">
+                                    <p className="line-clamp-2 text-xs leading-5 text-foreground">
+                                      {phrase.content}
+                                    </p>
+                                    <span className="text-[10.5px] text-muted-foreground">
+                                      {matchReason}
+                                      {phrase.sceneTag ? ` · ${phrase.sceneTag}` : ""}
+                                    </span>
+                                  </div>
+                                  <div className="flex shrink-0 items-center gap-1">
+                                    <button
+                                      type="button"
+                                      onClick={async () => {
+                                        try {
+                                          await navigator.clipboard.writeText(phrase.content);
+                                          toast.success("已复制收藏话术（0 点消耗）");
+                                        } catch {
+                                          toast.error("复制失败");
+                                        }
+                                      }}
+                                      className="inline-flex items-center gap-1 rounded-md border border-tone-sage-border bg-tone-sage-soft/70 px-2 py-1 text-[11px] font-medium text-tone-sage hover:bg-tone-sage-soft"
+                                    >
+                                      <Copy className="size-3" />
+                                      复制
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setMode("rewrite");
+                                        setDraftReply(phrase.content);
+                                        toast.success("已填入草稿润色框，可微调后再发");
+                                      }}
+                                      className="inline-flex items-center rounded-md border border-border bg-secondary/60 px-2 py-1 text-[11px] font-medium text-foreground/80 hover:bg-secondary"
+                                    >
+                                      微调
+                                    </button>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                       </div>
 
                       <div className="space-y-1.5">
@@ -2987,8 +3186,57 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                   </div>
                 )}
                 {!isGenerating && !isRegenerating && latestInsight && (
-                  <SubtextInsightCard insight={latestInsight} mode={phase} />
+                  <SubtextInsightCard
+                    insight={latestInsight}
+                    mode={phase}
+                    onContinueBranch={handleContinueFromBranch}
+                  />
                 )}
+                {!isGenerating &&
+                  !isRegenerating &&
+                  activeSessionId &&
+                  !selectedProfile &&
+                  messages.length >= 2 &&
+                  !dismissedConvertSessionIds.has(activeSessionId) && (
+                    <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-tone-indigo-border bg-tone-indigo-soft/55 px-4 py-3">
+                      <div className="flex min-w-0 items-start gap-2.5">
+                        <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-xl bg-card text-tone-indigo shadow-xs ring-1 ring-tone-indigo-border">
+                          <UserPlus className="size-3.5" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-foreground">
+                            把 TA 存为专属人物档案，后续自动记住 TA 的性格与雷区
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-muted-foreground">
+                            AI 将自动从本段多轮对话提炼人物特征与关系记忆，0 点免费建档并关联当前会话
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={() => setConvertProfileOpen(true)}
+                          className="h-8 rounded-xl bg-primary px-3 text-xs text-primary-foreground"
+                        >
+                          <Sparkles className="mr-1 size-3.5" />
+                          AI 一键建档
+                        </Button>
+                        <button
+                          type="button"
+                          aria-label="暂不需要"
+                          onClick={() =>
+                            setDismissedConvertSessionIds((prev) =>
+                              new Set(prev).add(activeSessionId),
+                            )
+                          }
+                          className="inline-flex size-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-card/80 hover:text-foreground"
+                        >
+                          <X className="size-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 {!isGenerating &&
                   !isRegenerating &&
                   selectedProfile &&
@@ -3555,6 +3803,28 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
         onOpenChange={(open) => setUpgradePrompt((prev) => ({ ...prev, open }))}
         reason={upgradePrompt.reason}
         customSubtitle={upgradePrompt.subtitle}
+      />
+      <ConvertSessionToProfileDialog
+        open={convertProfileOpen}
+        sessionId={activeSessionId}
+        onOpenChange={setConvertProfileOpen}
+        onLimitExceeded={(message) => openUpgrade("general", message)}
+        onConverted={(created) => {
+          setProfiles((prev) => [created, ...prev.filter((p) => p.id !== created.id)]);
+          setSelectedProfile(created);
+          setRoleBackground(
+            [created.name, created.relationship, created.personality]
+              .filter(Boolean)
+              .join("，")
+              .slice(0, 120),
+          );
+          void replyChatAPI
+            .listSessions(1, 40)
+            .then((res) => {
+              if (res?.data?.items) setSessions(res.data.items);
+            })
+            .catch(() => {});
+        }}
       />
       <EmailVerifyTrialDialog
         open={emailVerifyPrompt.open}

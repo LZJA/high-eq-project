@@ -68,6 +68,9 @@ public class ReplyChatSessionService extends ServiceImpl<ReplyChatSessionMapper,
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private OssPresignService ossPresignService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
+
     public ReplyChatSessionService(
             HistoryMapper historyMapper,
             ReplySuggestionMapper replySuggestionMapper,
@@ -522,9 +525,13 @@ public class ReplyChatSessionService extends ServiceImpl<ReplyChatSessionMapper,
         if (finalContent == null) {
             throw new RuntimeException("发送内容不能为空");
         }
+        String originalContent = suggestion.getContent() == null ? "" : suggestion.getContent().trim();
         int nextTurnIndex = defaultInt(session.getTurnCount()) + 1;
         int nextOrder = nextMessageOrder(sessionId);
         insertMessage(sessionId, "user", finalContent, "ai_adopted", suggestion.getId(), nextOrder);
+
+        // 隐式改写学习：记录用户将 AI 原句手动修改后的真实发出版本
+        recordImplicitStyleEdit(userId, sessionId, suggestion.getId(), originalContent, finalContent);
 
         suggestion.setIsAdopted(1);
         suggestion.setContent(finalContent);
@@ -836,7 +843,11 @@ public class ReplyChatSessionService extends ServiceImpl<ReplyChatSessionMapper,
             badges.add("多轮脉络（" + messages.size() + "条）");
         }
         if (implicitStyle != null && !implicitStyle.isBlank()) {
-            badges.add("历史口癖适配");
+            if (implicitStyle.contains("真实修改偏好")) {
+                badges.add("已学习你的改写习惯");
+            } else {
+                badges.add("历史口癖适配");
+            }
         }
         return badges;
     }
@@ -864,70 +875,117 @@ public class ReplyChatSessionService extends ServiceImpl<ReplyChatSessionMapper,
         return count;
     }
 
+    private void recordImplicitStyleEdit(String userId, String sessionId, String suggestionId,
+                                         String originalContent, String editedContent) {
+        if (jdbcTemplate == null || userId == null || originalContent == null || editedContent == null) {
+            return;
+        }
+        String normOrig = originalContent.trim();
+        String normEdit = editedContent.trim();
+        if (normOrig.isBlank() || normEdit.isBlank() || normOrig.equals(normEdit)) {
+            return;
+        }
+        try {
+            jdbcTemplate.update(
+                    "INSERT INTO user_style_edit_log(id, user_id, session_id, suggestion_id, original_content, edited_content) VALUES (?, ?, ?, ?, ?, ?)",
+                    UUID.randomUUID().toString(),
+                    userId,
+                    sessionId,
+                    suggestionId,
+                    normOrig.length() > 600 ? normOrig.substring(0, 600) : normOrig,
+                    normEdit.length() > 600 ? normEdit.substring(0, 600) : normEdit
+            );
+        } catch (Exception e) {
+            log.debug("Skip recording implicit style edit: {}", e.getMessage());
+        }
+    }
+
     String buildImplicitUserStyleHint(String userId) {
         if (userId == null || userId.isBlank()) {
             return null;
         }
+        StringBuilder sb = new StringBuilder();
         try {
+            // 1. 优先读取用户对 AI 建议的真实修改记录（隐式改写学习）
+            if (jdbcTemplate != null) {
+                List<Map<String, Object>> edits = jdbcTemplate.queryForList(
+                        "SELECT original_content, edited_content FROM user_style_edit_log " +
+                        "WHERE user_id=? ORDER BY create_time DESC LIMIT 4",
+                        userId
+                );
+                if (edits != null && !edits.isEmpty()) {
+                    sb.append("用户对 AI 建议的真实修改偏好（请深度模仿其改写后的精简度、标点和口吻，切勿照抄原句）：");
+                    int count = 0;
+                    for (Map<String, Object> row : edits) {
+                        String orig = row.get("original_content") == null ? "" : row.get("original_content").toString().trim().replace("\n", " / ");
+                        String edited = row.get("edited_content") == null ? "" : row.get("edited_content").toString().trim().replace("\n", " / ");
+                        if (orig.isBlank() || edited.isBlank()) continue;
+                        if (orig.length() > 42) orig = orig.substring(0, 42) + "…";
+                        if (edited.length() > 42) edited = edited.substring(0, 42) + "…";
+                        if (count > 0) sb.append("；");
+                        sb.append("原「").append(orig).append("」→ 改为「").append(edited).append("」");
+                        count++;
+                    }
+                    if (count > 0) {
+                        sb.append("。\n");
+                    }
+                }
+            }
+
+            // 2. 补充用户近期真实发出消息的通用口吻统计
             QueryWrapper<ReplyChatSession> sessionQuery = new QueryWrapper<>();
             sessionQuery.eq("user_id", userId)
                     .select("id")
                     .orderByDesc("update_time")
                     .last("LIMIT 12");
             List<ReplyChatSession> userSessions = baseMapper.selectList(sessionQuery);
-            if (userSessions == null || userSessions.isEmpty()) {
-                return null;
-            }
-            List<String> sessionIds = userSessions.stream()
-                    .map(ReplyChatSession::getId)
-                    .filter(id -> id != null && !id.isBlank())
-                    .collect(Collectors.toList());
-            if (sessionIds.isEmpty()) {
-                return null;
-            }
+            if (userSessions != null && !userSessions.isEmpty()) {
+                List<String> sessionIds = userSessions.stream()
+                        .map(ReplyChatSession::getId)
+                        .filter(id -> id != null && !id.isBlank())
+                        .collect(Collectors.toList());
+                if (!sessionIds.isEmpty()) {
+                    QueryWrapper<ReplyChatMessage> msgQuery = new QueryWrapper<>();
+                    msgQuery.in("session_id", sessionIds)
+                            .eq("role", "user")
+                            .orderByDesc("create_time")
+                            .last("LIMIT 12");
+                    List<ReplyChatMessage> sentMessages = messageMapper.selectList(msgQuery);
+                    if (sentMessages != null && !sentMessages.isEmpty()) {
+                        List<String> samples = sentMessages.stream()
+                                .map(ReplyChatMessage::getContent)
+                                .filter(c -> c != null && !c.isBlank())
+                                .map(String::trim)
+                                .filter(c -> !c.startsWith("【上段对话摘要】") && !c.startsWith("【草稿润色】"))
+                                .distinct()
+                                .limit(8)
+                                .collect(Collectors.toList());
+                        if (samples.size() >= 3) {
+                            double avgLen = samples.stream().mapToInt(String::length).average().orElse(24);
+                            String lengthPref = avgLen <= 16 ? "偏极简短句" : avgLen <= 34 ? "偏简短自然口语" : "偏完整细致表达";
+                            long withoutPeriod = samples.stream().filter(s -> !s.endsWith("。")).count();
+                            String punctPref = withoutPeriod * 2 >= samples.size() ? "句尾通常不加书面句号" : "标点偏工整";
 
-            QueryWrapper<ReplyChatMessage> msgQuery = new QueryWrapper<>();
-            msgQuery.in("session_id", sessionIds)
-                    .eq("role", "user")
-                    .orderByDesc("create_time")
-                    .last("LIMIT 12");
-            List<ReplyChatMessage> sentMessages = messageMapper.selectList(msgQuery);
-            if (sentMessages == null || sentMessages.isEmpty()) {
-                return null;
+                            sb.append("用户历史真实发出消息的隐式口吻偏好：").append(lengthPref).append("，").append(punctPref).append("。");
+                            sb.append("口吻节奏参考（仅模仿习惯，切勿照抄内容）：");
+                            int added = 0;
+                            for (String s : samples) {
+                                String clean = s.replace("\n", " / ");
+                                if (clean.length() > 36) clean = clean.substring(0, 36) + "…";
+                                if (added > 0) sb.append(" | ");
+                                sb.append("「").append(clean).append("」");
+                                if (++added >= 2) break;
+                            }
+                        }
+                    }
+                }
             }
-
-            List<String> samples = sentMessages.stream()
-                    .map(ReplyChatMessage::getContent)
-                    .filter(c -> c != null && !c.isBlank())
-                    .map(String::trim)
-                    .filter(c -> !c.startsWith("【上段对话摘要】") && !c.startsWith("【草稿润色】"))
-                    .distinct()
-                    .limit(8)
-                    .collect(Collectors.toList());
-            if (samples.size() < 3) {
-                return null;
-            }
-
-            double avgLen = samples.stream().mapToInt(String::length).average().orElse(24);
-            String lengthPref = avgLen <= 16 ? "偏极简短句" : avgLen <= 34 ? "偏简短自然口语" : "偏完整细致表达";
-            long withoutPeriod = samples.stream().filter(s -> !s.endsWith("。")).count();
-            String punctPref = withoutPeriod * 2 >= samples.size() ? "句尾通常不加书面句号" : "标点偏工整";
-
-            StringBuilder sb = new StringBuilder();
-            sb.append("用户历史真实发出消息的隐式口吻偏好：").append(lengthPref).append("，").append(punctPref).append("。");
-            sb.append("口吻节奏参考（仅模仿习惯，切勿照抄内容）：");
-            int added = 0;
-            for (String s : samples) {
-                String clean = s.replace("\n", " / ");
-                if (clean.length() > 36) clean = clean.substring(0, 36) + "…";
-                if (added > 0) sb.append(" | ");
-                sb.append("「").append(clean).append("」");
-                if (++added >= 2) break;
-            }
-            return sb.toString();
+            String result = sb.toString().trim();
+            return result.isBlank() ? null : result;
         } catch (Exception e) {
             log.debug("Skip implicit user style enrichment: {}", e.getMessage());
-            return null;
+            String fallback = sb.toString().trim();
+            return fallback.isBlank() ? null : fallback;
         }
     }
 

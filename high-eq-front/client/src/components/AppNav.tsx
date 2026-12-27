@@ -4,7 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { usePwaInstall } from "@/contexts/PwaInstallContext";
 import { Button } from "@/components/ui/button";
 import { Link } from "wouter";
-import { ChevronDown, LogOut, ShieldCheck, Compass, Sun, Moon, Monitor, Clock, Smartphone, Headset } from "lucide-react";
+import { ChevronDown, LogOut, ShieldCheck, Compass, Sun, Moon, Monitor, Clock, Smartphone, Headset, Swords } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,6 +30,7 @@ export type ActivePage =
   | "replyChatHistory"
   | "favorites"
   | "profiles"
+  | "roleplay"
   | "talktype"
   | "orders"
   | "admin";
@@ -70,6 +71,13 @@ const PRIMARY_NAV_ITEMS: PrimaryNavItem[] = [
     mobileLabel: "档案",
     matchPages: ["profiles"],
     icon: IconProfileCard,
+  },
+  {
+    href: "/roleplay",
+    label: "模拟对练",
+    mobileLabel: "对练",
+    matchPages: ["roleplay"],
+    icon: ({ className = "size-5", ...props }) => <Swords className={className} {...props} />,
   },
   {
     href: "/talktype",
@@ -285,6 +293,17 @@ export function AppNav({ activePage }: AppNavProps) {
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild className="rounded-lg">
+                  <Link href="/roleplay" className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-2">
+                      <Swords className="size-4 text-tone-purple" />
+                      <span>重要场景模拟对练</span>
+                    </span>
+                    <span className="rounded-full border border-tone-purple-border bg-tone-purple-soft px-1.5 py-0.2 text-[10px] font-semibold text-tone-purple">
+                      PRO
+                    </span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="rounded-lg">
                   <Link href="/talktype" className="flex items-center gap-2">
                     <Compass className="size-4 text-muted-foreground" />
                     <span>TalkType 沟通人格</span>
@@ -327,7 +346,7 @@ export function AppNav({ activePage }: AppNavProps) {
         aria-label="移动端主导航"
         className="fixed inset-x-0 bottom-0 z-30 h-[var(--tab-height)] border-t border-border bg-card md:hidden pb-[env(safe-area-inset-bottom)] [transform:translate3d(0,0,0)] [backface-visibility:hidden]"
       >
-        <div className="grid h-[51px] grid-cols-4 items-center px-2">
+        <div className="grid h-[51px] grid-cols-5 items-center px-1.5">
           {PRIMARY_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = !!activePage && item.matchPages.includes(activePage);

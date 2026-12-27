@@ -6,6 +6,7 @@ import com.highiq.dto.LoginResponse;
 import com.highiq.dto.QuotaStatusDTO;
 import com.highiq.dto.RegisterRequest;
 import com.highiq.dto.UserDTO;
+import com.highiq.service.EmailAuthService;
 import com.highiq.service.EmailTrialVerificationService;
 import com.highiq.service.QuotaService;
 import com.highiq.service.UserService;
@@ -38,6 +39,9 @@ public class AuthController {
 
     @Autowired(required = false)
     private EmailTrialVerificationService emailTrialVerificationService;
+
+    @Autowired(required = false)
+    private EmailAuthService emailAuthService;
 
     @Autowired(required = false)
     private QuotaService quotaService;
@@ -115,6 +119,64 @@ public class AuthController {
         } catch (Exception e) {
             log.error("Verify email code failed", e);
             return ApiResponse.error(500, "邮箱验证失败，请稍后重试");
+        }
+    }
+
+    /**
+     * 发送邮箱登录或重置密码验证码（匿名可访问）
+     */
+    @PostMapping("/email-code/send")
+    public ApiResponse<Void> sendAuthEmailCode(
+            @RequestBody Map<String, String> body,
+            HttpServletRequest httpRequest) {
+        try {
+            String email = body == null ? null : body.get("email");
+            String purpose = body == null ? null : body.get("purpose");
+            String clientIp = extractClientIp(httpRequest);
+            emailAuthService.sendAuthCode(email, purpose, clientIp);
+            return ApiResponse.success("验证码已发送至邮箱，请查收（5 分钟内有效）", null);
+        } catch (IllegalArgumentException e) {
+            return ApiResponse.error(400, e.getMessage());
+        } catch (Exception e) {
+            log.error("Send auth email code failed", e);
+            return ApiResponse.error(500, "发送验证码失败，请稍后重试");
+        }
+    }
+
+    /**
+     * 邮箱验证码快捷登录（匿名可访问）
+     */
+    @PostMapping("/login-by-email-code")
+    public ApiResponse<LoginResponse> loginByEmailCode(@RequestBody Map<String, String> body) {
+        try {
+            String email = body == null ? null : body.get("email");
+            String code = body == null ? null : body.get("code");
+            LoginResponse response = emailAuthService.loginByEmailCode(email, code);
+            return ApiResponse.success("登录成功", response);
+        } catch (IllegalArgumentException e) {
+            return ApiResponse.error(400, e.getMessage());
+        } catch (Exception e) {
+            log.error("Login by email code failed", e);
+            return ApiResponse.error(401, e.getMessage());
+        }
+    }
+
+    /**
+     * 邮箱验证码重置密码（匿名可访问）
+     */
+    @PostMapping("/password/reset")
+    public ApiResponse<Void> resetPasswordByEmailCode(@RequestBody Map<String, String> body) {
+        try {
+            String email = body == null ? null : body.get("email");
+            String code = body == null ? null : body.get("code");
+            String newPassword = body == null ? null : body.get("newPassword");
+            emailAuthService.resetPasswordByEmailCode(email, code, newPassword);
+            return ApiResponse.success("密码已重置，请使用新密码登录", null);
+        } catch (IllegalArgumentException e) {
+            return ApiResponse.error(400, e.getMessage());
+        } catch (Exception e) {
+            log.error("Reset password by email code failed", e);
+            return ApiResponse.error(500, "重置密码失败，请稍后重试");
         }
     }
 

@@ -32,6 +32,7 @@ const AdminStatistics = lazy(() => import("./pages/AdminStatistics"));
 const Orders = lazy(() => import("./pages/Orders"));
 const TalkType = lazy(() => import("./pages/TalkType"));
 const TalkTypeSharedResult = lazy(() => import("./pages/TalkTypeSharedResult"));
+const RoleplayPractice = lazy(() => import("./pages/RoleplayPractice"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 function RouteLoadingFallback() {
@@ -159,6 +160,20 @@ function Router() {
             {({ profileId }: { profileId: string }) => (
               <ProtectedRoute>
                 <PersonProfileDetail profileId={profileId} />
+              </ProtectedRoute>
+            )}
+          </Route>
+          <Route path={"/roleplay/:sessionId"}>
+            {({ sessionId }: { sessionId: string }) => (
+              <ProtectedRoute>
+                <RoleplayPractice sessionId={sessionId} />
+              </ProtectedRoute>
+            )}
+          </Route>
+          <Route path={"/roleplay"}>
+            {() => (
+              <ProtectedRoute>
+                <RoleplayPractice />
               </ProtectedRoute>
             )}
           </Route>

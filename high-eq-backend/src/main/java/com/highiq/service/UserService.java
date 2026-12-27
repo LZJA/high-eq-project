@@ -73,14 +73,23 @@ public class UserService extends ServiceImpl<UserMapper, User> {
     }
     
     /**
-     * 用户登录
+     * 用户登录（支持用户名或已绑定邮箱）
      */
     public LoginResponse login(LoginRequest request) {
+        String identifier = request.getUsername() == null ? "" : request.getUsername().trim();
         // 查询用户
-        User user = baseMapper.selectByUsername(request.getUsername());
+        User user = baseMapper.selectByUsername(identifier);
         if (user == null) {
             // 尝试用邮箱查询
-            user = baseMapper.selectByEmail(request.getUsername());
+            user = baseMapper.selectByEmail(identifier);
+        }
+        if (user == null && identifier.contains("@")) {
+            try {
+                String normalized = EmailTrialVerificationService.normalizeEmail(identifier);
+                user = baseMapper.selectByEmailNormalized(normalized);
+            } catch (IllegalArgumentException ignored) {
+                // 非合法邮箱格式，按不存在处理
+            }
         }
         
         if (user == null || user.getStatus() == 0) {
@@ -91,8 +100,14 @@ public class UserService extends ServiceImpl<UserMapper, User> {
         if (!PasswordUtil.matchPassword(request.getPassword(), user.getPassword())) {
             throw new RuntimeException("用户名或密码错误");
         }
-        
-        // 生成 Token
+
+        return issueLoginResponse(user);
+    }
+
+    /**
+     * 为已验证身份的用户签发登录令牌并更新互踢 Token
+     */
+    public LoginResponse issueLoginResponse(User user) {
         String token = jwtUtil.generateToken(user.getId());
         String refreshToken = jwtUtil.generateRefreshToken(user.getId());
 
@@ -101,7 +116,7 @@ public class UserService extends ServiceImpl<UserMapper, User> {
         baseMapper.updateById(user);
 
         log.info("User logged in successfully: {}", user.getUsername());
-        
+
         return LoginResponse.builder()
                 .token(token)
                 .refreshToken(refreshToken)

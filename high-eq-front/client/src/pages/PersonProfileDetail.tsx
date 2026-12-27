@@ -1,5 +1,6 @@
 import { replyChatAPI, type ReplyChatSessionListItem } from "@/lib/api";
 import { MemoryPanel } from "@/components/AssistantTools";
+import { ProfilePlaybookCard } from "@/components/ProfilePlaybookCard";
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { profileAPI } from "@/lib/api";
@@ -10,7 +11,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Pagination } from "@/components/ui/pagination";
 import { toast } from "sonner";
-import { ArrowLeft, Copy, Edit, Heart, Trash2 } from "lucide-react";
+import { ArrowLeft, Copy, Edit, Heart, Swords, Trash2 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -264,6 +265,14 @@ export default function PersonProfileDetail({ profileId }: PersonProfileDetailPr
               </Button>
               <Button
                 variant="outline"
+                onClick={() => setLocation(`/roleplay?profileId=${profileId}`)}
+                className="rounded-xl border-tone-purple-border bg-tone-purple-soft/50 text-tone-purple shadow-none hover:bg-tone-purple-soft"
+              >
+                <Swords className="mr-1.5 size-4" />
+                模拟对练
+              </Button>
+              <Button
+                variant="outline"
                 onClick={() => setLocation(`/profiles/${profileId}/edit`)}
                 className="rounded-xl border-border bg-card shadow-none hover:bg-secondary"
               >
@@ -294,6 +303,7 @@ export default function PersonProfileDetail({ profileId }: PersonProfileDetailPr
         </TabsList>
 
         <TabsContent value="info" className="space-y-4">
+          <ProfilePlaybookCard profileId={profileId} profileName={profile.name} />
           <MemoryPanel
             key={profileId}
             profile={profileId}

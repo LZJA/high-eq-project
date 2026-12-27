@@ -164,6 +164,31 @@ export const authAPI = {
     const response = await apiClient.post('/auth/email-verification/verify', data);
     return response.data;
   },
+
+  sendAuthEmailCode: async (data: {
+    email: string;
+    purpose: 'email_login' | 'password_reset';
+  }) => {
+    const response = await apiClient.post('/auth/email-code/send', data);
+    return response.data;
+  },
+
+  loginByEmailCode: async (data: {
+    email: string;
+    code: string;
+  }) => {
+    const response = await apiClient.post('/auth/login-by-email-code', data);
+    return response.data;
+  },
+
+  resetPasswordByEmailCode: async (data: {
+    email: string;
+    code: string;
+    newPassword: string;
+  }) => {
+    const response = await apiClient.post('/auth/password/reset', data);
+    return response.data;
+  },
 };
 
 export type MemoryCategory = "taboo" | "promise" | "preference" | "fact";
@@ -678,6 +703,30 @@ export const replyChatAPI = {
     return response.data;
   },
 
+  extractProfileDraft: async (sessionId: string) => {
+    const response = await apiClient.post(
+      `/reply/chat-sessions/${sessionId}/extract-profile-draft`,
+      {},
+      { timeout: 60000 }
+    );
+    return response.data as {
+      code: number;
+      message: string;
+      data: SessionProfileDraft;
+    };
+  },
+
+  convertToProfile: async (
+    sessionId: string,
+    data: SessionProfileDraft
+  ) => {
+    const response = await apiClient.post(
+      `/reply/chat-sessions/${sessionId}/convert-to-profile`,
+      data
+    );
+    return response.data;
+  },
+
   deleteSession: async (sessionId: string) => {
     const response = await apiClient.delete(`/reply/chat-sessions/${sessionId}`);
     return response.data;
@@ -877,6 +926,166 @@ export const profileAPI = {
    */
   toggleProfileHistoryFavorite: async (profileId: string, historyId: string) => {
     const response = await apiClient.post(`/profile/${profileId}/history/${historyId}/favorite`);
+    return response.data;
+  },
+
+  getProfileGuide: async (profileId: string) => {
+    const response = await apiClient.get(`/profile/${profileId}/guide`);
+    return response.data as { code: number; message: string; data: ProfileGuideResponse };
+  },
+
+  generateProfileGuide: async (profileId: string) => {
+    const response = await apiClient.post(
+      `/profile/${profileId}/guide/generate`,
+      {},
+      { timeout: 90000 }
+    );
+    return response.data as { code: number; message: string; data: ProfileGuideResponse };
+  },
+};
+
+export interface SessionProfileDraft {
+  name: string;
+  relationship: string;
+  personality: string;
+  notes: string;
+  memories: Array<{
+    category: MemoryCategory;
+    content: string;
+  }>;
+}
+
+export interface ProfilePlaybookData {
+  summary: string;
+  temperature: string;
+  temperatureReason: string;
+  whatWorks: string[];
+  taboos: string[];
+  openingTips: string[];
+  nextStepAdvice: string;
+}
+
+export interface ProfileGuideResponse {
+  guide: ProfilePlaybookData | null;
+  updatedAt: string | null;
+  tier: 'free' | 'lite' | 'pro' | string;
+  canGenerate: boolean;
+  pointCost: number;
+}
+
+export interface RoleplayPreset {
+  id: string;
+  badge: string;
+  title: string;
+  opponentRole: string;
+  opponentPersona: string;
+  userGoal: string;
+  difficulty: 'normal' | 'hard';
+  openingHint: string;
+}
+
+export interface RoleplayMessage {
+  role: 'opponent' | 'user';
+  content: string;
+  mood?: string | null;
+  tension?: number | null;
+  coachTip?: string | null;
+  suggestedAngle?: string | null;
+  createdAt?: string | null;
+}
+
+export interface RoleplayHighlightMove {
+  quote: string;
+  why: string;
+  betterVersion?: string | null;
+}
+
+export interface RoleplayReview {
+  score: number;
+  grade: string;
+  headline: string;
+  summary: string;
+  bestMove: RoleplayHighlightMove;
+  riskyMove: RoleplayHighlightMove;
+  keyTakeaways: string[];
+}
+
+export interface RoleplaySessionSummary {
+  id: string;
+  personProfileId?: string | null;
+  scenarioTitle: string;
+  opponentRole: string;
+  difficulty: 'normal' | 'hard' | string;
+  turnCount: number;
+  maxTurns: number;
+  status: 'active' | 'completed' | string;
+  score?: number;
+  grade?: string;
+  headline?: string;
+  createTime?: string;
+  updateTime?: string;
+}
+
+export interface RoleplaySessionDetail extends RoleplaySessionSummary {
+  opponentPersona?: string | null;
+  userGoal: string;
+  messages: RoleplayMessage[];
+  review: RoleplayReview | null;
+}
+
+export const roleplayAPI = {
+  getPresets: async () => {
+    const response = await apiClient.get('/roleplay/presets');
+    return response.data as {
+      code: number;
+      message: string;
+      data: { presets: RoleplayPreset[]; sampleReview: RoleplayReview };
+    };
+  },
+
+  listSessions: async () => {
+    const response = await apiClient.get('/roleplay/sessions');
+    return response.data as { code: number; message: string; data: RoleplaySessionSummary[] };
+  },
+
+  getSession: async (sessionId: string) => {
+    const response = await apiClient.get(`/roleplay/sessions/${sessionId}`);
+    return response.data as { code: number; message: string; data: RoleplaySessionDetail };
+  },
+
+  startSession: async (data: {
+    scenarioTitle: string;
+    opponentRole: string;
+    opponentPersona?: string;
+    userGoal: string;
+    difficulty?: 'normal' | 'hard';
+    personProfileId?: string;
+    maxTurns?: number;
+  }) => {
+    const response = await apiClient.post('/roleplay/sessions', data, { timeout: 90000 });
+    return response.data as { code: number; message: string; data: RoleplaySessionDetail };
+  },
+
+  sendTurn: async (sessionId: string, message: string) => {
+    const response = await apiClient.post(
+      `/roleplay/sessions/${sessionId}/turn`,
+      { message },
+      { timeout: 90000 }
+    );
+    return response.data as { code: number; message: string; data: RoleplaySessionDetail };
+  },
+
+  finishSession: async (sessionId: string) => {
+    const response = await apiClient.post(
+      `/roleplay/sessions/${sessionId}/finish`,
+      {},
+      { timeout: 90000 }
+    );
+    return response.data as { code: number; message: string; data: RoleplaySessionDetail };
+  },
+
+  deleteSession: async (sessionId: string) => {
+    const response = await apiClient.delete(`/roleplay/sessions/${sessionId}`);
     return response.data;
   },
 };

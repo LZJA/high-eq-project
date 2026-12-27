@@ -34,6 +34,16 @@ type Shot = { src: string; masks: Rect[] };
 const MAX_SHOTS = 5;
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const MIN_MASK_RATIO = 0.015;
+const TOP_HEADER_MASK: Rect = [0, 0, 1, 0.115];
+
+function isTopHeaderMask(rect: Rect): boolean {
+  return (
+    Math.abs(rect[0] - TOP_HEADER_MASK[0]) < 0.005 &&
+    Math.abs(rect[1] - TOP_HEADER_MASK[1]) < 0.005 &&
+    Math.abs(rect[2] - TOP_HEADER_MASK[2]) < 0.005 &&
+    Math.abs(rect[3] - TOP_HEADER_MASK[3]) < 0.015
+  );
+}
 
 async function renderFile(shot: Shot) {
   const img = new Image();
@@ -127,9 +137,32 @@ export function ScreenReaderDialog({
     select(Math.min(selected, next.length - 1));
   }
 
-  function handleAddFiles(e: React.ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(e.target.files || []);
-    e.target.value = "";
+  const hasTopMaskOnCurrent = current ? current.masks.some(isTopHeaderMask) : false;
+  const hasTopMaskOnAll = shots.length > 0 && shots.every((s) => s.masks.some(isTopHeaderMask));
+
+  function toggleCurrentTopHeaderMask() {
+    if (!current) return;
+    if (hasTopMaskOnCurrent) {
+      setCurrentMasks(current.masks.filter((m) => !isTopHeaderMask(m)));
+    } else {
+      setCurrentMasks([...current.masks, TOP_HEADER_MASK]);
+    }
+  }
+
+  function toggleAllTopHeaderMask() {
+    if (hasTopMaskOnAll) {
+      setShots((prev) => prev.map((s) => ({ ...s, masks: s.masks.filter((m) => !isTopHeaderMask(m)) })));
+    } else {
+      setShots((prev) =>
+        prev.map((s) =>
+          s.masks.some(isTopHeaderMask) ? s : { ...s, masks: [...s.masks, TOP_HEADER_MASK] },
+        ),
+      );
+      toast.success(`已为全部 ${shots.length} 张截图遮挡顶部昵称区`);
+    }
+  }
+
+  function appendImageFiles(files: File[]) {
     if (!files.length) return;
     if (
       files.length + shots.length > MAX_SHOTS ||
@@ -146,6 +179,36 @@ export function ScreenReaderDialog({
     setShots((prev) => [...prev, ...added]);
     select(nextIndex);
   }
+
+  function handleAddFiles(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files || []);
+    e.target.value = "";
+    appendImageFiles(files);
+  }
+
+  // 支持弹窗内直接 Ctrl/Cmd + V 粘贴追加截图
+  useEffect(() => {
+    if (result !== null || busy) return;
+    const handlePaste = (event: ClipboardEvent) => {
+      const items = event.clipboardData?.items;
+      if (!items) return;
+      const pastedImages: File[] = [];
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        if (item.type.startsWith("image/")) {
+          const file = item.getAsFile();
+          if (file) pastedImages.push(file);
+        }
+      }
+      if (pastedImages.length > 0) {
+        event.preventDefault();
+        appendImageFiles(pastedImages);
+        toast.success(`已粘贴追加 ${pastedImages.length} 张截图`);
+      }
+    };
+    window.addEventListener("paste", handlePaste);
+    return () => window.removeEventListener("paste", handlePaste);
+  }, [result, busy, shots.length]);
 
   useEffect(
     () => () => {
@@ -379,7 +442,32 @@ export function ScreenReaderDialog({
                 </button>
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center justify-end gap-1.5">
+                <button
+                  type="button"
+                  onClick={toggleCurrentTopHeaderMask}
+                  className={`inline-flex h-9 items-center gap-1 rounded-xl border px-2.5 text-xs font-medium transition-colors ${
+                    hasTopMaskOnCurrent
+                      ? "border-primary/40 bg-primary/10 text-primary hover:bg-primary/15"
+                      : "border-border bg-card text-foreground/85 hover:bg-secondary/60"
+                  }`}
+                >
+                  <EyeOff className="size-3.5" />
+                  <span>{hasTopMaskOnCurrent ? "取消遮昵称" : "一键遮昵称"}</span>
+                </button>
+                {shots.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={toggleAllTopHeaderMask}
+                    className={`inline-flex h-9 items-center gap-1 rounded-xl border px-2.5 text-xs font-medium transition-colors ${
+                      hasTopMaskOnAll
+                        ? "border-primary/40 bg-primary/10 text-primary"
+                        : "border-border bg-card text-foreground/85 hover:bg-secondary/60"
+                    }`}
+                  >
+                    <span>{hasTopMaskOnAll ? "已全遮" : "全遮顶部"}</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   disabled={current.masks.length === 0}

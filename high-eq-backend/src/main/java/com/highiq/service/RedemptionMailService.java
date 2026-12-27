@@ -81,6 +81,32 @@ public class RedemptionMailService {
         }
     }
 
+    public void sendAuthVerificationCode(String email, String code, String purpose) {
+        JavaMailSender sender = mailSender.getIfAvailable();
+        if (sender == null || from.isBlank()) {
+            throw new IllegalStateException("邮件服务尚未配置，请稍后再试");
+        }
+        String recipient = normalizeRecipient(email);
+        boolean isReset = "password_reset".equalsIgnoreCase(purpose);
+        String actionLabel = isReset ? "重置账号密码" : "使用邮箱快捷登录";
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setFrom(from);
+        message.setTo(recipient);
+        message.setSubject(isReset ? ("HighEQ 重置密码验证码：" + code) : ("HighEQ 登录验证码：" + code));
+        message.setText("您好！\n\n"
+                + "您正在 HighEQ " + actionLabel + "。\n\n"
+                + "您的 6 位验证码为：" + code + "（5 分钟内有效，请勿泄露给他人）。\n\n"
+                + "如非本人操作，请忽略此邮件并建议尽快修改密码。");
+        try {
+            sender.send(message);
+        } catch (MailSendException exception) {
+            if (isUnknownRecipient(exception)) {
+                throw new IllegalArgumentException("收件邮箱不存在或未开通，请核对后重试：" + recipient, exception);
+            }
+            throw exception;
+        }
+    }
+
     static String normalizeRecipient(String email) {
         if (email == null || email.isBlank()) throw new IllegalArgumentException("订单缺少接收兑换码的邮箱");
         String recipient = email.trim();

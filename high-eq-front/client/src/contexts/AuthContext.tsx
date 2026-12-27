@@ -29,6 +29,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (username: string, password: string) => Promise<void>;
+  loginWithEmailCode: (email: string, code: string) => Promise<void>;
   register: (
     username: string,
     password: string,
@@ -107,6 +108,20 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
   };
 
   /**
+   * 邮箱验证码快捷登录
+   */
+  const loginWithEmailCode = async (email: string, code: string) => {
+    const response = await authAPI.loginByEmailCode({ email, code });
+    const { token, refreshToken, user: userData } = response.data;
+
+    localStorage.setItem("access_token", token);
+    localStorage.setItem("refresh_token", refreshToken);
+    localStorage.setItem("user", JSON.stringify(userData));
+
+    setUser(userData);
+  };
+
+  /**
    * 注册
    */
   const register = async (
@@ -135,6 +150,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
     isAuthenticated: !!user,
     isLoading,
     login,
+    loginWithEmailCode,
     register,
     logout,
   };

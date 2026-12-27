@@ -6,13 +6,16 @@ import com.highiq.dto.PageResponse;
 import com.highiq.dto.PersonProfileDTO;
 import com.highiq.exception.ProfileLimitExceededException;
 import com.highiq.service.PersonProfileService;
+import com.highiq.service.ProfilePlaybookService;
 import com.highiq.util.JwtUtil;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 人物档案控制器
@@ -25,6 +28,9 @@ public class PersonProfileController {
 
     private final PersonProfileService profileService;
     private final JwtUtil jwtUtil;
+
+    @Autowired(required = false)
+    private ProfilePlaybookService profilePlaybookService;
 
     public PersonProfileController(PersonProfileService profileService, JwtUtil jwtUtil) {
         this.profileService = profileService;
@@ -205,6 +211,44 @@ public class PersonProfileController {
         } catch (Exception e) {
             log.error("Failed to delete profile history", e);
             return ApiResponse.error(500, e.getMessage());
+        }
+    }
+
+    /**
+     * 获取人物沟通攻略卡（《和 TA 相处说明书》）
+     */
+    @GetMapping("/{profileId}/guide")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getProfileGuide(
+            @PathVariable String profileId,
+            @RequestHeader("Authorization") String authHeader) {
+        try {
+            String userId = extractUserId(authHeader);
+            return ResponseEntity.ok(ApiResponse.success("获取成功", profilePlaybookService.getGuide(userId, profileId)));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.error(400, e.getMessage()));
+        } catch (Exception e) {
+            log.error("Failed to get profile guide", e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ApiResponse.error(500, e.getMessage()));
+        }
+    }
+
+    /**
+     * 生成 / 刷新人物沟通攻略卡（Lite / PRO 专属）
+     */
+    @PostMapping("/{profileId}/guide/generate")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> generateProfileGuide(
+            @PathVariable String profileId,
+            @RequestHeader("Authorization") String authHeader) {
+        try {
+            String userId = extractUserId(authHeader);
+            return ResponseEntity.ok(ApiResponse.success("沟通攻略卡已生成", profilePlaybookService.generateGuide(userId, profileId)));
+        } catch (SecurityException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ApiResponse.error(403, e.getMessage()));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.error(400, e.getMessage()));
+        } catch (Exception e) {
+            log.error("Failed to generate profile guide", e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ApiResponse.error(500, "生成攻略卡失败，请稍后重试"));
         }
     }
 
