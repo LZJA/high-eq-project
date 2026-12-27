@@ -29,6 +29,10 @@ import {
 import { UpgradePromptDialog } from "@/components/UpgradePromptDialog";
 import { VoiceInputButton, VoiceTextareaShell, appendVoiceText } from "@/components/VoiceInputButton";
 import {
+  isPresetCompatibleWithProfile,
+  resolveScenarioForProfile,
+} from "@/lib/roleplayProfileMatch";
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -311,16 +315,21 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
 
         if (detailRes?.data) {
           setActiveSession(detailRes.data);
+        } else if (queryProfileId && loadedProfiles.some((p) => p.id === queryProfileId)) {
+          const target = loadedProfiles.find((p) => p.id === queryProfileId)!;
+          const resolved = resolveScenarioForProfile(target, loadedPresets);
+          setSelectedProfileId(target.id);
+          setScenarioTitle(resolved.scenarioTitle);
+          setOpponentRole(resolved.opponentRole);
+          setOpponentPersona(resolved.opponentPersona);
+          setUserGoal(resolved.userGoal);
+          setDifficulty(resolved.difficulty);
+          if (resolved.matchedPreset) {
+            setActiveCategory(resolved.matchedPreset.badge);
+          }
+          setCustomExpanded(true);
         } else if (loadedPresets.length > 0 && !scenarioTitle) {
           applyPreset(loadedPresets[0]);
-        }
-
-        if (queryProfileId && loadedProfiles.some((p) => p.id === queryProfileId)) {
-          const target = loadedProfiles.find((p) => p.id === queryProfileId)!;
-          setSelectedProfileId(target.id);
-          setOpponentRole(target.relationship ? `${target.name}（${target.relationship}）` : target.name);
-          if (target.personality) setOpponentPersona(target.personality);
-          setCustomExpanded(true);
         }
       })
       .finally(() => {
@@ -338,6 +347,23 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
   }, [activeSession?.messages?.length, pendingUserText, activeSession?.status]);
 
   const applyPreset = (p: RoleplayPreset) => {
+    const currentProfile = selectedProfileId
+      ? profiles.find((item) => item.id === selectedProfileId)
+      : null;
+
+    if (currentProfile) {
+      if (isPresetCompatibleWithProfile(p, currentProfile)) {
+        // 关系相容：保留所选人物档案的称呼与性格，仅同步场景主题与目标
+        setScenarioTitle(p.title.replace(/伴侣|领导|客户|亲戚\s*\/\s*朋友|暧昧对象/, currentProfile.name));
+        setUserGoal(p.userGoal);
+        setDifficulty(p.difficulty);
+        return;
+      }
+      // 关系冲突（例如选了「伴侣」档案又点了「找领导谈涨薪」）：自动解绑避免违和
+      setSelectedProfileId("");
+      toast.info(`已切换为「${p.title}」默认对手，如需用「${currentProfile.name}」演练可在下方重新绑定`);
+    }
+
     setScenarioTitle(p.title);
     setOpponentRole(p.opponentRole);
     setOpponentPersona(p.opponentPersona);
@@ -350,10 +376,24 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
     setSelectedProfileId(cleanId);
     const matched = profiles.find((p) => p.id === cleanId);
     if (matched) {
-      setOpponentRole(matched.relationship ? `${matched.name}（${matched.relationship}）` : matched.name);
-      if (matched.personality) {
-        setOpponentPersona(matched.personality);
+      const resolved = resolveScenarioForProfile(matched, presets);
+      setScenarioTitle(resolved.scenarioTitle);
+      setOpponentRole(resolved.opponentRole);
+      setOpponentPersona(resolved.opponentPersona);
+      setUserGoal(resolved.userGoal);
+      setDifficulty(resolved.difficulty);
+      if (resolved.matchedPreset) {
+        setActiveCategory(resolved.matchedPreset.badge);
       }
+      toast.success(`已为「${matched.name}」自动匹配对应演练主题与目标`);
+    } else if (presets.length > 0) {
+      // 取消绑定档案时，还原为当前高亮预设或默认第一个预设
+      const fallback = presets[0];
+      setScenarioTitle(fallback.title);
+      setOpponentRole(fallback.opponentRole);
+      setOpponentPersona(fallback.opponentPersona);
+      setUserGoal(fallback.userGoal);
+      setDifficulty(fallback.difficulty);
     }
   };
 
@@ -1160,11 +1200,11 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
                       >
                         <Textarea
                           id="rp-persona"
-                          rows={2}
+                          rows={3}
                           value={opponentPersona}
                           onChange={(e) => setOpponentPersona(e.target.value)}
                           placeholder="描述对方平时怎么说话、最在意什么…"
-                          className="resize-none rounded-xl pb-10 text-base sm:text-sm"
+                          className="resize-none rounded-xl pr-11 pb-11 text-base leading-relaxed sm:text-sm"
                         />
                       </VoiceTextareaShell>
                     </div>
