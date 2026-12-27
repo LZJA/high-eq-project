@@ -1,0 +1,22 @@
+high-eq-backend/src/test/java/com/highiq/service/ProfilePlaybookServiceTest.java
+  s_4313e507745c22::t_b11f1fac3e8cdd 22,72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.41",
+  "base_commit_sha": "1aa4276ce8d671df5364260095877b6e7a0615ea",
+  "prompts": {},
+  "sessions": {
+    "s_4313e507745c22": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "9e4ef863-3d99-46b1-ae03-c94a7d6d7236",
+        "model": "gemini-4-neon-high"
+      },
+      "human_author": "lizijian <lizijian@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,devops.console.sdtyun.com,sd"
+      }
+    }
+  }
+}
