@@ -1,0 +1,27 @@
+high-eq-front/client/src/lib/roleplayProfileMatch.ts
+  s_4313e507745c22::t_647b3a2c6ee5ca 1-104
+high-eq-front/client/src/lib/roleplayProfileMatch.test.ts
+  s_4313e507745c22::t_38ba59680957ec 1-57
+high-eq-front/client/src/pages/RoleplayPractice.tsx
+  s_4313e507745c22::t_437aefbaee4169 32-34,318,320,322-329,331-332,350-366,379-386,388-396,1203,1207
+  s_4313e507745c22::t_7a59aac82bedbf 31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.41",
+  "base_commit_sha": "e648d789c73980e9639db69f21a17689f3dab4be",
+  "prompts": {},
+  "sessions": {
+    "s_4313e507745c22": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "9e4ef863-3d99-46b1-ae03-c94a7d6d7236",
+        "model": "gemini-4-neon-high"
+      },
+      "human_author": "lizijian <lizijian@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,devops.console.sdtyun.com,sd"
+      }
+    }
+  }
+}
