@@ -23,10 +23,10 @@ import java.util.function.Consumer;
 @Service
 public class AiService {
     public static final int DEFAULT_REPLY_COUNT = 5;
-    private static final int REPLY_MAX_TOKENS = 2100;
-    private static final int ADVANCED_REPLY_MAX_TOKENS = 2250;
-    private static final int PRO_REPLY_MAX_TOKENS = 2600;
-    private static final int REFINE_MAX_TOKENS = 420;
+    private static final int REPLY_MAX_TOKENS = 2600;
+    private static final int ADVANCED_REPLY_MAX_TOKENS = 3200;
+    private static final int PRO_REPLY_MAX_TOKENS = 3800;
+    private static final int REFINE_MAX_TOKENS = 600;
 
     public static String resolveAnalysisTier(String requestedModel) {
         com.highiq.enums.AiModel resolved = com.highiq.enums.AiModel.fromId(requestedModel);
@@ -58,10 +58,11 @@ public class AiService {
                     "     * nextMoveIfWarm：22-65字「下一步预演（若对方松口/顺着聊）」，直接给出顺势推进关系的下一句接话\n";
         }
         if ("advanced".equals(analysisTier)) {
-            return "   - 【高级诊断专属字段】：\n" +
-                    "     * timingAdvice：14-35字具体发送时机与节奏建议（如「隔几分钟再回更从容，发完别急着二次解释」）\n" +
+            return "   - 【高级诊断专属字段（务必给出具体可落地的操作建议）】：\n" +
+                    "     * timingAdvice：14-35字具体发送时机与节奏建议（如「隔 3-5 分钟再回更从容，发完别急着二次解释」）\n" +
                     "     * topPickIndex：整数 0-4，指出 5 条中最稳妥、最推荐先发的那一条下标\n" +
-                    "     * topPickReason：12-30字说明为什么这一条最稳妥\n";
+                    "     * topPickReason：14-32字说明为什么这一条最稳妥\n" +
+                    "     * nextMoveIfCold：22-60字「兜底预案（若对方冷淡/追问/反驳）」，直接给出下一句能发的高情商接话\n";
         }
         return "";
     }
@@ -71,7 +72,7 @@ public class AiService {
             return "{\"emotion\":\"\",\"subtext\":\"\",\"warning\":\"\",\"powerDynamic\":\"\",\"strategySteps\":[\"看破意图：\",\"定出招：\",\"压像真人：\"],\"timingAdvice\":\"\",\"topPickIndex\":0,\"topPickReason\":\"\",\"nextMoveIfCold\":\"\",\"nextMoveIfWarm\":\"\",\"memoryCategory\":\"\",\"memoryContent\":\"\"}";
         }
         if ("advanced".equals(analysisTier)) {
-            return "{\"emotion\":\"\",\"subtext\":\"\",\"warning\":\"\",\"timingAdvice\":\"\",\"topPickIndex\":0,\"topPickReason\":\"\",\"memoryCategory\":\"\",\"memoryContent\":\"\"}";
+            return "{\"emotion\":\"\",\"subtext\":\"\",\"warning\":\"\",\"timingAdvice\":\"\",\"topPickIndex\":0,\"topPickReason\":\"\",\"nextMoveIfCold\":\"\",\"memoryCategory\":\"\",\"memoryContent\":\"\"}";
         }
         return "{\"emotion\":\"\",\"subtext\":\"\",\"warning\":\"\",\"memoryCategory\":\"\",\"memoryContent\":\"\"}";
     }
@@ -781,6 +782,7 @@ public class AiService {
         requestBody.put("model", requestedModel);
         requestBody.put("temperature", temperature);
         requestBody.put("max_tokens", maxTokensOverride == null ? maxTokens : maxTokensOverride);
+        requestBody.put("thinking", Map.of("type", "disabled"));
         requestBody.put("stream", true);
 
         List<Map<String, String>> messages = new ArrayList<>();
@@ -837,6 +839,7 @@ public class AiService {
         requestBody.put("model", requestedModel);
         requestBody.put("temperature", temperature);
         requestBody.put("max_tokens", maxTokensOverride == null ? maxTokens : maxTokensOverride);
+        requestBody.put("thinking", Map.of("type", "disabled"));
 
         List<Map<String, String>> messages = new ArrayList<>();
         Map<String, String> message = new HashMap<>();

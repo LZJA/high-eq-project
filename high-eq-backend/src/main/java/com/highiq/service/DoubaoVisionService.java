@@ -150,7 +150,8 @@ public class DoubaoVisionService {
         requestBody.put("model", model);
         requestBody.put("messages", messages);
         requestBody.put("temperature", 0.7);
-        requestBody.put("max_tokens", 2000);
+        requestBody.put("max_tokens", 3800);
+        requestBody.put("thinking", Map.of("type", "disabled"));
 
         log.info("Calling Doubao API: {}", apiUrl + "/chat/completions");
 
@@ -184,7 +185,8 @@ public class DoubaoVisionService {
         requestBody.put("model", model);
         requestBody.put("messages", messages);
         requestBody.put("temperature", 0.7);
-        requestBody.put("max_tokens", maxTokensOverride == null ? 2100 : maxTokensOverride);
+        requestBody.put("max_tokens", maxTokensOverride == null ? 3800 : maxTokensOverride);
+        requestBody.put("thinking", Map.of("type", "disabled"));
         requestBody.put("stream", true);
 
         log.info("Streaming Doubao API: {} (model={})", apiUrl + "/chat/completions", model);

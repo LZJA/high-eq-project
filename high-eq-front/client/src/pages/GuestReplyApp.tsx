@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "sonner";
-import { Check, LogIn, Plus, X, Zap } from "lucide-react";
+import { Check, Crown, LogIn, Plus, Sparkles, X, Zap } from "lucide-react";
 import { createGuestChatSession } from "@/lib/guestReplyChat";
 import { consumeHomeReplyDraft, saveHomeReplyDraft } from "@/lib/homeDraft";
 import { BrandMark, IconCompose, IconScreenshot, IllustrationEmptyReplies } from "@/components/icons/BrandIcons";
@@ -789,6 +789,41 @@ export default function GuestReplyApp() {
                     />
                   )}
                 </ReplyDeck>
+
+                <div className="rounded-2xl border border-tone-purple-border bg-gradient-to-r from-tone-purple-soft/55 via-card to-tone-indigo-soft/45 p-3.5 sm:p-4">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-tone-purple-border bg-tone-purple-soft px-2 py-0.5 text-[11px] font-semibold text-tone-purple">
+                          <Crown className="size-3" />
+                          PRO 专家军师
+                        </span>
+                        <span className="text-xs font-semibold text-foreground">
+                          想看局势博弈拆解 + 3 步推演 + 下一步反应预演？
+                        </span>
+                      </div>
+                      <p className="text-xs leading-5 text-muted-foreground">
+                        10 秒极简注册立送 2 次 PRO 专家军师（0 点体验）+ 2 次聊天截图识别，当前回复结果自动带过去对比。
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() =>
+                        openQuickAuth({
+                          mode: "register",
+                          title: "注册立领 2 次 PRO 专家军师体验",
+                          description: "解锁局势博弈拆解、3 步军师推演与冷/暖反应预演，自动保留当前这轮对话",
+                          perk: "新用户免费赠 2 次 PRO 专家军师 + 2 次截图识别 + 每日 5 点额度",
+                        })
+                      }
+                      className="h-9 shrink-0 gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-medium text-primary-foreground shadow-none hover:bg-primary/90"
+                    >
+                      <Sparkles className="size-3.5" />
+                      <span>注册免费领 2 次 PRO 拆局</span>
+                    </Button>
+                  </div>
+                </div>
               </div>
             )}
           </section>

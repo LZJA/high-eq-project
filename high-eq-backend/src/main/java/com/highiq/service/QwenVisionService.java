@@ -148,7 +148,7 @@ public class QwenVisionService {
         requestBody.put("model", AiModel.QWEN3_VL_PLUS.getId());
         requestBody.put("messages", messages);
         requestBody.put("temperature", 0.7);
-        requestBody.put("max_tokens", 2000);
+        requestBody.put("max_tokens", 3200);
 
         return webClient.post()
                 .uri(apiUrl + "/chat/completions")

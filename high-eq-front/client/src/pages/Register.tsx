@@ -87,7 +87,7 @@ export default function Register() {
 
           <div className="mb-5 flex items-start gap-2 rounded-xl border border-tone-indigo-border bg-tone-indigo-soft/75 px-3 py-2.5 text-xs leading-5 text-tone-indigo">
             <Sparkles className="mt-0.5 size-3.5 shrink-0" />
-            <span>注册即赠 2 次聊天截图识别体验 + 每日 5 点免费额度 + 单条微调与话术收藏</span>
+            <span>注册即赠 2 次 PRO 专家军师体验 + 2 次聊天截图识别 + 每日 5 点免费额度</span>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">

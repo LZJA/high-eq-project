@@ -35,7 +35,7 @@ export function QuickAuthDialog({
   defaultMode = "register",
   title,
   description,
-  perkHighlight = "注册即送 2 次聊天截图识别体验 + 每日 5 点免费额度",
+  perkHighlight = "注册即送 2 次 PRO 专家军师 + 2 次截图识别 + 每日 5 点额度",
   onSuccess,
 }: QuickAuthDialogProps) {
   const { register, login } = useAuth();

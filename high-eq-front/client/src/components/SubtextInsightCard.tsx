@@ -90,12 +90,12 @@ export function SubtextInsightCard({
 
   const isRewrite = mode === "rewrite";
   const hasProFields = Boolean(
-    powerDynamic || strategySteps.length > 0 || nextMoveIfCold || nextMoveIfWarm,
+    powerDynamic || strategySteps.length > 0 || (nextMoveIfCold && nextMoveIfWarm),
   );
   const tier: "pro" | "advanced" | "basic" =
     insight.analysisTier === "pro" || hasProFields
       ? "pro"
-      : insight.analysisTier === "advanced" || Boolean(timingAdvice)
+      : insight.analysisTier === "advanced" || Boolean(timingAdvice || nextMoveIfCold)
         ? "advanced"
         : "basic";
 
@@ -276,13 +276,19 @@ export function SubtextInsightCard({
           </div>
         )}
 
-        {/* PRO: 下一步反应预演（冷/暖双分支 + 一键复制预案话术） */}
+        {/* Advanced / PRO: 下一步反应预演（PRO 双分支 / 高级单分支兜底 + 一键复制预案话术） */}
         {(nextMoveIfCold || nextMoveIfWarm) && (
           <div className="space-y-1.5 pt-0.5">
             <div className="text-[11px] font-semibold text-muted-foreground">
-              发出去之后，对方下一步反应预演：
+              {nextMoveIfCold && nextMoveIfWarm
+                ? "发出去之后，对方下一步反应预演："
+                : "发出去之后，对方若冷场或追问怎么接："}
             </div>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div
+              className={`grid grid-cols-1 gap-2 ${
+                nextMoveIfCold && nextMoveIfWarm ? "sm:grid-cols-2" : ""
+              }`}
+            >
               {nextMoveIfCold && (
                 <div className="flex flex-col justify-between gap-2 rounded-xl border border-tone-neutral-border bg-card/90 p-2.5">
                   <div className="space-y-1">
