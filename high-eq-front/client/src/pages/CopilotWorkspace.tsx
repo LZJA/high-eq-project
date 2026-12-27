@@ -19,6 +19,8 @@ import {
   MoreHorizontal,
   Trash2,
   SlidersHorizontal,
+  Crown,
+  Sparkles,
 } from "lucide-react";
 import {
   profileAPI,
@@ -247,6 +249,7 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
     isUnlimited,
     tier,
     freeVisionTrialRemaining,
+    freeProTrialRemaining,
     refresh: refreshQuota,
   } = useQuota();
   const { showBanner: showPwaBanner, dismissBanner: dismissPwaBanner, triggerInstall: triggerPwaInstall } = usePwaInstall();
@@ -364,18 +367,26 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
   const selectedModelCost = selectedModel?.costPoints ?? 1;
   const canUseImageModels = tier === "lite" || tier === "pro";
   const canUseScreenshot = canUseImageModels || freeVisionTrialRemaining > 0;
+  const isProModelSelected = modelPreference === "doubao-seed-2.0-pro";
+  const isUsingFreeProTrial =
+    isProModelSelected && tier !== "pro" && freeProTrialRemaining > 0;
 
   const effectiveRoleBackground = selectedProfile
     ? buildProfileRoleBackground(selectedProfile)
     : roleBackground.trim() || "日常聊天对象";
 
-  // Keep model valid for current tier
+  // Keep model valid for current tier (allowing PRO model while free PRO trials remain)
   useEffect(() => {
     const current = AI_MODELS.find((m) => m.value === modelPreference);
-    if (!isQuotaLoading && current && tier && !current.tier.includes(tier as "free" | "lite" | "pro")) {
-      setModelPreference("deepseek-v4-flash");
+    if (!isQuotaLoading && current && tier) {
+      const allowedByTier = current.tier.includes(tier as "free" | "lite" | "pro");
+      const allowedByProTrial =
+        current.value === "doubao-seed-2.0-pro" && tier !== "pro" && freeProTrialRemaining > 0;
+      if (!allowedByTier && !allowedByProTrial) {
+        setModelPreference(tier === "lite" ? "deepseek-v4-pro" : "deepseek-v4-flash");
+      }
     }
-  }, [tier, modelPreference, isQuotaLoading]);
+  }, [tier, modelPreference, isQuotaLoading, freeProTrialRemaining]);
 
   useEffect(() => {
     const isTextInputFocused = () => {
@@ -877,7 +888,7 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
       }
     }
 
-    if (!isUnlimited && hookRemainingQuota < selectedModelCost) {
+    if (!isUnlimited && !isUsingFreeProTrial && hookRemainingQuota < selectedModelCost) {
       openUpgrade(
         "quota",
         `当前需要 ${selectedModelCost} 点，今日剩余 ${hookRemainingQuota} 点。升级后每日享 60～150 点，核账后直通生效。`,
@@ -1037,11 +1048,15 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
       }
 
       setStage(
-        autoLinkedCopiedReply
-          ? "已衔接上次复制的回复，正在拆解对方潜台词…"
-          : mode === "rewrite"
-            ? "正在诊断原草稿语气风险…"
-            : "正在拆解对方潜台词…",
+        isProModelSelected
+          ? mode === "rewrite"
+            ? "PRO 专家军师正在拆解局势与草稿风险…"
+            : "PRO 专家军师正在拆解局势与博弈筹码…"
+          : autoLinkedCopiedReply
+            ? "已衔接上次复制的回复，正在拆解对方潜台词…"
+            : mode === "rewrite"
+              ? "正在诊断原草稿语气风险…"
+              : "正在拆解对方潜台词…",
       );
       const res = await replyChatAPI.generateSuggestionsStream(
         targetSessionId!,
@@ -1171,14 +1186,21 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
     }
   };
 
-  const handleRegenerate = async (supplementNote?: string) => {
+  const handleRegenerate = async (supplementNote?: string, modelOverride?: string) => {
     if (!activeSessionId || busy) return;
-    if (!isUnlimited && hookRemainingQuota < selectedModelCost) {
+    const effectiveModel = modelOverride || modelPreference;
+    const effectiveModelObj = AI_MODELS.find((m) => m.value === effectiveModel);
+    const effectiveCost = effectiveModelObj?.costPoints ?? selectedModelCost;
+    const effectiveIsPro = effectiveModel === "doubao-seed-2.0-pro";
+    const effectiveIsFreeProTrial =
+      effectiveIsPro && tier !== "pro" && freeProTrialRemaining > 0;
+
+    if (!isUnlimited && !effectiveIsFreeProTrial && hookRemainingQuota < effectiveCost) {
       openUpgrade(
         "quota",
         supplementNote
-          ? `按补充重写需要 ${selectedModelCost} 点，当前剩余 ${hookRemainingQuota} 点`
-          : `换一批需要 ${selectedModelCost} 点，当前剩余 ${hookRemainingQuota} 点`,
+          ? `按补充重写需要 ${effectiveCost} 点，当前剩余 ${hookRemainingQuota} 点`
+          : `换一批需要 ${effectiveCost} 点，当前剩余 ${hookRemainingQuota} 点`,
       );
       return;
     }
@@ -1196,7 +1218,7 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
     const prevFirstSuggestionId = suggestions[0]?.id ?? null;
     const regeneratePayload = {
       userIntent: mergedIntent,
-      modelPreference,
+      modelPreference: effectiveModel,
       excludeSuggestionIds: suggestions.map((s) => s.id),
       mode: phase,
       draftReply: lastDraft || undefined,
@@ -1233,11 +1255,26 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
       );
       await refreshQuota();
       toast.success(
-        successMsg || (trimmedSupplement ? "已按你的补充想法重新生成" : "已为你换了一批新角度"),
+        successMsg ||
+          (modelOverride === "doubao-seed-2.0-pro"
+            ? "PRO 专家军师同题拆局完成，可点「← 上一批」直接对比差距"
+            : trimmedSupplement
+              ? "已按你的补充想法重新生成"
+              : "已为你换了一批新角度"),
       );
     };
 
-    setStage(trimmedSupplement ? "正在结合你的补充想法重新构思…" : "正在换个角度重新构思 5 条回复…");
+    setStage(
+      modelOverride === "doubao-seed-2.0-pro"
+        ? "PRO 专家军师正在同题深度拆局，对比差距立现…"
+        : effectiveIsPro
+          ? trimmedSupplement
+            ? "PRO 专家军师正在结合你的补充重新拆局…"
+            : "PRO 专家军师正在换个角度重新拆局推演…"
+          : trimmedSupplement
+            ? "正在结合你的补充想法重新构思…"
+            : "正在换个角度重新构思 5 条回复…",
+    );
     setStreamingInsight(null);
     setStreamingSuggestions([]);
     setIsRegenerating(true);
@@ -2713,7 +2750,11 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                         <IconCompose className="size-4" />
                         <span>
                           {failed ? "重试" : mode === "rewrite" ? "润色草稿" : "生成回复"} ·{" "}
-                          {isUnlimited ? "不限量" : selectedModelCost + " 点"}
+                          {isUsingFreeProTrial
+                            ? `PRO 免费体验（剩 ${freeProTrialRemaining} 次）`
+                            : isUnlimited
+                              ? "不限量"
+                              : selectedModelCost + " 点"}
                         </span>
                         <span className="ml-1 hidden text-[11px] opacity-75 sm:inline">⌘↵</span>
                       </>
@@ -2979,7 +3020,9 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                               <span>
                                 {isRegenerating
                                   ? "生成中..."
-                                  : "换一批 · " + (isUnlimited ? "不限量" : selectedModelCost + " 点")}
+                                  : isUsingFreeProTrial
+                                    ? `换一批 · PRO 免费体验（剩 ${freeProTrialRemaining} 次）`
+                                    : "换一批 · " + (isUnlimited ? "不限量" : selectedModelCost + " 点")}
                               </span>
                             </Button>
                           </div>
@@ -3066,7 +3109,9 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                                 <span>
                                   {isRegenerating
                                     ? "正在重写…"
-                                    : `按补充重写 · ${isUnlimited ? "不限量" : selectedModelCost + " 点"}`}
+                                    : isUsingFreeProTrial
+                                      ? `按补充重写 · PRO 免费体验（剩 ${freeProTrialRemaining} 次）`
+                                      : `按补充重写 · ${isUnlimited ? "不限量" : selectedModelCost + " 点"}`}
                                 </span>
                               </Button>
                             </div>
@@ -3117,6 +3162,8 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                           key={suggestion.id}
                           suggestion={suggestion}
                           shortcutIndex={index + 1}
+                          isTopPick={latestInsight?.topPickIndex === index}
+                          topPickReason={latestInsight?.topPickReason}
                           onCopy={() => handleCopySuggestion(suggestion)}
                           original={originals[suggestion.id]}
                           onChangeVersion={changeVersion}
@@ -3131,6 +3178,66 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
                         />
                       )}
                     </ReplyDeck>
+
+                    {/* 同题 PRO 专家军师对比入口（非 PRO 结果时展示，支持 0 点体验或一键升级） */}
+                    {activeSessionId &&
+                      activeSession?.status !== "completed" &&
+                      !suggestions.some((s) => s.isAdopted) &&
+                      latestInsight?.analysisTier !== "pro" && (
+                        <div className="rounded-2xl border border-tone-purple-border bg-gradient-to-r from-tone-purple-soft/55 via-card to-tone-indigo-soft/45 p-3.5 sm:p-4">
+                          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <div className="min-w-0 space-y-1">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="inline-flex items-center gap-1 rounded-full border border-tone-purple-border bg-tone-purple-soft px-2 py-0.5 text-[11px] font-semibold text-tone-purple">
+                                  <Crown className="size-3" />
+                                  PRO 专家军师
+                                </span>
+                                <span className="text-xs font-semibold text-foreground">
+                                  想看更深一层的局势拆解与应对预案？
+                                </span>
+                              </div>
+                              <p className="text-xs leading-5 text-muted-foreground">
+                                同题重拆并保留当前批次随时切换对比：新增「局势博弈筹码 + 3 步军师推演 + 本轮最稳首选 + 对方冷/暖反应预演」。
+                              </p>
+                            </div>
+                            {tier === "pro" ? (
+                              <Button
+                                type="button"
+                                size="sm"
+                                disabled={busy}
+                                onClick={() => void handleRegenerate(undefined, "doubao-seed-2.0-pro")}
+                                className="h-9 shrink-0 gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-medium text-primary-foreground shadow-none hover:bg-primary/90"
+                              >
+                                <Sparkles className="size-3.5" />
+                                <span>PRO 军师同题重拆 · 8 点</span>
+                              </Button>
+                            ) : freeProTrialRemaining > 0 ? (
+                              <Button
+                                type="button"
+                                size="sm"
+                                disabled={busy}
+                                onClick={() => void handleRegenerate(undefined, "doubao-seed-2.0-pro")}
+                                className="h-9 shrink-0 gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-medium text-primary-foreground shadow-none hover:bg-primary/90"
+                              >
+                                <Sparkles className="size-3.5" />
+                                <span>免费 PRO 拆局对比（剩 {freeProTrialRemaining} 次）</span>
+                              </Button>
+                            ) : (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={busy}
+                                onClick={() => openUpgrade("model_pro")}
+                                className="h-9 shrink-0 gap-1.5 rounded-xl border-tone-purple-border bg-card px-3.5 text-xs font-medium text-tone-purple shadow-none hover:bg-tone-purple-soft"
+                              >
+                                <Crown className="size-3.5" />
+                                <span>解锁 PRO 专家军师</span>
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+                      )}
 
                     {/* 底部轻量入口：看完 5 条仍不满意时一键展开顶部补充重写框 */}
                     {activeSessionId &&

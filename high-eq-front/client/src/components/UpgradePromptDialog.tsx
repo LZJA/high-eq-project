@@ -41,8 +41,8 @@ const REASON_COPY: Record<
     recommended: "lite",
   },
   model_pro: {
-    title: "解锁 PRO 专业深度共情模型",
-    subtitle: "适合高难度职场博弈、重要关系修复，每日 150 点 + 无限人物档案",
+    title: "解锁 PRO 专家军师模式",
+    subtitle: "局势博弈拆解 + 3 步军师推演 + 发送时机 + 下一步冷/暖反应预演，每日 150 点 + 无限人物档案",
     recommended: "pro",
   },
   general: {

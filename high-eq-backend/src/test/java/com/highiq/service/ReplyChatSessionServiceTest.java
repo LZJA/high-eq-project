@@ -25,7 +25,11 @@ import java.util.Comparator;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -130,5 +134,51 @@ class ReplyChatSessionServiceTest {
             assertEquals(inputs[i][1], dto.getMessages().get(i).getContent());
         }
         assertEquals(3, session.getTurnCount());
+    }
+
+    @Test
+    void checkModelAndQuotaUsesFreeProTrialWithoutConsumingDailyPoints() {
+        when(quotaService.isModelAvailable("user-1", "doubao-seed-2.0-pro")).thenReturn(false);
+        when(quotaService.consumeFreeProTrial("user-1", "生成回复")).thenReturn(true);
+
+        service.checkModelAndQuota("user-1", "doubao-seed-2.0-pro", "生成回复");
+
+        verify(quotaService).consumeFreeProTrial("user-1", "生成回复");
+        verify(quotaService, never()).checkAndConsumeQuota(any(), any(), any());
+    }
+
+    @Test
+    void checkModelAndQuotaRejectsProModelWhenNoFreeTrialLeft() {
+        when(quotaService.isModelAvailable("user-1", "doubao-seed-2.0-pro")).thenReturn(false);
+        when(quotaService.consumeFreeProTrial("user-1", "生成回复")).thenReturn(false);
+
+        assertThrows(RuntimeException.class,
+                () -> service.checkModelAndQuota("user-1", "doubao-seed-2.0-pro", "生成回复"));
+    }
+
+    @Test
+    void buildContextBadgesSurfacesActivePersonalizationSignals() {
+        ReplyChatSession session = ReplyChatSession.builder()
+                .id("session-1")
+                .personProfileId("profile-1")
+                .roleBackground("林总，领导，偏严谨")
+                .build();
+        List<ReplyChatMessage> messages = List.of(
+                ReplyChatMessage.builder().role("opponent").content("下周前给我").build(),
+                ReplyChatMessage.builder().role("user").content("收到，我先对齐框架").build()
+        );
+        String talkTypeContext = "用户 TalkType 沟通人格：温和战略家（WSC）\n"
+                + "回复长度：极简；立场：平衡\n"
+                + "已确认的关系记忆（雷区忌讳）：【务必避开】不喜欢拖延汇报\n"
+                + "已确认的关系记忆（喜好偏好）：喜欢先说结论";
+
+        List<String> badges = service.buildContextBadges(session, messages, talkTypeContext, "偏极简短句");
+
+        assertTrue(badges.contains("人物档案：林总"));
+        assertTrue(badges.contains("关系记忆（2条）"));
+        assertTrue(badges.contains("TalkType 沟通人格"));
+        assertTrue(badges.contains("个人风格偏好"));
+        assertTrue(badges.contains("多轮脉络（2条）"));
+        assertTrue(badges.contains("历史口癖适配"));
     }
 }

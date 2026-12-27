@@ -11,6 +11,7 @@ interface QuotaContextType {
   remainingQuota: number;
   isUnlimited: boolean;
   freeVisionTrialRemaining: number;
+  freeProTrialRemaining: number;
   refresh: () => Promise<void>;
 }
 
@@ -85,6 +86,8 @@ export function QuotaProvider({ children }: { children: ReactNode }) {
   const isUnlimited = quota?.isUnlimited ?? false;
   const freeVisionTrialRemaining =
     tier === 'free' ? (quota?.freeVisionTrialRemaining ?? 0) : -1;
+  const freeProTrialRemaining =
+    tier !== 'pro' ? (quota?.freeProTrialRemaining ?? 0) : -1;
 
   return (
     <QuotaContext.Provider
@@ -96,6 +99,7 @@ export function QuotaProvider({ children }: { children: ReactNode }) {
         remainingQuota,
         isUnlimited,
         freeVisionTrialRemaining,
+        freeProTrialRemaining,
         refresh: loadQuota,
       }}
     >

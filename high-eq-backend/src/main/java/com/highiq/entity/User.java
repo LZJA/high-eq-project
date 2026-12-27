@@ -51,6 +51,8 @@ public class User {
 
     private Integer freeVisionTrialUsed;  // 免费用户已使用的聊天截图识别体验次数
 
+    private Integer freeProTrialUsed;     // 非PRO用户已使用的PRO专家军师体验次数
+
     private String currentToken;          // 当前有效token，用于互踢
 
     private String role;                  // 用户角色: USER/ADMIN

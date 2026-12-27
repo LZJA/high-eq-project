@@ -24,7 +24,57 @@ import java.util.function.Consumer;
 public class AiService {
     public static final int DEFAULT_REPLY_COUNT = 5;
     private static final int REPLY_MAX_TOKENS = 2100;
+    private static final int ADVANCED_REPLY_MAX_TOKENS = 2250;
+    private static final int PRO_REPLY_MAX_TOKENS = 2600;
     private static final int REFINE_MAX_TOKENS = 420;
+
+    public static String resolveAnalysisTier(String requestedModel) {
+        com.highiq.enums.AiModel resolved = com.highiq.enums.AiModel.fromId(requestedModel);
+        if (resolved == com.highiq.enums.AiModel.DOUBAO_SEED_2_PRO) {
+            return "pro";
+        }
+        if (resolved == com.highiq.enums.AiModel.DEEPSEEK_V4_PRO
+                || resolved == com.highiq.enums.AiModel.QWEN3_VL_PLUS) {
+            return "advanced";
+        }
+        return "basic";
+    }
+
+    private int maxTokensForTier(String analysisTier) {
+        if ("pro".equals(analysisTier)) return PRO_REPLY_MAX_TOKENS;
+        if ("advanced".equals(analysisTier)) return ADVANCED_REPLY_MAX_TOKENS;
+        return REPLY_MAX_TOKENS;
+    }
+
+    private String tierInsightRequirements(String analysisTier) {
+        if ("pro".equals(analysisTier)) {
+            return "   - 【PRO 专家军师专属字段（务必深入犀利、拒绝空泛套话）】：\n" +
+                    "     * powerDynamic：20-52字「局势与博弈拆解」，点破对方真实筹码、当前谁在主导节奏、以及怎么回能不掉价或拉近距离\n" +
+                    "     * strategySteps：严格 3 条字符串的 JSON 数组（每条 14-34 字），依次以「看破意图：」「定出招：」「压像真人：」开头，给出军师 3 步推演\n" +
+                    "     * timingAdvice：14-35字具体发送时机与节奏建议（如「建议隔 3-5 分钟再回，别秒回显太急，发完别再补解释」）\n" +
+                    "     * topPickIndex：整数 0-4，指出 5 条中最稳妥、最推荐先发的那一条下标\n" +
+                    "     * topPickReason：14-34字说明为什么这一条是本轮最稳首选\n" +
+                    "     * nextMoveIfCold：22-65字「下一步预演（若对方冷淡/施压/反问）」，直接给出下一句能发的高情商接话\n" +
+                    "     * nextMoveIfWarm：22-65字「下一步预演（若对方松口/顺着聊）」，直接给出顺势推进关系的下一句接话\n";
+        }
+        if ("advanced".equals(analysisTier)) {
+            return "   - 【高级诊断专属字段】：\n" +
+                    "     * timingAdvice：14-35字具体发送时机与节奏建议（如「隔几分钟再回更从容，发完别急着二次解释」）\n" +
+                    "     * topPickIndex：整数 0-4，指出 5 条中最稳妥、最推荐先发的那一条下标\n" +
+                    "     * topPickReason：12-30字说明为什么这一条最稳妥\n";
+        }
+        return "";
+    }
+
+    private String insightJsonTemplate(String analysisTier) {
+        if ("pro".equals(analysisTier)) {
+            return "{\"emotion\":\"\",\"subtext\":\"\",\"warning\":\"\",\"powerDynamic\":\"\",\"strategySteps\":[\"看破意图：\",\"定出招：\",\"压像真人：\"],\"timingAdvice\":\"\",\"topPickIndex\":0,\"topPickReason\":\"\",\"nextMoveIfCold\":\"\",\"nextMoveIfWarm\":\"\",\"memoryCategory\":\"\",\"memoryContent\":\"\"}";
+        }
+        if ("advanced".equals(analysisTier)) {
+            return "{\"emotion\":\"\",\"subtext\":\"\",\"warning\":\"\",\"timingAdvice\":\"\",\"topPickIndex\":0,\"topPickReason\":\"\",\"memoryCategory\":\"\",\"memoryContent\":\"\"}";
+        }
+        return "{\"emotion\":\"\",\"subtext\":\"\",\"warning\":\"\",\"memoryCategory\":\"\",\"memoryContent\":\"\"}";
+    }
 
     private static final String HUMAN_WECHAT_WRITING_RULES =
             "# 真实微信聊天去 AI 味规范（最高优先级）\n" +
@@ -97,7 +147,8 @@ public class AiService {
             String talkTypeContext,
             String requestedModel) {
         try {
-            String prompt = buildReplyWithInsightPrompt(chatContent, roleBackground, userIntent, talkTypeContext, DEFAULT_REPLY_COUNT);
+            String analysisTier = resolveAnalysisTier(requestedModel);
+            String prompt = buildReplyWithInsightPrompt(chatContent, roleBackground, userIntent, talkTypeContext, DEFAULT_REPLY_COUNT, analysisTier);
             return callAndParseStructured(prompt, requestedModel, DEFAULT_REPLY_COUNT);
         } catch (Exception e) {
             log.error("Failed to generate replies with insight", e);
@@ -114,7 +165,8 @@ public class AiService {
             Consumer<SubtextInsightDTO> onInsight,
             Consumer<Map<String, String>> onSuggestion) {
         try {
-            String prompt = buildReplyWithInsightPrompt(chatContent, roleBackground, userIntent, talkTypeContext, DEFAULT_REPLY_COUNT);
+            String analysisTier = resolveAnalysisTier(requestedModel);
+            String prompt = buildReplyWithInsightPrompt(chatContent, roleBackground, userIntent, talkTypeContext, DEFAULT_REPLY_COUNT, analysisTier);
             return callAndParseStructuredStream(prompt, requestedModel, DEFAULT_REPLY_COUNT, onInsight, onSuggestion);
         } catch (Exception e) {
             log.error("Failed to stream replies with insight", e);
@@ -130,7 +182,8 @@ public class AiService {
             String talkTypeContext,
             String requestedModel) {
         try {
-            String prompt = buildRewritePrompt(draftReply, chatContent, roleBackground, rewriteGoals, talkTypeContext, DEFAULT_REPLY_COUNT);
+            String analysisTier = resolveAnalysisTier(requestedModel);
+            String prompt = buildRewritePrompt(draftReply, chatContent, roleBackground, rewriteGoals, talkTypeContext, DEFAULT_REPLY_COUNT, analysisTier);
             return callAndParseStructured(prompt, requestedModel, DEFAULT_REPLY_COUNT);
         } catch (Exception e) {
             log.error("Failed to rewrite draft replies", e);
@@ -148,7 +201,8 @@ public class AiService {
             Consumer<SubtextInsightDTO> onInsight,
             Consumer<Map<String, String>> onSuggestion) {
         try {
-            String prompt = buildRewritePrompt(draftReply, chatContent, roleBackground, rewriteGoals, talkTypeContext, DEFAULT_REPLY_COUNT);
+            String analysisTier = resolveAnalysisTier(requestedModel);
+            String prompt = buildRewritePrompt(draftReply, chatContent, roleBackground, rewriteGoals, talkTypeContext, DEFAULT_REPLY_COUNT, analysisTier);
             return callAndParseStructuredStream(prompt, requestedModel, DEFAULT_REPLY_COUNT, onInsight, onSuggestion);
         } catch (Exception e) {
             log.error("Failed to stream rewrite draft replies", e);
@@ -158,7 +212,8 @@ public class AiService {
 
     public List<String> generateRegeneratedReplies(String chatContent, String roleBackground, String userIntent,
                                                    String requestedModel, List<String> excludeContents) {
-        String prompt = buildReplyWithInsightPrompt(chatContent, roleBackground, userIntent, null, DEFAULT_REPLY_COUNT) +
+        String analysisTier = resolveAnalysisTier(requestedModel);
+        String prompt = buildReplyWithInsightPrompt(chatContent, roleBackground, userIntent, null, DEFAULT_REPLY_COUNT, analysisTier) +
                 "\n\n# 已生成过的回复，新的回复不要重复这些表达和角度\n" +
                 formatExcludedContents(excludeContents) +
                 "\n请换一批新的表达方式，仍然贴合对方关系和用户真实意图。不要只是替换几个同义词。";
@@ -202,11 +257,12 @@ public class AiService {
             String requestedModel,
             List<String> excludeContents) {
         try {
+            String analysisTier = resolveAnalysisTier(requestedModel);
             String prompt = "rewrite".equalsIgnoreCase(mode) && draftReply != null && !draftReply.isBlank()
                     ? buildContinueRewritePrompt(roleBackground, sessionSummary, recentMessages, opponentMessage,
-                    draftReply, rewriteGoals, userIntent, talkTypeContext, excludeContents)
+                    draftReply, rewriteGoals, userIntent, talkTypeContext, excludeContents, analysisTier)
                     : buildContinueChatPrompt(roleBackground, initialChatContent, initialUserIntent,
-                    sessionSummary, recentMessages, opponentMessage, userIntent, talkTypeContext, excludeContents);
+                    sessionSummary, recentMessages, opponentMessage, userIntent, talkTypeContext, excludeContents, analysisTier);
             return callAndParseStructured(prompt, requestedModel, DEFAULT_REPLY_COUNT);
         } catch (Exception e) {
             log.error("Failed to generate continue chat replies", e);
@@ -231,11 +287,12 @@ public class AiService {
             Consumer<SubtextInsightDTO> onInsight,
             Consumer<Map<String, String>> onSuggestion) {
         try {
+            String analysisTier = resolveAnalysisTier(requestedModel);
             String prompt = "rewrite".equalsIgnoreCase(mode) && draftReply != null && !draftReply.isBlank()
                     ? buildContinueRewritePrompt(roleBackground, sessionSummary, recentMessages, opponentMessage,
-                    draftReply, rewriteGoals, userIntent, talkTypeContext, excludeContents)
+                    draftReply, rewriteGoals, userIntent, talkTypeContext, excludeContents, analysisTier)
                     : buildContinueChatPrompt(roleBackground, initialChatContent, initialUserIntent,
-                    sessionSummary, recentMessages, opponentMessage, userIntent, talkTypeContext, excludeContents);
+                    sessionSummary, recentMessages, opponentMessage, userIntent, talkTypeContext, excludeContents, analysisTier);
             return callAndParseStructuredStream(prompt, requestedModel, DEFAULT_REPLY_COUNT, onInsight, onSuggestion);
         } catch (Exception e) {
             log.error("Failed to stream continue chat replies", e);
@@ -296,15 +353,19 @@ public class AiService {
             String roleBackground,
             String userIntent,
             String talkTypeContext,
-            int replyCount) {
+            int replyCount,
+            String analysisTier) {
         String resolvedIntent = nullToFallback(userIntent, "用户未指定具体意图，请结合对方消息和关系自动给出 5 种最自然得体的高情商应对策略");
         String talkTypeSection = (talkTypeContext != null && !talkTypeContext.isBlank())
                 ? "\n# 用户的表达偏好与已确认的关系信息（仅供参考，第一条给出最贴近意图的回复，勿泄露背景资料）\n" + talkTypeContext + "\n请在保留用户表达底色的同时，至少有 1~2 条专门帮用户补足其沟通盲区。\n"
                 : "";
+        String roleIntro = "pro".equals(analysisTier)
+                ? "你是一位顶级高情商私人沟通军师，不仅能一眼看穿对方潜台词、局势筹码与主动权归属，还能提前预判对方的下一步反应，写出真正像本人在微信里随手发出的高水准回复。"
+                : "你是一位极懂人情世故的高情商回复顾问，擅长先一眼看穿对方潜台词与情绪，再写出像真人随手发出的微信/私聊回复。";
 
         return String.format(
                 "# 角色设定\n" +
-                "你是一位极懂人情世故的高情商回复顾问，擅长先一眼看穿对方潜台词与情绪，再写出像真人随手发出的微信/私聊回复。\n\n" +
+                "%s\n\n" +
                 "# 场景信息\n" +
                 "- 对方信息：%s\n" +
                 "- 对方消息：\"%s\"\n" +
@@ -316,12 +377,13 @@ public class AiService {
                 "   - emotion：4-10字概括对方当下情绪状态（如“略带委屈与试探”“焦虑催进度”）\n" +
                 "   - subtext：15-40字直白点破对方没直说的真实诉求或心理\n" +
                 "   - warning：12-32字一句具体避坑提醒（不要怎么回）\n" +
+                "%s" +
                 "   - memoryCategory / memoryContent（可选）：仅当本轮聊天透露了值得长期记住的新信息（且不在已有记忆中）时填写，分类限定为 preference(喜好偏好)/taboo(雷区忌讳)/promise(约定待办)/fact(重要事实)，内容 12-55 字客观陈述；普通寒暄或无新信息时均留空 \"\"\n" +
                 "2. 再严格生成 %d 条风格与篇幅梯度迥异的回复建议 suggestions（数量必须严格等于 %d 条，严格遵守上述去 AI 味与节奏规范）。\n\n" +
                 "# 输出格式\n" +
                 "只输出一个 JSON 对象，不要输出 Markdown 代码块或任何额外文字：\n" +
                 "{\n" +
-                "  \"insight\": {\"emotion\":\"\",\"subtext\":\"\",\"warning\":\"\",\"memoryCategory\":\"\",\"memoryContent\":\"\"},\n" +
+                "  \"insight\": %s,\n" +
                 "  \"suggestions\": [\n" +
                 "    {\"styleLabel\":\"\",\"content\":\"\",\"reason\":\"\"},\n" +
                 "    {\"styleLabel\":\"\",\"content\":\"\",\"reason\":\"\"},\n" +
@@ -330,12 +392,15 @@ public class AiService {
                 "    {\"styleLabel\":\"\",\"content\":\"\",\"reason\":\"\"}\n" +
                 "  ]\n" +
                 "}",
+                roleIntro,
                 nullToFallback(roleBackground, "日常聊天对象"),
                 nullToFallback(chatContent, "（见聊天上下文）"),
                 resolvedIntent,
                 talkTypeSection,
+                tierInsightRequirements(analysisTier),
                 replyCount,
-                replyCount
+                replyCount,
+                insightJsonTemplate(analysisTier)
         );
     }
 
@@ -345,7 +410,8 @@ public class AiService {
             String roleBackground,
             List<String> rewriteGoals,
             String talkTypeContext,
-            int replyCount) {
+            int replyCount,
+            String analysisTier) {
         String goals = (rewriteGoals == null || rewriteGoals.isEmpty())
                 ? "保留原意，但改得更自然、得体、有分寸"
                 : String.join("、", rewriteGoals);
@@ -369,12 +435,13 @@ public class AiService {
                 "   - emotion：4-10字概括原草稿容易传达出的语气风险（如“略显生硬对抗”“过于委屈退让”）\n" +
                 "   - subtext：15-40字提炼用户真正想守住的核心立场\n" +
                 "   - warning：12-32字提醒原句里容易引发误解的表达点\n" +
+                "%s" +
                 "   - memoryCategory / memoryContent（可选）：仅当对话中出现值得长期记住的新偏好/雷区/约定/事实时填写（分类 preference/taboo/promise/fact，12-55字），无新信息留空 \"\"\n" +
                 "2. 再严格生成 %d 条不同分寸与篇幅梯度的润色版本 suggestions（数量必须等于 %d，严格遵守上述去 AI 味、短句/分段梯度与发完效果预判规范）。\n\n" +
                 "# 输出格式\n" +
                 "只输出一个 JSON 对象，不要输出 Markdown 代码块或任何额外文字：\n" +
                 "{\n" +
-                "  \"insight\": {\"emotion\":\"\",\"subtext\":\"\",\"warning\":\"\",\"memoryCategory\":\"\",\"memoryContent\":\"\"},\n" +
+                "  \"insight\": %s,\n" +
                 "  \"suggestions\": [\n" +
                 "    {\"styleLabel\":\"\",\"content\":\"\",\"reason\":\"\"},\n" +
                 "    {\"styleLabel\":\"\",\"content\":\"\",\"reason\":\"\"},\n" +
@@ -388,21 +455,27 @@ public class AiService {
                 draftReply,
                 goals,
                 talkTypeSection,
+                tierInsightRequirements(analysisTier),
                 replyCount,
-                replyCount
+                replyCount,
+                insightJsonTemplate(analysisTier)
         );
     }
 
     private String buildContinueChatPrompt(String roleBackground, String initialChatContent, String initialUserIntent,
                                            String sessionSummary, List<String> recentMessages, String opponentMessage,
-                                           String userIntent, String talkTypeContext, List<String> excludeContents) {
+                                           String userIntent, String talkTypeContext, List<String> excludeContents,
+                                           String analysisTier) {
         String talkTypeSection = (talkTypeContext != null && !talkTypeContext.isBlank())
                 ? "\n# 用户的表达偏好与已确认的关系信息（仅供参考，第一条给出最贴近意图的回复，勿泄露背景资料）\n" + talkTypeContext + "\n"
                 : "";
+        String roleIntro = "pro".equals(analysisTier)
+                ? "你是一位顶级高情商私人沟通军师。请结合已发生的真实对话脉络，精准拆解对方最新消息背后的情绪转折、局势筹码与主动权变化，给出军师推演和下一步预案，再生成 5 条像真人随手发出的微信/私聊回复。"
+                : "你是一位极懂人情世故的高情商回复顾问。请结合已发生的真实对话脉络，先判断对方最新这句话背后的情绪、潜台词以及多轮对话中的情绪转折点，再生成 5 条像真人随手发出的微信/私聊回复。";
 
         return String.format(
                 "# 角色设定\n" +
-                "你是一位极懂人情世故的高情商回复顾问。请结合已发生的真实对话脉络，先判断对方最新这句话背后的情绪、潜台词以及多轮对话中的情绪转折点，再生成 5 条像真人随手发出的微信/私聊回复。\n\n" +
+                "%s\n\n" +
                 "# 关系背景\n" +
                 "对方信息：%s\n" +
                 "会话最初对方说：\"%s\"\n" +
@@ -416,11 +489,12 @@ public class AiService {
                 HUMAN_WECHAT_WRITING_RULES + "\n" +
                 "# 输出要求\n" +
                 "1. insight：emotion(4-10字对方当下情绪)、subtext(15-40字对方最新潜台词；若上文对话出现明显降温/赌气/敷衍等情绪转折，直接点出转折原因)、warning(12-32字避坑提醒)；若本轮出现值得长期记住且未记录的新偏好/雷区/约定/事实，补充 memoryCategory(preference/taboo/promise/fact) 与 memoryContent(12-55字)，否则留空 \"\"。\n" +
+                "%s" +
                 "2. suggestions：严格 5 条，优先紧扣对方最新消息推进对话，绝不重复用户刚才已经发过的话、不推翻已发送内容；严格遵守上述去 AI 味、篇幅梯度与发完效果预判规范。\n\n" +
                 "# 输出格式\n" +
                 "只输出一个 JSON 对象，不要输出 Markdown 或额外文字：\n" +
                 "{\n" +
-                "  \"insight\": {\"emotion\":\"\",\"subtext\":\"\",\"warning\":\"\",\"memoryCategory\":\"\",\"memoryContent\":\"\"},\n" +
+                "  \"insight\": %s,\n" +
                 "  \"suggestions\": [\n" +
                 "    {\"styleLabel\":\"\",\"content\":\"\",\"reason\":\"\"},\n" +
                 "    {\"styleLabel\":\"\",\"content\":\"\",\"reason\":\"\"},\n" +
@@ -429,6 +503,7 @@ public class AiService {
                 "    {\"styleLabel\":\"\",\"content\":\"\",\"reason\":\"\"}\n" +
                 "  ]\n" +
                 "}\n",
+                roleIntro,
                 nullToFallback(roleBackground, "未提供"),
                 nullToFallback(initialChatContent, "未提供"),
                 nullToFallback(initialUserIntent, "未提供"),
@@ -437,13 +512,16 @@ public class AiService {
                 recentMessages == null || recentMessages.isEmpty() ? "暂无" : String.join("\n", recentMessages),
                 nullToFallback(opponentMessage, ""),
                 nullToFallback(userIntent, "未补充，以自然高情商回应对方最新消息为准"),
-                formatExcludedContents(excludeContents)
+                formatExcludedContents(excludeContents),
+                tierInsightRequirements(analysisTier),
+                insightJsonTemplate(analysisTier)
         );
     }
 
     private String buildContinueRewritePrompt(String roleBackground, String sessionSummary, List<String> recentMessages,
                                               String opponentMessage, String draftReply, List<String> rewriteGoals,
-                                              String userIntent, String talkTypeContext, List<String> excludeContents) {
+                                              String userIntent, String talkTypeContext, List<String> excludeContents,
+                                              String analysisTier) {
         String goals = (rewriteGoals == null || rewriteGoals.isEmpty())
                 ? "保留原意，更自然得体有分寸"
                 : String.join("、", rewriteGoals);
@@ -468,10 +546,14 @@ public class AiService {
                 "%s" +
                 "# 避免重复：\n%s\n\n" +
                 HUMAN_WECHAT_WRITING_RULES + "\n" +
+                "# 输出要求\n" +
+                "1. insight：emotion(原草稿语气风险 4-10字)、subtext(需保留的核心立场 15-40字)、warning(容易误解的点 12-32字)、memoryCategory/memoryContent(可选新关系记忆或空)。\n" +
+                "%s" +
+                "2. suggestions：严格 5 条不同分寸与篇幅梯度的润色版本。\n\n" +
                 "# 输出格式\n" +
                 "只输出一个 JSON 对象，不要输出 Markdown 或额外文字：\n" +
                 "{\n" +
-                "  \"insight\": {\"emotion\":\"原草稿语气风险(4-10字)\",\"subtext\":\"需保留的核心立场(15-40字)\",\"warning\":\"容易误解的点(12-32字)\",\"memoryCategory\":\"可选preference/taboo/promise/fact或空\",\"memoryContent\":\"可选12-55字新关系记忆或空\"},\n" +
+                "  \"insight\": %s,\n" +
                 "  \"suggestions\": [\n" +
                 "    {\"styleLabel\":\"\",\"content\":\"\",\"reason\":\"\"},\n" +
                 "    {\"styleLabel\":\"\",\"content\":\"\",\"reason\":\"\"},\n" +
@@ -488,14 +570,17 @@ public class AiService {
                 draftReply,
                 goals,
                 supplementSection,
-                formatExcludedContents(excludeContents)
+                formatExcludedContents(excludeContents),
+                tierInsightRequirements(analysisTier),
+                insightJsonTemplate(analysisTier)
         );
     }
 
     private AiGenerationResult callAndParseStructured(String prompt, String requestedModel, int expectedCount) {
         String effectiveModel = (requestedModel == null || requestedModel.isBlank()) ? model : requestedModel;
-        Map<String, Object> response = callDeepSeekApi(prompt, effectiveModel, REPLY_MAX_TOKENS);
-        AiGenerationResult parsed = parseStructuredResponse(response);
+        String analysisTier = resolveAnalysisTier(effectiveModel);
+        Map<String, Object> response = callDeepSeekApi(prompt, effectiveModel, maxTokensForTier(analysisTier));
+        AiGenerationResult parsed = parseStructuredResponse(response, analysisTier);
         List<String> replies = parsed.suggestions();
         if (replies.isEmpty()) throw new IllegalStateException("未获得可用回复，请重试");
         if (replies.size() > expectedCount) {
@@ -506,8 +591,12 @@ public class AiService {
         return new AiGenerationResult(parsed.insight(), replies);
     }
 
-    @SuppressWarnings("unchecked")
     AiGenerationResult parseStructuredResponse(Map<String, Object> response) {
+        return parseStructuredResponse(response, "basic");
+    }
+
+    @SuppressWarnings("unchecked")
+    AiGenerationResult parseStructuredResponse(Map<String, Object> response, String analysisTier) {
         SubtextInsightDTO insight = null;
         List<String> replies = new ArrayList<>();
 
@@ -528,13 +617,30 @@ public class AiService {
                         String memoryCategory = memoryContent.isBlank()
                                 ? null
                                 : normalizeMemoryCategory(stringValue(insightMap.get("memoryCategory")));
-                        if (!emotion.isBlank() || !subtext.isBlank() || !warning.isBlank() || !memoryContent.isBlank()) {
+                        String powerDynamic = stringValue(insightMap.get("powerDynamic"));
+                        String timingAdvice = stringValue(insightMap.get("timingAdvice"));
+                        Integer topPickIndex = parseTopPickIndex(insightMap.get("topPickIndex"));
+                        String topPickReason = stringValue(insightMap.get("topPickReason"));
+                        List<String> strategySteps = parseStringList(insightMap.get("strategySteps"));
+                        String nextMoveIfCold = stringValue(insightMap.get("nextMoveIfCold"));
+                        String nextMoveIfWarm = stringValue(insightMap.get("nextMoveIfWarm"));
+
+                        if (!emotion.isBlank() || !subtext.isBlank() || !warning.isBlank()
+                                || !memoryContent.isBlank() || !powerDynamic.isBlank()) {
                             insight = SubtextInsightDTO.builder()
+                                    .analysisTier(analysisTier)
                                     .emotion(emotion)
                                     .subtext(subtext)
                                     .warning(warning)
                                     .memoryCategory(memoryCategory)
                                     .memoryContent(memoryContent.isBlank() ? null : memoryContent)
+                                    .powerDynamic(powerDynamic.isBlank() ? null : powerDynamic)
+                                    .timingAdvice(timingAdvice.isBlank() ? null : timingAdvice)
+                                    .topPickIndex(topPickIndex)
+                                    .topPickReason(topPickReason.isBlank() ? null : topPickReason)
+                                    .strategySteps(strategySteps.isEmpty() ? null : strategySteps)
+                                    .nextMoveIfCold(nextMoveIfCold.isBlank() ? null : nextMoveIfCold)
+                                    .nextMoveIfWarm(nextMoveIfWarm.isBlank() ? null : nextMoveIfWarm)
                                     .build();
                         }
                     }
@@ -627,15 +733,17 @@ public class AiService {
             Consumer<SubtextInsightDTO> onInsight,
             Consumer<Map<String, String>> onSuggestion) {
         String resolvedModel = requestedModel == null || requestedModel.isBlank() ? model : requestedModel;
-        IncrementalReplyStreamParser parser = new IncrementalReplyStreamParser(objectMapper, onInsight, onSuggestion);
+        String analysisTier = resolveAnalysisTier(resolvedModel);
+        int tierMaxTokens = maxTokensForTier(analysisTier);
+        IncrementalReplyStreamParser parser = new IncrementalReplyStreamParser(objectMapper, analysisTier, onInsight, onSuggestion);
 
         try {
             if (com.highiq.enums.AiModel.QWEN3_VL_PLUS.getId().equals(resolvedModel)) {
-                qwen.streamText(prompt, REPLY_MAX_TOKENS, parser::append);
+                qwen.streamText(prompt, tierMaxTokens, parser::append);
             } else if (com.highiq.enums.AiModel.DOUBAO_SEED_2_PRO.getId().equals(resolvedModel)) {
-                doubao.streamText(prompt, REPLY_MAX_TOKENS, parser::append);
+                doubao.streamText(prompt, tierMaxTokens, parser::append);
             } else {
-                streamDeepSeekApi(prompt, resolvedModel, REPLY_MAX_TOKENS, parser::append);
+                streamDeepSeekApi(prompt, resolvedModel, tierMaxTokens, parser::append);
             }
 
             String fullContent = parser.getFullText();
@@ -643,7 +751,7 @@ public class AiService {
                 Map<String, Object> synthetic = Map.of(
                         "choices", List.of(Map.of("message", Map.of("content", fullContent)))
                 );
-                AiGenerationResult parsed = parseStructuredResponse(synthetic);
+                AiGenerationResult parsed = parseStructuredResponse(synthetic, analysisTier);
                 List<String> replies = new ArrayList<>(parsed.suggestions());
                 if (!replies.isEmpty()) {
                     if (replies.size() > expectedCount) {
@@ -806,6 +914,29 @@ public class AiService {
 
     private String stringValue(Object value) {
         return value == null ? "" : String.valueOf(value).trim();
+    }
+
+    private Integer parseTopPickIndex(Object value) {
+        if (value == null) return null;
+        try {
+            int parsed = value instanceof Number n ? n.intValue() : Integer.parseInt(String.valueOf(value).trim());
+            return (parsed >= 0 && parsed <= 4) ? parsed : null;
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
+    }
+
+    private List<String> parseStringList(Object value) {
+        List<String> result = new ArrayList<>();
+        if (value instanceof List<?> list) {
+            for (Object item : list) {
+                String text = stringValue(item);
+                if (!text.isBlank()) {
+                    result.add(text);
+                }
+            }
+        }
+        return result;
     }
 
     private List<String> splitSuggestionBlocks(String content) {

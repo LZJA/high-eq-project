@@ -156,6 +156,15 @@ export interface SubtextInsight {
   warning?: string;
   memoryCategory?: MemoryCategory;
   memoryContent?: string;
+  analysisTier?: "basic" | "advanced" | "pro" | string;
+  timingAdvice?: string;
+  topPickIndex?: number;
+  topPickReason?: string;
+  powerDynamic?: string;
+  strategySteps?: string[];
+  nextMoveIfCold?: string;
+  nextMoveIfWarm?: string;
+  contextBadges?: string[];
 }
 
 export interface RefineSuggestionResponse {

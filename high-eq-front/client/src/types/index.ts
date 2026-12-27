@@ -15,6 +15,8 @@ export interface QuotaStatus {
   subscriptionExpired: boolean;
   freeVisionTrialTotal?: number;
   freeVisionTrialRemaining?: number;
+  freeProTrialTotal?: number;
+  freeProTrialRemaining?: number;
 }
 
 // 人物档案
@@ -59,22 +61,22 @@ export const AI_MODELS: AiModel[] = [
     value: "deepseek-v4-pro",
     label: "高级文字模型",
     tier: ['lite', 'pro'],
-    description: "Lite/PRO · 更懂分寸与人情味",
+    description: "Lite/PRO · 含发送时机 + 本轮最稳首选",
     costPoints: 3,
   },
   {
     value: "qwen3-vl-plus",
     label: "高级截图模型",
     tier: ['lite', 'pro'],
-    description: "Lite/PRO · 直读聊天截图",
+    description: "Lite/PRO · 直读截图 + 时机与首选建议",
     supportsImage: true,
     costPoints: 3,
   },
   {
     value: "doubao-seed-2.0-pro",
-    label: "专业模型（支持截图）",
+    label: "PRO 专家军师（支持截图）",
     tier: ['pro'],
-    description: "PRO 专属 · 复杂关系深度共情",
+    description: "局势拆解 + 3步推演 + 下一步反应预演",
     supportsImage: true,
     costPoints: 8,
   },

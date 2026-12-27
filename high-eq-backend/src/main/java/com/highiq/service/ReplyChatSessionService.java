@@ -310,7 +310,12 @@ public class ReplyChatSessionService extends ServiceImpl<ReplyChatSessionMapper,
         }
         checkModelAndQuota(userId, requestedModel, isRewriteMode ? "草稿润色" : "生成回复");
         if (onStage != null) {
-            onStage.accept(isRewriteMode ? "正在诊断原草稿语气风险…" : "正在拆解对方潜台词…");
+            boolean isProModel = AiModel.DOUBAO_SEED_2_PRO.getId().equalsIgnoreCase(requestedModel);
+            if (isProModel) {
+                onStage.accept(isRewriteMode ? "PRO 专家军师正在拆解局势与草稿风险…" : "PRO 专家军师正在拆解局势与博弈筹码…");
+            } else {
+                onStage.accept(isRewriteMode ? "正在诊断原草稿语气风险…" : "正在拆解对方潜台词…");
+            }
         }
 
         int nextOrder = nextMessageOrder(sessionId);
@@ -440,7 +445,14 @@ public class ReplyChatSessionService extends ServiceImpl<ReplyChatSessionMapper,
         }
         checkModelAndQuota(userId, requestedModel, requestedIntent != null ? "补充重写" : "换一批");
         if (onStage != null) {
-            onStage.accept(requestedIntent != null ? "正在结合你的补充想法重新构思…" : "正在换个角度重新构思 5 条回复…");
+            boolean isProModel = AiModel.DOUBAO_SEED_2_PRO.getId().equalsIgnoreCase(requestedModel);
+            if (isProModel) {
+                onStage.accept(requestedIntent != null
+                        ? "PRO 专家军师正在结合你的补充重新拆局…"
+                        : "PRO 专家军师正在换个角度重新拆局推演…");
+            } else {
+                onStage.accept(requestedIntent != null ? "正在结合你的补充想法重新构思…" : "正在换个角度重新构思 5 条回复…");
+            }
         }
 
         List<String> excludeContents = collectExcludedContents(sessionId, request == null ? null : request.getExcludeSuggestionIds());
@@ -557,9 +569,11 @@ public class ReplyChatSessionService extends ServiceImpl<ReplyChatSessionMapper,
                 .skip(Math.max(0, messages.size() - MAX_CONTEXT_MESSAGES))
                 .map(message -> ("draft".equals(message.getRole()) ? "未发送草稿：" : "opponent".equals(message.getRole()) ? "对方：" : "我：") + message.getContent())
                 .collect(Collectors.toList());
-        String enrichedTalkType = enrichWithImplicitUserStyle(session.getUserId(), talkTypeContext);
+        String implicitStyle = buildImplicitUserStyleHint(session.getUserId());
+        String enrichedTalkType = combineStyleContext(talkTypeContext, implicitStyle);
+        List<String> contextBadges = buildContextBadges(session, messages, talkTypeContext, implicitStyle);
 
-        return aiService.generateContinueChatWithInsight(
+        AiGenerationResult result = aiService.generateContinueChatWithInsight(
                 session.getRoleBackground(),
                 session.getInitialChatContent(),
                 session.getInitialUserIntent(),
@@ -574,6 +588,8 @@ public class ReplyChatSessionService extends ServiceImpl<ReplyChatSessionMapper,
                 requestedModel,
                 excludeContents
         );
+        attachContextBadges(result == null ? null : result.insight(), contextBadges, requestedModel);
+        return result;
     }
 
     private AiGenerationResult generateStructuredForSessionStream(
@@ -593,9 +609,17 @@ public class ReplyChatSessionService extends ServiceImpl<ReplyChatSessionMapper,
                 .skip(Math.max(0, messages.size() - MAX_CONTEXT_MESSAGES))
                 .map(message -> ("draft".equals(message.getRole()) ? "未发送草稿：" : "opponent".equals(message.getRole()) ? "对方：" : "我：") + message.getContent())
                 .collect(Collectors.toList());
-        String enrichedTalkType = enrichWithImplicitUserStyle(session.getUserId(), talkTypeContext);
+        String implicitStyle = buildImplicitUserStyleHint(session.getUserId());
+        String enrichedTalkType = combineStyleContext(talkTypeContext, implicitStyle);
+        List<String> contextBadges = buildContextBadges(session, messages, talkTypeContext, implicitStyle);
+        Consumer<SubtextInsightDTO> decoratedOnInsight = onInsight == null
+                ? null
+                : inc -> {
+                    attachContextBadges(inc, contextBadges, requestedModel);
+                    onInsight.accept(inc);
+                };
 
-        return aiService.generateContinueChatWithInsightStream(
+        AiGenerationResult result = aiService.generateContinueChatWithInsightStream(
                 session.getRoleBackground(),
                 session.getInitialChatContent(),
                 session.getInitialUserIntent(),
@@ -609,9 +633,11 @@ public class ReplyChatSessionService extends ServiceImpl<ReplyChatSessionMapper,
                 enrichedTalkType,
                 requestedModel,
                 excludeContents,
-                onInsight,
+                decoratedOnInsight,
                 onSuggestion
         );
+        attachContextBadges(result == null ? null : result.insight(), contextBadges, requestedModel);
+        return result;
     }
 
     private List<ReplyChatSuggestionDTO> saveSuggestions(ReplyChatSession session, ReplyChatMessage opponent,
@@ -766,15 +792,76 @@ public class ReplyChatSessionService extends ServiceImpl<ReplyChatSessionMapper,
         return suggestionMapper.selectList(wrapper);
     }
 
-    private String enrichWithImplicitUserStyle(String userId, String existingTalkTypeContext) {
-        String implicit = buildImplicitUserStyleHint(userId);
-        if (implicit == null || implicit.isBlank()) {
+    private String combineStyleContext(String existingTalkTypeContext, String implicitStyle) {
+        if (implicitStyle == null || implicitStyle.isBlank()) {
             return existingTalkTypeContext;
         }
         if (existingTalkTypeContext == null || existingTalkTypeContext.isBlank()) {
-            return implicit;
+            return implicitStyle;
         }
-        return existingTalkTypeContext + "\n" + implicit;
+        return existingTalkTypeContext + "\n" + implicitStyle;
+    }
+
+    List<String> buildContextBadges(ReplyChatSession session,
+                                    List<ReplyChatMessage> messages,
+                                    String rawTalkTypeContext,
+                                    String implicitStyle) {
+        List<String> badges = new ArrayList<>();
+        if (session != null && session.getPersonProfileId() != null && !session.getPersonProfileId().isBlank()) {
+            String roleBg = session.getRoleBackground();
+            String shortName = roleBg == null ? "" : roleBg.split("[，,]")[0].trim();
+            if (!shortName.isBlank()) {
+                if (shortName.length() > 8) shortName = shortName.substring(0, 8) + "…";
+                badges.add("人物档案：" + shortName);
+            } else {
+                badges.add("已关联人物档案");
+            }
+        }
+        if (rawTalkTypeContext != null && !rawTalkTypeContext.isBlank()) {
+            int memoryCount = countOccurrences(rawTalkTypeContext, "已确认的关系记忆（");
+            if (memoryCount > 0) {
+                badges.add("关系记忆（" + memoryCount + "条）");
+            }
+            if (rawTalkTypeContext.contains("TalkType 沟通人格")) {
+                badges.add("TalkType 沟通人格");
+            }
+            if (rawTalkTypeContext.contains("回复长度：")
+                    || rawTalkTypeContext.contains("语言：")
+                    || rawTalkTypeContext.contains("幽默：")
+                    || rawTalkTypeContext.contains("立场：")) {
+                badges.add("个人风格偏好");
+            }
+        }
+        if (messages != null && messages.size() >= 2) {
+            badges.add("多轮脉络（" + messages.size() + "条）");
+        }
+        if (implicitStyle != null && !implicitStyle.isBlank()) {
+            badges.add("历史口癖适配");
+        }
+        return badges;
+    }
+
+    private void attachContextBadges(SubtextInsightDTO insight, List<String> contextBadges, String requestedModel) {
+        if (insight == null) {
+            return;
+        }
+        if (insight.getAnalysisTier() == null || insight.getAnalysisTier().isBlank()) {
+            insight.setAnalysisTier(AiService.resolveAnalysisTier(requestedModel));
+        }
+        if (contextBadges != null && !contextBadges.isEmpty()) {
+            insight.setContextBadges(contextBadges);
+        }
+    }
+
+    private int countOccurrences(String text, String sub) {
+        if (text == null || sub == null || sub.isEmpty()) return 0;
+        int count = 0;
+        int idx = 0;
+        while ((idx = text.indexOf(sub, idx)) != -1) {
+            count++;
+            idx += sub.length();
+        }
+        return count;
     }
 
     String buildImplicitUserStyleHint(String userId) {
@@ -865,8 +952,12 @@ public class ReplyChatSessionService extends ServiceImpl<ReplyChatSessionMapper,
         return latest == null || latest.getBatchIndex() == null ? 1 : latest.getBatchIndex() + 1;
     }
 
-    private void checkModelAndQuota(String userId, String requestedModel, String operation) {
+    void checkModelAndQuota(String userId, String requestedModel, String operation) {
         if (!quotaService.isModelAvailable(userId, requestedModel)) {
+            if (AiModel.DOUBAO_SEED_2_PRO.getId().equalsIgnoreCase(requestedModel)
+                    && quotaService.consumeFreeProTrial(userId, operation)) {
+                return;
+            }
             throw new RuntimeException("当前订阅级别不支持使用 " + requestedModel + " 模型，请升级到 PRO 版本");
         }
         if (!quotaService.checkAndConsumeQuota(userId, requestedModel, operation)) {

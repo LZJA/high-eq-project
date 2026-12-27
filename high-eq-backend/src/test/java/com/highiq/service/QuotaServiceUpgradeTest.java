@@ -61,4 +61,14 @@ class QuotaServiceUpgradeTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("PRO");
     }
+
+    @Test
+    void resolvesAnalysisTierByModel() {
+        assertThat(AiService.resolveAnalysisTier(null)).isEqualTo("basic");
+        assertThat(AiService.resolveAnalysisTier("deepseek-v4-flash")).isEqualTo("basic");
+        assertThat(AiService.resolveAnalysisTier("deepseek-v4-pro")).isEqualTo("advanced");
+        assertThat(AiService.resolveAnalysisTier("qwen3-vl-plus")).isEqualTo("advanced");
+        assertThat(AiService.resolveAnalysisTier("doubao-seed-2.0-pro")).isEqualTo("pro");
+        assertThat(QuotaService.FREE_PRO_TRIAL_LIMIT).isEqualTo(2);
+    }
 }

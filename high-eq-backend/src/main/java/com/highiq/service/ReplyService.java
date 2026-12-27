@@ -83,12 +83,18 @@ public class ReplyService extends ServiceImpl<HistoryMapper, History> {
             // === 模型检查 ===
             String requestedModel = request.getModelPreference() != null ?
                     request.getModelPreference() : AiModel.DEFAULT_MODEL;
+            boolean usedFreeProTrial = false;
             if (!quotaService.isModelAvailable(userId, requestedModel)) {
-                throw new RuntimeException("当前订阅级别不支持使用 " + requestedModel + " 模型，请升级到 PRO 版本");
+                if (AiModel.DOUBAO_SEED_2_PRO.getId().equalsIgnoreCase(requestedModel)
+                        && quotaService.consumeFreeProTrial(userId, "生成回复")) {
+                    usedFreeProTrial = true;
+                } else {
+                    throw new RuntimeException("当前订阅级别不支持使用 " + requestedModel + " 模型，请升级到 PRO 版本");
+                }
             }
 
             // === 点数检查 ===
-            if (!quotaService.checkAndConsumeQuota(userId, requestedModel)) {
+            if (!usedFreeProTrial && !quotaService.checkAndConsumeQuota(userId, requestedModel)) {
                 throw new RuntimeException("今日点数不足，请切换低消耗模型或升级会员");
             }
 
@@ -426,10 +432,16 @@ public class ReplyService extends ServiceImpl<HistoryMapper, History> {
                 : (isProfileHistory && profileHistory.getModelUsed() != null
                     ? profileHistory.getModelUsed()
                     : (history != null && history.getModelUsed() != null ? history.getModelUsed() : AiModel.DEFAULT_MODEL));
+        boolean usedFreeProTrial = false;
         if (!quotaService.isModelAvailable(userId, requestedModel)) {
-            throw new RuntimeException("当前订阅级别不支持使用 " + requestedModel + " 模型，请升级到 PRO 版本");
+            if (AiModel.DOUBAO_SEED_2_PRO.getId().equalsIgnoreCase(requestedModel)
+                    && quotaService.consumeFreeProTrial(userId, "换一批")) {
+                usedFreeProTrial = true;
+            } else {
+                throw new RuntimeException("当前订阅级别不支持使用 " + requestedModel + " 模型，请升级到 PRO 版本");
+            }
         }
-        if (!quotaService.checkAndConsumeQuota(userId, requestedModel)) {
+        if (!usedFreeProTrial && !quotaService.checkAndConsumeQuota(userId, requestedModel)) {
             throw new RuntimeException("今日点数不足，请切换低消耗模型或升级会员");
         }
 

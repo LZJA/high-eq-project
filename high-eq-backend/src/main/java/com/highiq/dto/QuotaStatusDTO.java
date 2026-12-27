@@ -76,4 +76,14 @@ public class QuotaStatusDTO {
      * 免费聊天截图识别剩余体验次数（付费会员为 -1）
      */
     private Integer freeVisionTrialRemaining;
+
+    /**
+     * PRO 专家军师免费体验总次数（PRO 会员为 -1 表示不限）
+     */
+    private Integer freeProTrialTotal;
+
+    /**
+     * PRO 专家军师剩余免费体验次数（PRO 会员为 -1）
+     */
+    private Integer freeProTrialRemaining;
 }

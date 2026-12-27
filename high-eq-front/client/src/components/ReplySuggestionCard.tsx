@@ -2,7 +2,7 @@ import { toast } from "sonner";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { Check, Copy, Heart, ArrowRight, Bookmark, SlidersHorizontal, RotateCcw, SendHorizontal, X } from "lucide-react";
+import { Check, Copy, Crown, Heart, ArrowRight, Bookmark, SlidersHorizontal, RotateCcw, SendHorizontal, X } from "lucide-react";
 import { getStyleTone } from "@/components/icons/BrandIcons";
 import { SubtextInsightCard } from "@/components/SubtextInsightCard";
 import { VoiceInputButton, appendVoiceText } from "@/components/VoiceInputButton";
@@ -46,10 +46,12 @@ interface ReplySuggestionCardProps {
   };
   shortcutIndex?: number;
   compact?: boolean;
+  isTopPick?: boolean;
+  topPickReason?: string;
 }
 
 /**
- * 统一的候选回复卡片（v2.0：语义风格徽章 + 快捷键提示 + 单条原地微调 + 单条收藏入库）
+ * 统一的候选回复卡片（v2.0：语义风格徽章 + 快捷键提示 + 首选力荐 + 分条逐句复制 + 单条原地微调 + 单条收藏入库）
  */
 export function ReplySuggestionCard({
   suggestion,
@@ -67,8 +69,11 @@ export function ReplySuggestionCard({
   secondaryAction,
   shortcutIndex,
   compact = false,
+  isTopPick = false,
+  topPickReason,
 }: ReplySuggestionCardProps) {
   const [copied, setCopied] = useState(false);
+  const [copiedBubbleIdx, setCopiedBubbleIdx] = useState<number | null>(null);
   const [isRefining, setIsRefining] = useState(false);
   const [isRefineOpen, setIsRefineOpen] = useState(false);
   const [customRefineGoal, setCustomRefineGoal] = useState("");
@@ -152,6 +157,20 @@ export function ReplySuggestionCard({
     }
   };
 
+  const handleCopyBubbleClick = async (line: string, idx: number) => {
+    try {
+      await navigator.clipboard.writeText(line);
+    } catch {
+      toast.error("复制失败，请长按选中文字复制");
+      return;
+    }
+    setCopiedBubbleIdx(idx);
+    toast.success(`已复制第 ${idx + 1} 条`);
+    window.setTimeout(() => {
+      setCopiedBubbleIdx((curr) => (curr === idx ? null : curr));
+    }, 1500);
+  };
+
   const isAdoptedFlag = suggestion.isAdopted === true || suggestion.isAdopted === 1;
   const splitMessages = activeContent
     .split(/\r?\n/)
@@ -163,7 +182,13 @@ export function ReplySuggestionCard({
     <article
       className={`warm-card warm-card-hover flex flex-col ${
         compact ? "p-3 gap-2" : "p-3.5 sm:p-4 gap-2.5"
-      } ${isAdoptedFlag ? "border-tone-sage-border bg-tone-sage-soft/45" : ""}`}
+      } ${
+        isAdoptedFlag
+          ? "border-tone-sage-border bg-tone-sage-soft/45"
+          : isTopPick
+            ? "border-tone-purple-border ring-1 ring-tone-purple-border/70 bg-gradient-to-b from-tone-purple-soft/30 to-card"
+            : ""
+      }`}
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -181,6 +206,12 @@ export function ReplySuggestionCard({
             <StyleIcon className="size-3.5 shrink-0" />
             <span>{activeStyleLabel || "自然得体"}</span>
           </span>
+          {isTopPick && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-tone-purple-border bg-tone-purple-soft px-2 py-0.5 text-[11px] font-semibold text-tone-purple">
+              <Crown className="size-3 shrink-0" />
+              <span>本轮最稳首选</span>
+            </span>
+          )}
           {isMultiBubble && (
             <span
               title="建议在微信里分条发送，更有真人聊天节奏"
@@ -281,6 +312,24 @@ export function ReplySuggestionCard({
               >
                 {line}
               </p>
+              <button
+                type="button"
+                onClick={() => void handleCopyBubbleClick(line, i)}
+                aria-label={`复制第 ${i + 1} 条`}
+                title={`单独复制第 ${i + 1} 条`}
+                className={`mt-0.5 inline-flex h-6 shrink-0 items-center gap-1 rounded-md border px-1.5 text-[10.5px] font-medium transition-colors ${
+                  copiedBubbleIdx === i
+                    ? "border-tone-sage-border bg-tone-sage-soft text-tone-sage"
+                    : "border-border/80 bg-card/85 text-muted-foreground hover:bg-card hover:text-foreground"
+                }`}
+              >
+                {copiedBubbleIdx === i ? (
+                  <Check className="size-3" />
+                ) : (
+                  <Copy className="size-3" />
+                )}
+                <span>{copiedBubbleIdx === i ? "已复制" : `第${i + 1}条`}</span>
+              </button>
             </div>
           ))}
         </div>
@@ -292,6 +341,15 @@ export function ReplySuggestionCard({
         >
           {activeContent}
         </p>
+      )}
+
+      {isTopPick && topPickReason?.trim() && (
+        <div className="flex items-start gap-2 rounded-xl border border-tone-purple-border bg-tone-purple-soft/65 px-2.5 py-1.5 text-[12px] leading-5">
+          <span className="mt-[1px] inline-flex h-[18px] shrink-0 items-center rounded bg-card/85 px-1.5 text-[10px] font-semibold leading-none text-tone-purple">
+            军师力荐
+          </span>
+          <span className="min-w-0 flex-1 text-foreground/85">{topPickReason.trim()}</span>
+        </div>
       )}
 
       {activeReason && (
@@ -549,13 +607,18 @@ export function StreamingReplyDeck({
       {ordered.map((item) => {
         const tone = getStyleTone(item.styleLabel);
         const StyleIcon = tone.icon;
+        const itemIsTopPick = insight?.topPickIndex === item.index;
         return (
           <article
             key={item.id || item.index}
-            className="warm-card flex flex-col gap-2.5 p-3.5 sm:p-4"
+            className={`warm-card flex flex-col gap-2.5 p-3.5 sm:p-4 ${
+              itemIsTopPick
+                ? "border-tone-purple-border ring-1 ring-tone-purple-border/70 bg-gradient-to-b from-tone-purple-soft/30 to-card"
+                : ""
+            }`}
           >
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <kbd className="hidden sm:inline-flex size-5 items-center justify-center rounded-md border border-border bg-secondary/70 font-mono text-[10px] font-medium text-muted-foreground">
                   {item.index + 1}
                 </kbd>
@@ -565,6 +628,12 @@ export function StreamingReplyDeck({
                   <StyleIcon className="size-3.5 shrink-0" />
                   <span>{item.styleLabel || "生成中"}</span>
                 </span>
+                {itemIsTopPick && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-tone-purple-border bg-tone-purple-soft px-2 py-0.5 text-[11px] font-semibold text-tone-purple">
+                    <Crown className="size-3 shrink-0" />
+                    <span>本轮最稳首选</span>
+                  </span>
+                )}
               </div>
               {!item.complete && (
                 <span className="text-[11px] text-muted-foreground">正在输入…</span>

@@ -13,7 +13,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
-import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -30,6 +29,7 @@ public class QuotaService extends ServiceImpl<UserMapper, User> {
 
     private static final int DEFAULT_SUBSCRIPTION_MONTHS = 1;
     public static final int FREE_VISION_TRIAL_LIMIT = 2;
+    public static final int FREE_PRO_TRIAL_LIMIT = 2;
 
     /**
      * 检查并消耗配额
@@ -122,6 +122,11 @@ public class QuotaService extends ServiceImpl<UserMapper, User> {
         int freeVisionRemaining = tier == SubscriptionTier.FREE
                 ? Math.max(0, FREE_VISION_TRIAL_LIMIT - freeVisionUsed)
                 : -1;
+        int freeProTotal = tier != SubscriptionTier.PRO ? FREE_PRO_TRIAL_LIMIT : -1;
+        int freeProUsed = user.getFreeProTrialUsed() == null ? 0 : user.getFreeProTrialUsed();
+        int freeProRemaining = tier != SubscriptionTier.PRO
+                ? Math.max(0, FREE_PRO_TRIAL_LIMIT - freeProUsed)
+                : -1;
 
         return QuotaStatusDTO.builder()
                 .tier(tier.getCode())
@@ -136,6 +141,8 @@ public class QuotaService extends ServiceImpl<UserMapper, User> {
                 .subscriptionExpired(false)
                 .freeVisionTrialTotal(freeVisionTotal)
                 .freeVisionTrialRemaining(freeVisionRemaining)
+                .freeProTrialTotal(freeProTotal)
+                .freeProTrialRemaining(freeProRemaining)
                 .build();
     }
 
@@ -189,6 +196,45 @@ public class QuotaService extends ServiceImpl<UserMapper, User> {
         user.setFreeVisionTrialUsed(used + 1);
         baseMapper.updateById(user);
         recordUsage(userId, AiModel.QWEN3_VL_PLUS.getId(), operation, 0);
+        return true;
+    }
+
+    /**
+     * 检查非 PRO 用户是否还有 PRO 专家军师免费体验次数
+     */
+    public boolean hasFreeProTrial(String userId) {
+        User user = baseMapper.selectById(userId);
+        if (user == null) {
+            return false;
+        }
+        user = ensureSubscriptionValid(user);
+        if (SubscriptionTier.fromCode(user.getSubscriptionTier()) == SubscriptionTier.PRO) {
+            return false;
+        }
+        int used = user.getFreeProTrialUsed() == null ? 0 : user.getFreeProTrialUsed();
+        return used < FREE_PRO_TRIAL_LIMIT;
+    }
+
+    /**
+     * 扣减 1 次 PRO 专家军师免费体验次数（不消耗每日点数）
+     */
+    @Transactional
+    public boolean consumeFreeProTrial(String userId, String operation) {
+        User user = baseMapper.selectOne(new QueryWrapper<User>().eq("id", userId).last("FOR UPDATE"));
+        if (user == null) {
+            throw new RuntimeException("用户不存在");
+        }
+        user = ensureSubscriptionValid(user);
+        if (SubscriptionTier.fromCode(user.getSubscriptionTier()) == SubscriptionTier.PRO) {
+            return false;
+        }
+        int used = user.getFreeProTrialUsed() == null ? 0 : user.getFreeProTrialUsed();
+        if (used >= FREE_PRO_TRIAL_LIMIT) {
+            return false;
+        }
+        user.setFreeProTrialUsed(used + 1);
+        baseMapper.updateById(user);
+        recordUsage(userId, AiModel.DOUBAO_SEED_2_PRO.getId(), "PRO专家体验-" + operation, 0);
         return true;
     }
 
