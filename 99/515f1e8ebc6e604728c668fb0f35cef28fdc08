@@ -1,0 +1,66 @@
+high-eq-backend/src/test/java/com/highiq/service/IncrementalReplyStreamParserTest.java
+  s_4d800b18dabe17::t_7d0bc689423342 60-107
+high-eq-backend/src/main/java/com/highiq/service/QuotaService.java
+  s_4d800b18dabe17::t_321734a8ee11ac 32,125-129,144-145,202-237,239
+  s_4d800b18dabe17::t_d0ee2cf221cfcc 238
+  s_4d800b18dabe17::t_13da248bd7ea9b 240
+high-eq-front/client/src/contexts/QuotaContext.tsx
+  s_4d800b18dabe17::t_3bed37c2710f1b 14,89-90,102
+high-eq-front/client/src/pages/CopilotWorkspace.tsx
+  s_4d800b18dabe17::t_6293626ed25bfe 22-23,252,370-372,378,381-387,389,891,1051-1059,1189,1191-1198,1202-1203,1221,1258-1263,1267-1277,2753-2757,3023-3025,3112-3114,3165-3166,3182-3240
+  s_4d800b18dabe17::t_4aab87fcfef137 3241
+high-eq-front/client/src/components/SubtextInsightCard.tsx
+  s_4d800b18dabe17::t_3c4d376b3cad4f 44-47
+  s_4d800b18dabe17::t_1ce0dc8d3b35d6 1-13,42-43,48-52,54,61-63,68-77,79-89,92-121,125-132,134,137-167,171-179,185-209,218-246,248-266,278-349
+  s_4d800b18dabe17::t_70312b43044ef9 247
+high-eq-backend/src/test/java/com/highiq/service/ReplyChatSessionServiceTest.java
+  s_4d800b18dabe17::t_57c12e09e04373 28-29,31-32,138-183
+high-eq-backend/src/main/resources/db/migration/V26__free_pro_trial.sql
+  s_4d800b18dabe17::t_03c281ca12098a 1-3
+high-eq-front/client/src/types/index.ts
+  s_4d800b18dabe17::t_eb7963aebbbabb 18-19,64,71,77,79
+high-eq-backend/src/main/java/com/highiq/service/IncrementalReplyStreamParser.java
+  s_4d800b18dabe17::t_71bc75db5086d3 6,8,14,21,33-40,42,80-86,88,92-95,102,108-114,193-229,231-260,263-264,272-273,281,290,295
+high-eq-backend/src/main/java/com/highiq/service/ReplyChatSessionService.java
+  s_4d800b18dabe17::t_e2bbc0da8b4a65 313-318,448-455,572-574,576,591-592,612-622,636,639-640,795-796,800-852,854-864,955,957-960
+high-eq-front/client/src/components/UpgradePromptDialog.tsx
+  s_4d800b18dabe17::t_7392847ca818ac 44-45
+high-eq-backend/src/main/java/com/highiq/dto/QuotaStatusDTO.java
+  s_4d800b18dabe17::t_6b710b5fda850f 79-88
+high-eq-backend/src/test/java/com/highiq/service/QuotaServiceUpgradeTest.java
+  s_4d800b18dabe17::t_84241557388c2e 64-73
+high-eq-backend/src/main/java/com/highiq/entity/User.java
+  s_4d800b18dabe17::t_f5040717493e8d 54-55
+high-eq-front/client/src/components/ReplySuggestionCard.tsx
+  s_4d800b18dabe17::t_cc7007f6e5e071 5,49-50,54,72-73,76,160-173,185-191,209-214,315-332,346-354,610,614-618,621,631-636
+high-eq-backend/src/main/java/com/highiq/service/ReplyService.java
+  s_4d800b18dabe17::t_d4e6b02511456c 86,88-93,97,435,437-442,444
+high-eq-backend/src/main/java/com/highiq/service/AiService.java
+  s_4d800b18dabe17::t_f4fd008c8d8166 27-28,31-78,150-151,168-169,185-186,204-205,215-216,260,263,265,290,293,295,356-357,362-364,368,380,386,395,400-401,403,413-414,438,444,458-459,461,467-468,472-474,478,492,497,506,515-517,523-524,549-552,556,573-575,581-583,595-599,620-629,631,637-643,736-738,742,744,746,754,919-940
+  s_4d800b18dabe17::t_918356bdcaec0f 941
+high-eq-front/client/src/components/ModelSelector.tsx
+  s_4d800b18dabe17::t_270350a827080a 10,20-21,23,26,29-31,35-36,45-46,52-55,66-75,83-85,91,97-100,103-105,108-113,118
+high-eq-backend/src/main/java/com/highiq/dto/SubtextInsightDTO.java
+  s_4d800b18dabe17::t_a2ea906f9c190e 9-10,12,20-21,32-50
+high-eq-front/client/src/lib/api.ts
+  s_4d800b18dabe17::t_c1757d689d29e8 159-167
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.41",
+  "base_commit_sha": "99515f1e8ebc6e604728c668fb0f35cef28fdc08",
+  "prompts": {},
+  "sessions": {
+    "s_4d800b18dabe17": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "f6a2d3fd-d779-4859-a762-d6f1f67243a1",
+        "model": "gemini-4-neon-high"
+      },
+      "human_author": "lizijian <lizijian@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,devops.console.sdtyun.com,sd"
+      }
+    }
+  }
+}
