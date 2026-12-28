@@ -1,0 +1,36 @@
+high-eq-front/client/src/pages/RoleplayPractice.tsx
+  s_4d800b18dabe17::t_cd79d1b3b78dc1 654,1256
+  s_4d800b18dabe17::t_00e8746adf4642 815
+high-eq-front/client/src/hooks/useMobileKeyboard.ts
+  s_4d800b18dabe17::t_adf104e3674c02 6-12,15-17,25-32,34-36,38-45,48-71,74-81,84-85,88-92
+high-eq-front/client/src/components/AppNav.tsx
+  s_4d800b18dabe17::t_e1cd2d47f6804b 27,106,135-136,406,409,419-420,422
+high-eq-front/client/src/lib/routePrefetch.ts
+  s_4d800b18dabe17::t_67840c78d011df 63-67,69
+  s_4d800b18dabe17::t_13024615b76d60 1-62,68,70-71
+high-eq-front/client/src/App.tsx
+  s_4d800b18dabe17::t_8a66558586b5d2 16-26,33-34,37-39,43-44,46,72-78
+high-eq-front/client/public/sw.js
+  s_4d800b18dabe17::t_d9ba7951cbe663 1-2,34-41,43,61-64
+high-eq-front/client/src/pages/CopilotWorkspace.tsx
+  s_4d800b18dabe17::t_3f5cb795b4ac63 2222,3871
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.41",
+  "base_commit_sha": "70df9e7eeff65e69227a685f6d5948f8005cb01b",
+  "prompts": {},
+  "sessions": {
+    "s_4d800b18dabe17": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "f6a2d3fd-d779-4859-a762-d6f1f67243a1",
+        "model": "gemini-4-neon-high"
+      },
+      "human_author": "lizijian <lizijian@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,devops.console.sdtyun.com,sd"
+      }
+    }
+  }
+}
