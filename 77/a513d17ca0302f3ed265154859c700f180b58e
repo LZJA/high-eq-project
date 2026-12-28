@@ -1,0 +1,38 @@
+high-eq-front/client/src/components/PageShell.tsx
+  s_4d800b18dabe17::t_3a697eadafba93 21
+high-eq-front/client/src/pages/TalkType.tsx
+  s_4d800b18dabe17::t_afcaa9e1020c2b 461
+high-eq-front/client/src/pages/Login.tsx
+  s_4d800b18dabe17::t_a3506641bd826a 136
+high-eq-front/client/src/pages/GuestReplyApp.tsx
+  s_4d800b18dabe17::t_32891414d470b0 339
+high-eq-front/client/src/components/AppNav.tsx
+  s_4d800b18dabe17::t_1d075cfdf33030 404,407,409,420,422
+high-eq-front/client/public/sw.js
+  s_4d800b18dabe17::t_4b999d44a54f46 1-2,5,12
+high-eq-front/client/src/pages/CopilotWorkspace.tsx
+  s_4d800b18dabe17::t_a488c9049382a5 40,474-475,2113
+high-eq-front/client/src/pages/RoleplayPractice.tsx
+  s_4d800b18dabe17::t_1167b9a8bb938e 16,235
+high-eq-front/client/src/pages/Register.tsx
+  s_4d800b18dabe17::t_bd4d6d884754be 66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.41",
+  "base_commit_sha": "77a513d17ca0302f3ed265154859c700f180b58e",
+  "prompts": {},
+  "sessions": {
+    "s_4d800b18dabe17": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "f6a2d3fd-d779-4859-a762-d6f1f67243a1",
+        "model": "gemini-4-neon-high"
+      },
+      "human_author": "lizijian <lizijian@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,devops.console.sdtyun.com,sd"
+      }
+    }
+  }
+}
