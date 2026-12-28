@@ -43,6 +43,37 @@ apiClient.interceptors.request.use(
   }
 );
 
+// 单飞 Token 刷新锁：多个并发请求同时 401/403 时仅发起一次 /auth/refresh，消除重连风暴
+let inFlightRefreshPromise: Promise<string | null> | null = null;
+
+async function refreshAccessTokenOnce(): Promise<string | null> {
+  if (inFlightRefreshPromise) return inFlightRefreshPromise;
+  const refreshToken = localStorage.getItem('refresh_token');
+  if (!refreshToken) return null;
+
+  inFlightRefreshPromise = axios
+    .post(
+      `${API_BASE_URL}/auth/refresh`,
+      {},
+      {
+        headers: {
+          Authorization: `Bearer ${refreshToken}`,
+        },
+      },
+    )
+    .then((response) => {
+      const { token, refreshToken: newRefreshToken } = response.data.data;
+      localStorage.setItem('access_token', token);
+      localStorage.setItem('refresh_token', newRefreshToken);
+      return token as string;
+    })
+    .finally(() => {
+      inFlightRefreshPromise = null;
+    });
+
+  return inFlightRefreshPromise;
+}
+
 /**
  * 响应拦截器- 处理 Token 过期和权限错误
  */
@@ -51,28 +82,17 @@ apiClient.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
-    // 处理 401 (未授权 报403 (禁止访问) 错误
+    // 处理 401 (未授权) 或 403 (禁止访问) 错误
     if ((error.response?.status === 401 || error.response?.status === 403) && !originalRequest._retry) {
       originalRequest._retry = true;
 
       try {
-        const refreshToken = localStorage.getItem('refresh_token');
-        if (refreshToken) {
-          // 尝试使用 refresh token 刷新
-          const response = await axios.post(`${API_BASE_URL}/auth/refresh`, {}, {
-            headers: {
-              Authorization: `Bearer ${refreshToken}`,
-            },
-          });
-
-          const { token, refreshToken: newRefreshToken } = response.data.data;
-          localStorage.setItem('access_token', token);
-          localStorage.setItem('refresh_token', newRefreshToken);
-
-          originalRequest.headers.Authorization = `Bearer ${token}`;
+        const newToken = await refreshAccessTokenOnce();
+        if (newToken) {
+          originalRequest.headers.Authorization = `Bearer ${newToken}`;
           return apiClient(originalRequest);
         }
-      } catch (refreshError) {
+      } catch {
         // 刷新失败，清除所有认证信息并跳转登录页面
         clearAuthData();
         window.location.href = '/login';

@@ -418,9 +418,6 @@ html {
 .dark .from-\[\#FFFDFB\] {
   background: var(--warm-coral-soft);
 }
-.dark [class*="border-[#"] {
-  border-color: var(--border);
-}
 .dark .warm-card-hover:hover {
   border-color: var(--ring);
 }

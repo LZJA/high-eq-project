@@ -44,14 +44,35 @@ interface AuthContextType {
  */
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+function readCachedSession(): { hasSession: boolean; user: User | null } {
+  try {
+    const token = localStorage.getItem("access_token");
+    const savedUser = localStorage.getItem("user");
+    if (token && savedUser) {
+      const parsed = JSON.parse(savedUser) as User;
+      if (parsed && parsed.id) {
+        return { hasSession: true, user: parsed };
+      }
+    }
+  } catch {
+    // ignore malformed storage
+  }
+  return { hasSession: false, user: null };
+}
+
 /**
  * 认证提供者组件
  */
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({
   children,
 }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const initialSession = readCachedSession();
+  const [user, setUser] = useState<User | null>(initialSession.user);
+  // 若本地已有 token + user 缓存，采用乐观首帧水合（isLoading = false）立即渲染页面，
+  // 后台静默校验 token，彻底消除冷启动时的「加载中…」串行网络阻塞。
+  const [isLoading, setIsLoading] = useState(
+    () => !initialSession.hasSession && Boolean(localStorage.getItem("access_token")),
+  );
 
   /**
    * 初始化认证状态
@@ -59,20 +80,25 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
   useEffect(() => {
     const token = localStorage.getItem("access_token");
     if (token) {
-      // 验证 token 是否有效
+      // 后台静默校验 token（若过期由 api.ts 拦截器自动单飞 refresh）
       authAPI.validateToken()
         .then(() => {
-          // token 有效，从 localStorage 中恢复用户信息
           const savedUser = localStorage.getItem("user");
           if (savedUser) {
-            setUser(JSON.parse(savedUser));
+            try {
+              const parsed = JSON.parse(savedUser) as User;
+              setUser((prev) => (prev?.id === parsed?.id ? prev : parsed));
+            } catch {
+              // ignore
+            }
           }
         })
         .catch(() => {
-          // token 无效，清除所有数据
+          // token 与 refreshToken 均无效，清除本地状态
           localStorage.removeItem("access_token");
           localStorage.removeItem("refresh_token");
           localStorage.removeItem("user");
+          setUser(null);
         })
         .finally(() => {
           setIsLoading(false);

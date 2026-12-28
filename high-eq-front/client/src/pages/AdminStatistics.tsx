@@ -1,10 +1,20 @@
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLocation } from "wouter";
 import { PageShell } from "@/components/PageShell";
+import { Spinner } from "@/components/ui/spinner";
 import { AdminHighEqAnalytics } from "@/components/AdminHighEqAnalytics";
-import { AdminCostSharingAnalytics } from "@/components/AdminCostSharingAnalytics";
-import { AdminCostSharingThemes } from "@/components/AdminCostSharingThemes";
+
+const AdminCostSharingAnalytics = lazy(() =>
+  import("@/components/AdminCostSharingAnalytics").then((m) => ({
+    default: m.AdminCostSharingAnalytics,
+  })),
+);
+const AdminCostSharingThemes = lazy(() =>
+  import("@/components/AdminCostSharingThemes").then((m) => ({
+    default: m.AdminCostSharingThemes,
+  })),
+);
 
 export default function AdminStatistics() {
   const { user } = useAuth();
@@ -90,11 +100,19 @@ export default function AdminStatistics() {
                 主题商店 &amp; 提审开关
               </button>
             </div>
-            {costSharingSubTab === "themes" ? (
-              <AdminCostSharingThemes />
-            ) : (
-              <AdminCostSharingAnalytics />
-            )}
+            <Suspense
+              fallback={
+                <div className="warm-card flex justify-center py-16">
+                  <Spinner />
+                </div>
+              }
+            >
+              {costSharingSubTab === "themes" ? (
+                <AdminCostSharingThemes />
+              ) : (
+                <AdminCostSharingAnalytics />
+              )}
+            </Suspense>
           </div>
         ) : (
           <AdminHighEqAnalytics />

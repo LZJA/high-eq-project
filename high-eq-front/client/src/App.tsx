@@ -10,7 +10,6 @@ import { PwaInstallProvider } from "./contexts/PwaInstallContext";
 import { PwaInstallDialog } from "./components/PwaInstallDialog";
 import { PaymentActivationWatcher } from "./components/PaymentActivationWatcher";
 import { HelmetProvider } from "react-helmet-async";
-import Home from "./pages/Home";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { BrandMark } from "./components/icons/BrandIcons";
 import {
@@ -24,6 +23,16 @@ import {
   loadTalkType,
   schedulePrimaryTabPrefetch,
 } from "./lib/routePrefetch";
+
+// 若当前入口即为工作台/续聊路由，在模块顶层立即并行启动主工作台分包下载
+if (typeof window !== "undefined") {
+  const p = window.location.pathname;
+  if (p === "/app" || p.startsWith("/reply-chat/") || /^\/profiles\/[^/]+\/chat$/.test(p)) {
+    void loadCopilotWorkspace();
+  }
+}
+
+const Home = lazy(() => import("./pages/Home"));
 
 const HighEqReply = lazy(() => import("./pages/HighEqReply"));
 const ScenariosIndex = lazy(() => import("./pages/ScenariosIndex"));

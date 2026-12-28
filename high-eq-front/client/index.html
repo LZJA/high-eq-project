@@ -115,15 +115,17 @@
     </script>
     <!-- SEO:PAGE_END -->
 
-    <!-- 百度统计 -->
+    <!-- 百度统计（延迟到首屏加载完成后注入，避免阻塞启动与抢占关键资源带宽） -->
     <script>
       var _hmt = _hmt || [];
-      (function() {
-        var hm = document.createElement("script");
-        hm.src = "https://hm.baidu.com/hm.js?cf3c220a4b571289720e2e9c69176c54";
-        var s = document.getElementsByTagName("script")[0];
-        s.parentNode.insertBefore(hm, s);
-      })();
+      window.addEventListener("load", function () {
+        setTimeout(function () {
+          var hm = document.createElement("script");
+          hm.async = true;
+          hm.src = "https://hm.baidu.com/hm.js?cf3c220a4b571289720e2e9c69176c54";
+          document.head.appendChild(hm);
+        }, 1500);
+      });
     </script>
   </head>
 

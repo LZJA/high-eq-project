@@ -56,16 +56,19 @@ export function schedulePrimaryTabPrefetch(currentPath: string) {
 
   const run = () => {
     primaryPaths.forEach((path, idx) => {
-      window.setTimeout(() => prefetchRoute(path), idx * 250);
+      globalThis.setTimeout(() => prefetchRoute(path), idx * 550);
     });
   };
 
-  const ric = (window as Window & {
-    requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-  }).requestIdleCallback;
-  if (typeof ric === "function") {
-    ric(run, { timeout: 2500 });
-  } else {
-    globalThis.setTimeout(run, 1500);
-  }
+  // 等待首屏数据与渲染完全稳定后再静默预热其余 Tab，避免与首屏或即刻点击抢带宽
+  globalThis.setTimeout(() => {
+    const ric = (window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+    }).requestIdleCallback;
+    if (typeof ric === "function") {
+      ric(run, { timeout: 3000 });
+    } else {
+      run();
+    }
+  }, 3000);
 }

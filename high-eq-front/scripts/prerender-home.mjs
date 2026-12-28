@@ -515,6 +515,11 @@ async function main() {
       throw new Error("Expected SEO marker block in dist/index.html.");
     }
 
+    // 生成极简无预渲染 DOM 的应用壳 app-shell.html，供 /app、/profiles 等登录态路由使用，避免 PWA 冷启动下载并丢弃整页落地页 DOM
+    const appShellHtml = indexHtml.replace(noscriptBlockPattern, "\n    ");
+    await fs.writeFile(path.join(distDir, "app-shell.html"), appShellHtml, "utf8");
+    console.log("Generated lightweight app shell into dist/app-shell.html");
+
     for (const route of prerenderRoutes) {
       await page.goto(`${origin}${route.path}`, { waitUntil: "domcontentloaded", timeout: 30000 });
       await page.waitForFunction(

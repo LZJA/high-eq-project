@@ -19,12 +19,26 @@ interface QuotaContextType {
 
 const QuotaContext = createContext<QuotaContextType | undefined>(undefined);
 
+const QUOTA_CACHE_KEY = 'higheq_quota_cache_v1';
+
+function readCachedQuota(userId?: string): QuotaStatus | null {
+  if (!userId) return null;
+  try {
+    const raw = localStorage.getItem(QUOTA_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { userId?: string; data?: QuotaStatus };
+    return parsed?.userId === userId && parsed.data ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
 export function QuotaProvider({ children }: { children: ReactNode }) {
-  const { isAuthenticated, isLoading: isAuthLoading } = useAuth();
-  const [quota, setQuota] = useState<QuotaStatus | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
+  const [quota, setQuota] = useState<QuotaStatus | null>(() => readCachedQuota(user?.id));
+  const [isLoading, setIsLoading] = useState(() => !readCachedQuota(user?.id));
   const [error, setError] = useState<string | null>(null);
-  const hasLoadedRef = useRef(false);
+  const hasLoadedRef = useRef(Boolean(quota));
   const lastFetchedAtRef = useRef(0);
 
   const loadQuota = useCallback(async () => {
@@ -38,6 +52,16 @@ export function QuotaProvider({ children }: { children: ReactNode }) {
         setQuota(response.data);
         hasLoadedRef.current = true;
         lastFetchedAtRef.current = Date.now();
+        if (user?.id) {
+          try {
+            localStorage.setItem(
+              QUOTA_CACHE_KEY,
+              JSON.stringify({ userId: user.id, data: response.data }),
+            );
+          } catch {
+            // ignore quota storage failure
+          }
+        }
       } else {
         setError(response.message || '获取配额失败');
       }
@@ -47,7 +71,7 @@ export function QuotaProvider({ children }: { children: ReactNode }) {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [user?.id]);
 
   useEffect(() => {
     if (isAuthLoading) {
@@ -60,11 +84,23 @@ export function QuotaProvider({ children }: { children: ReactNode }) {
       setQuota(null);
       setError(null);
       setIsLoading(false);
+      try {
+        localStorage.removeItem(QUOTA_CACHE_KEY);
+      } catch {
+        // ignore
+      }
       return;
     }
 
+    const cached = readCachedQuota(user?.id);
+    if (cached && !hasLoadedRef.current) {
+      setQuota(cached);
+      hasLoadedRef.current = true;
+      setIsLoading(false);
+    }
+
     loadQuota();
-  }, [isAuthenticated, isAuthLoading, loadQuota]);
+  }, [isAuthenticated, isAuthLoading, loadQuota, user?.id]);
 
   // 切回 App / 浏览器标签页时，若距离上次拉取超过 15 秒则静默刷新一次配额，确保后台核账或跨端开通及时同步
   useEffect(() => {
