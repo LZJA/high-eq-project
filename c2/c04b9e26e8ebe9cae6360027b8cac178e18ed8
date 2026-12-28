@@ -1,0 +1,40 @@
+high-eq-front/client/index.html
+  s_4d800b18dabe17::t_c8ad5c0af58947 118,121-128
+high-eq-front/client/src/contexts/AuthContext.tsx
+  s_4d800b18dabe17::t_3da1fad84a20f5 47-62,69-75,83,88-93,97,101
+high-eq-front/vite.config.ts
+  s_4d800b18dabe17::t_aab12585f21fe5 7-9,11,38,48,54-55,58-59,65
+  s_4d800b18dabe17::t_cb911c6e36b2b0 30-37,39
+high-eq-front/client/src/contexts/QuotaContext.tsx
+  s_4d800b18dabe17::t_0cdd04148f07f4 22-35,37-39,41,55-64,74,87-91,95-101,103
+high-eq-front/client/src/App.tsx
+  s_4d800b18dabe17::t_9101887d6b79da 27-35
+  s_4d800b18dabe17::t_63927a5df653b1 36
+high-eq-front/client/src/lib/api.ts
+  s_4d800b18dabe17::t_ffd9c5572581e7 46-76,85,90-92,95
+high-eq-front/client/src/lib/routePrefetch.ts
+  s_4d800b18dabe17::t_37d82411431cc0 59,63-73
+high-eq-front/scripts/prerender-home.mjs
+  s_4d800b18dabe17::t_99df4bf50babf1 518-522
+high-eq-front/client/src/pages/AdminStatistics.tsx
+  s_4d800b18dabe17::t_de9fbcb793f3cd 1,5,7-17,103-115
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.41",
+  "base_commit_sha": "c2c04b9e26e8ebe9cae6360027b8cac178e18ed8",
+  "prompts": {},
+  "sessions": {
+    "s_4d800b18dabe17": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "f6a2d3fd-d779-4859-a762-d6f1f67243a1",
+        "model": "gemini-4-neon-high"
+      },
+      "human_author": "lizijian <lizijian@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,devops.console.sdtyun.com,sd"
+      }
+    }
+  }
+}
