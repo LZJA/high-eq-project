@@ -23,7 +23,6 @@ import {
 } from "@/components/icons/BrandIcons";
 import { QuotaIndicatorCompact } from "@/components/QuotaIndicator";
 import { ContactSupportDialog } from "@/components/ContactSupportDialog";
-import { useMobileKeyboard } from "@/hooks/useMobileKeyboard";
 import { prefetchRoute } from "@/lib/routePrefetch";
 
 export type ActivePage =
@@ -91,7 +90,6 @@ const PRIMARY_NAV_ITEMS: PrimaryNavItem[] = [
 ];
 
 export function AppNav({ activePage }: AppNavProps) {
-  useMobileKeyboard();
   const { user, logout } = useAuth();
   const { preference, theme, schedule, setPreference, setSchedule } = useTheme();
   const { isStandalone, triggerInstall } = usePwaInstall();
@@ -403,12 +401,12 @@ export function AppNav({ activePage }: AppNavProps) {
       {/* 联系客服弹窗（置于下拉菜单外部，避免菜单关闭卸载弹窗） */}
       <ContactSupportDialog open={contactOpen} onOpenChange={setContactOpen} />
 
-      {/* 移动端底部固定 TabBar（拇指热区单手切换，纯实色避免 iOS 毛玻璃每帧重绘掉帧） */}
+      {/* 移动端底部固定 TabBar（拇指热区单手切换） */}
       <nav
         aria-label="移动端主导航"
-        className="fixed inset-x-0 bottom-0 z-30 h-[var(--tab-height)] select-none border-t border-border/90 bg-card md:hidden pb-[env(safe-area-inset-bottom)] [transform:translate3d(0,0,0)] [backface-visibility:hidden]"
+        className="fixed inset-x-0 bottom-0 z-30 h-[var(--tab-height)] border-t border-border bg-card md:hidden pb-[env(safe-area-inset-bottom)] [transform:translate3d(0,0,0)] [backface-visibility:hidden]"
       >
-        <div className="grid h-[51px] grid-cols-5 items-center gap-0.5 px-1.5">
+        <div className="grid h-[51px] grid-cols-5 items-center px-1.5">
           {PRIMARY_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = !!activePage && item.matchPages.includes(activePage);
@@ -419,9 +417,9 @@ export function AppNav({ activePage }: AppNavProps) {
                 onPointerDown={() => prefetchRoute(item.href)}
                 onTouchStart={() => prefetchRoute(item.href)}
                 aria-current={isActive ? "page" : undefined}
-                className={`flex h-10 flex-col items-center justify-center gap-0.5 rounded-xl text-[10.5px] leading-tight transition-transform active:scale-95 ${
+                className={`flex h-10 flex-col items-center justify-center gap-0.5 rounded-lg text-[10px] leading-tight transition-colors ${
                   isActive
-                    ? "bg-accent/80 font-semibold text-accent-foreground"
+                    ? "bg-accent/70 font-semibold text-accent-foreground"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >

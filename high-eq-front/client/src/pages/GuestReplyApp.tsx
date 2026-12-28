@@ -336,7 +336,7 @@ export default function GuestReplyApp() {
   };
 
   return (
-    <div className="min-h-dvh warm-canvas flex flex-col">
+    <div className="min-h-screen warm-canvas flex flex-col">
       {/* 游客顶部导航 */}
       <header className="sticky top-0 z-30 border-b border-border/90 bg-card/90 backdrop-blur-md pt-[env(safe-area-inset-top)]">
         <div className="container mx-auto flex h-13 sm:h-15 items-center justify-between gap-2 sm:gap-3">

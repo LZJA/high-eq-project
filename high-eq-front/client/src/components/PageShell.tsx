@@ -18,7 +18,7 @@ export function PageShell({
   children,
 }: PageShellProps) {
   return (
-    <div className="min-h-dvh warm-canvas flex flex-col">
+    <div className="min-h-screen warm-canvas flex flex-col">
       <AppNav activePage={activePage} showLogout={showLogout} />
       <main
         className={`container mx-auto flex-1 py-4 sm:py-7 pb-24 md:pb-10 ${maxWidthClass}`}

@@ -223,22 +223,9 @@
       sans-serif;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
-    -webkit-tap-highlight-color: transparent;
-    overflow-x: clip;
-    overscroll-behavior-x: none;
   }
   body {
     @apply bg-background text-foreground;
-  }
-  button,
-  a,
-  [role="button"],
-  input,
-  select,
-  textarea,
-  label,
-  summary {
-    touch-action: manipulation;
   }
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),
@@ -496,7 +483,6 @@ html {
   [role="dialog"]:not([data-slot="sheet-content"]):not([data-scroll-layout="internal"]) {
     max-height: 90dvh;
     overflow-y: auto;
-    overscroll-behavior: contain;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -458,7 +458,7 @@ export default function TalkType() {
   };
 
   return (
-    <div className={`min-h-dvh warm-canvas text-foreground ${isAuthenticated ? "pb-20 md:pb-0" : ""}`}>
+    <div className={`min-h-screen warm-canvas text-foreground ${isAuthenticated ? "pb-20 md:pb-0" : ""}`}>
       <SEO
         title={seo.title}
         description={seo.description}

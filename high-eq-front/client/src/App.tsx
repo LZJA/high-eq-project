@@ -21,7 +21,6 @@ import {
   loadReplyChatHistory,
   loadRoleplayPractice,
   loadTalkType,
-  schedulePrimaryTabPrefetch,
 } from "./lib/routePrefetch";
 
 // 若当前入口即为工作台/续聊路由，在模块顶层立即并行启动主工作台分包下载
@@ -78,13 +77,6 @@ function ScrollToTop() {
 
 function Router() {
   const { user, isLoading } = useAuth();
-  const [location] = useLocation();
-
-  useEffect(() => {
-    if (user && !isLoading) {
-      schedulePrimaryTabPrefetch(location);
-    }
-  }, [user, isLoading, location]);
 
   return (
     <>

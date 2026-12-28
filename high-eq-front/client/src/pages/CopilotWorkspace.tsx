@@ -37,6 +37,7 @@ import {
 } from "@/lib/api";
 import { AI_MODELS, type PersonProfile } from "@/types";
 import { useQuota } from "@/hooks/useQuota";
+import { useMobileKeyboard } from "@/hooks/useMobileKeyboard";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePwaInstall } from "@/contexts/PwaInstallContext";
 import { assistantAPI, type Memory } from "@/lib/api";
@@ -469,6 +470,8 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
       }
     }
   }, [tier, modelPreference, isQuotaLoading, freeProTrialRemaining, emailVerified]);
+
+  useMobileKeyboard();
 
   useEffect(() => {
     function updateScroll() {
@@ -2107,7 +2110,7 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
   );
 
   return (
-    <div className="workspace min-h-dvh warm-canvas flex flex-col">
+    <div className="workspace min-h-screen warm-canvas flex flex-col">
       <AppNav activePage="app" />
 
       <div className="mx-auto flex w-full max-w-[1440px] flex-1 md:pb-6">

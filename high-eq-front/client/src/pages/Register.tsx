@@ -63,7 +63,7 @@ export default function Register() {
   };
 
   return (
-    <div className="min-h-dvh warm-canvas flex flex-col items-center justify-center p-4 py-8 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+    <div className="min-h-screen warm-canvas flex flex-col items-center justify-center p-4 py-8 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
       <div className="w-full max-w-md animate-fade-in-up">
         <div className="mb-6 flex flex-col items-center text-center">
           <Link href="/" className="mb-3 inline-flex items-center gap-2.5">

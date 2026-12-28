@@ -13,6 +13,7 @@ import {
 } from "@/lib/api";
 import type { PersonProfile } from "@/types";
 import { useQuota } from "@/contexts/QuotaContext";
+import { useMobileKeyboard } from "@/hooks/useMobileKeyboard";
 import { PageShell } from "@/components/PageShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -231,6 +232,7 @@ function ReviewReportCard({
 }
 
 export default function RoleplayPractice({ sessionId: routeSessionId }: { sessionId?: string }) {
+  useMobileKeyboard();
   const [, setLocation] = useLocation();
   const { quota } = useQuota();
   const isPro = quota?.tier === "pro";
