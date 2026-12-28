@@ -1,0 +1,98 @@
+high-eq-front/client/src/pages/Login.tsx
+  s_4d800b18dabe17::t_6dcf9d33109ac7 136,276,287,329,346,353,440,447
+high-eq-front/client/src/pages/Orders.tsx
+  s_4d800b18dabe17::t_a0b1de7a1c0b2b 176,181,190,198,206
+high-eq-front/client/src/index.css
+  s_4d800b18dabe17::t_59decb64b33d91 226-228,232-243,480,482,484-491,504
+high-eq-front/client/src/pages/GuestReplyApp.tsx
+  s_4d800b18dabe17::t_29520324f2a48d 339,341-346,349-352,356-360,366,373,375-377,383-384,386,388-391,402,404,592,751-753
+high-eq-front/vite.config.ts
+  s_4d800b18dabe17::t_951ea779dc3954 60-64
+high-eq-front/client/src/pages/ScenariosIndex.tsx
+  s_4d800b18dabe17::t_11a4e4264149bf 70-71,127,135
+high-eq-front/client/src/components/ReplySuggestionCard.tsx
+  s_4d800b18dabe17::t_582a555c65e519 355-379
+  s_4d800b18dabe17::t_7c702bf9c53782 259,320,381,388,406,430,443,473
+high-eq-front/client/src/components/AdminHighEqAnalytics.tsx
+  s_4d800b18dabe17::t_dc861302b7911c 409,435,437,626,647
+  s_4d800b18dabe17::t_7c0d35dd6389cf 627-639,648-660,1164,1182-1183
+  s_4d800b18dabe17::t_e0a62e05bb784f 359-367
+high-eq-front/client/src/pages/ReplyChatHistory.tsx
+  s_4d800b18dabe17::t_7b5c30baf77cc7 101,103-117,126
+high-eq-front/client/src/pages/PersonProfileDetail.tsx
+  s_4d800b18dabe17::t_39a9e8968346db 14-21,204-256,258-260,262,268,276-280,283,290-308,311-313,317-337,341-342,345,350,358,360-373,375,377-381,389-397,399-444,501
+high-eq-front/client/src/pages/History.tsx
+  s_4d800b18dabe17::t_a2b39231ddb929 94-98
+  s_4d800b18dabe17::t_26e84923315b15 1,21,64-65,89,228,264,281-282,299-300,351,365-366,376-396,398-406
+high-eq-front/client/src/pages/RoleplayPractice.tsx
+  s_4d800b18dabe17::t_816d8fd085ea15 194,200,202-203,211,213-214,222,224,272,592,981,1046,1253-1302
+  s_4d800b18dabe17::t_8f0a4bfc340bde 655,665,669,679,683,692,698,704-705,710,716,726,728,813,815,832
+high-eq-front/client/src/components/ContactSupportDialog.tsx
+  s_4d800b18dabe17::t_d004fad1fef4ba 49-52
+high-eq-front/client/src/components/ui/sheet.tsx
+  s_4d800b18dabe17::t_bd2e37e72c9a65 64,79
+high-eq-front/client/src/components/AppNav.tsx
+  s_4d800b18dabe17::t_f372def0103361 26,93,406,408,417,419
+high-eq-front/client/src/components/PageShell.tsx
+  s_4d800b18dabe17::t_85a2fc5f08ec6c 21,24
+high-eq-front/client/src/components/QuickAuthDialog.tsx
+  s_4d800b18dabe17::t_1fe43447b9feb2 302,309
+high-eq-front/client/src/pages/Home.tsx
+  s_4d800b18dabe17::t_214babe7393774 337-340,342,390,397,406,408,411,416,422,431,440,444,462,473,478,499,547,598
+high-eq-front/client/src/components/AdminCostSharingAnalytics.tsx
+  s_4d800b18dabe17::t_f6342875969e76 257-265,419,421,565,1062,1079-1080
+  s_4d800b18dabe17::t_994132d05d94d1 566,570,577,585,590-592
+high-eq-front/client/src/pages/Favorites.tsx
+  s_4d800b18dabe17::t_93553e71658986 98,537,619,621-649,705,741,746-747,759-760,766,768-769,1062-1089
+  s_4d800b18dabe17::t_f53b5b2dab5e01 425,427-440,457,550,552-555,557-572
+  s_4d800b18dabe17::t_97f5c03b01aa4e 1090
+high-eq-front/client/src/hooks/useMobileKeyboard.ts
+  s_4d800b18dabe17::t_e778e1c4ca1190 1-68
+high-eq-front/client/src/components/ConvertSessionToProfileDialog.tsx
+  s_4d800b18dabe17::t_da5182acd40248 127-130
+high-eq-front/client/src/components/ProfilePlaybookCard.tsx
+  s_4d800b18dabe17::t_ad9ef361e8047d 117,119-121,124,127-129,132-133,138,148,150-154,156-170,255-256,258-259,261-284
+  s_4d800b18dabe17::t_7bd93e820e652f 118,139,145,155
+high-eq-front/client/src/pages/TalkType.tsx
+  s_4d800b18dabe17::t_de4aea7c4360f7 461,473-474,495,497,501,504,507-508,513,515-517,800
+high-eq-front/client/src/pages/PersonProfiles.tsx
+  s_4d800b18dabe17::t_eb0d99ee8e6d13 94-105,107,109-114
+  s_4d800b18dabe17::t_08cecfc32b8146 108,124
+  s_4d800b18dabe17::t_fcc39466447cd1 134,140
+high-eq-front/client/src/pages/CopilotWorkspace.tsx
+  s_4d800b18dabe17::t_cda7d8f5d02c90 2495,2519,2644,3106,3573-3574
+  s_4d800b18dabe17::t_1418e95ecbabb2 1911,2110,2113,2131,2164,2184,2186,2206,2233,2257,2282,2405,2444,2450,2459,2645,2662,2817,2857,3281-3292,3390-3418
+high-eq-front/client/src/pages/Register.tsx
+  s_4d800b18dabe17::t_1f7e4cabc4c66e 66,131,138,237,244
+high-eq-front/client/src/components/PaymentDialog.tsx
+  s_4d800b18dabe17::t_9fb0a5740014be 471,473
+  s_4d800b18dabe17::t_af2c1ca3254289 309-312
+high-eq-front/client/src/components/ContactSidebar.tsx
+  s_4d800b18dabe17::t_1d6c640ad5c056 15,27
+high-eq-front/client/src/components/RecordsTabs.tsx
+  s_4d800b18dabe17::t_02ad913da27426 22,30,37
+high-eq-front/client/src/components/RelationshipMemoryPanel.tsx
+  s_4d800b18dabe17::t_c230f5ebb80f05 293-333,336-339,341-346,348,730,734-735,745,748
+  s_4d800b18dabe17::t_76ee98f1dab8b4 625,659,668
+high-eq-front/client/src/components/ui/dialog.tsx
+  s_4d800b18dabe17::t_0866067fa43119 127,137
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.41",
+  "base_commit_sha": "6a26be84bb2aaab9b3726c7a2aff6918c8f1359d",
+  "prompts": {},
+  "sessions": {
+    "s_4d800b18dabe17": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "f6a2d3fd-d779-4859-a762-d6f1f67243a1",
+        "model": "gemini-4-neon-high"
+      },
+      "human_author": "lizijian <lizijian@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,devops.console.sdtyun.com,sd"
+      }
+    }
+  }
+}
