@@ -19,7 +19,7 @@ const TABS = [
 
 export function RecordsTabs({ active }: RecordsTabsProps) {
   return (
-    <div className="mb-5 inline-flex flex-wrap items-center gap-1 rounded-xl border border-border bg-secondary/60 p-1">
+    <div className="mb-5 grid w-full grid-cols-3 items-center gap-1 rounded-xl border border-border bg-secondary/60 p-1 sm:inline-flex sm:w-auto sm:flex-wrap">
       {TABS.map((tab) => {
         const Icon = tab.icon;
         const isActive = active === tab.key;
@@ -27,14 +27,14 @@ export function RecordsTabs({ active }: RecordsTabsProps) {
           <Link
             key={tab.key}
             href={tab.href}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors sm:text-sm ${
+            className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors sm:px-3 sm:text-sm ${
               isActive
                 ? "bg-card text-foreground shadow-xs"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
             <Icon
-              className={`size-3.5 ${isActive && tab.key === "favorites" ? "text-tone-coral" : ""}`}
+              className={`size-3.5 shrink-0 ${isActive && tab.key === "favorites" ? "text-tone-coral" : ""}`}
             />
             <span>{tab.label}</span>
           </Link>

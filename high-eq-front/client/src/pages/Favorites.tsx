@@ -95,6 +95,7 @@ export default function Favorites() {
   const [selected, setSelected] = useState<string[]>([]);
   const [moving, setMoving] = useState(false);
   const [batchDeleteOpen, setBatchDeleteOpen] = useState(false);
+  const [deletePhraseTarget, setDeletePhraseTarget] = useState<SavedPhrase | null>(null);
   const [batchMoveOpen, setBatchMoveOpen] = useState(false);
   const [batchTargetFolder, setBatchTargetFolder] = useState("");
 
@@ -421,11 +422,22 @@ export default function Favorites() {
 
   return (
     <PageShell activePage="favorites" maxWidthClass="max-w-5xl">
-      <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+      <div className="mb-4 sm:mb-5 flex flex-col justify-between gap-2.5 sm:flex-row sm:items-end sm:gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">个人话术素材库</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            沉淀真正好用的单条高情商表达，按场景随时检索、置顶复用
+          <div className="flex items-center justify-between gap-3 sm:block">
+            <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">个人话术素材库</h1>
+            <Button
+              type="button"
+              size="sm"
+              onClick={openCreatePhrase}
+              className="h-8.5 shrink-0 gap-1 rounded-xl bg-primary px-3 text-xs font-medium text-primary-foreground shadow-xs active:scale-[0.98] sm:hidden"
+            >
+              <Plus className="size-3.5" />
+              <span>新建话术</span>
+            </Button>
+          </div>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground sm:text-sm">
+            沉淀真正好用的单条高情商表达，按场景随时检索复用
           </p>
         </div>
 
@@ -442,7 +454,7 @@ export default function Favorites() {
           <Button
             type="button"
             onClick={openCreatePhrase}
-            className="h-9 shrink-0 gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-medium text-primary-foreground shadow-none"
+            className="hidden h-9 shrink-0 gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-medium text-primary-foreground shadow-none sm:inline-flex"
           >
             <Plus className="size-4" />
             <span>新建话术</span>
@@ -522,7 +534,7 @@ export default function Favorites() {
                 }}
                 type="button"
                 onClick={() => setActiveScene(tag)}
-                className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs transition-colors ${
+                className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs transition-colors active:scale-[0.97] ${
                   activeScene === tag
                     ? "border-tone-coral-border bg-tone-coral-soft font-medium text-tone-coral"
                     : "border-border bg-card text-muted-foreground hover:bg-secondary hover:text-foreground"
@@ -535,27 +547,29 @@ export default function Favorites() {
         )}
       </div>
 
-      {activeTab === "phrases" && (
+      {activeTab === "phrases" && (phrases.some((p) => Boolean(p.folder)) || selected.length > 0) && (
         <div className="mb-4 flex items-center gap-2 flex-wrap">
-          <Select
-            value={folderFilter || "__ALL__"}
-            onValueChange={(val) => setFolderFilter(val === "__ALL__" ? "" : val)}
-          >
-            <SelectTrigger
-              aria-label="筛选文件夹"
-              className="h-9 w-auto min-w-[132px] max-w-[200px] rounded-xl border-border bg-card px-3 text-xs font-medium shadow-none"
+          {phrases.some((p) => Boolean(p.folder)) && (
+            <Select
+              value={folderFilter || "__ALL__"}
+              onValueChange={(val) => setFolderFilter(val === "__ALL__" ? "" : val)}
             >
-              <SelectValue placeholder="全部文件夹" />
-            </SelectTrigger>
-            <SelectContent className="rounded-xl">
-              <SelectItem value="__ALL__">全部文件夹</SelectItem>
-              {Array.from(new Set(phrases.map((p) => p.folder).filter(Boolean))).map((name) => (
-                <SelectItem key={name} value={name!}>
-                  {name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+              <SelectTrigger
+                aria-label="筛选文件夹"
+                className="h-9 w-auto min-w-[132px] max-w-[200px] rounded-xl border-border bg-card px-3 text-xs font-medium shadow-none"
+              >
+                <SelectValue placeholder="全部文件夹" />
+              </SelectTrigger>
+              <SelectContent className="rounded-xl">
+                <SelectItem value="__ALL__">全部文件夹</SelectItem>
+                {Array.from(new Set(phrases.map((p) => p.folder).filter(Boolean))).map((name) => (
+                  <SelectItem key={name} value={name!}>
+                    {name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
           {selected.length > 0 && (
             <>
               <Button
@@ -602,19 +616,37 @@ export default function Favorites() {
             </p>
           )}
           {recent
-            .filter((r) => r.content.includes(keyword.trim()))
+            .filter((r) => r.content.toLowerCase().includes(keyword.trim().toLowerCase()))
             .map((r) => (
-              <div className="warm-card p-4 space-y-2" key={r.time}>
-                <small>
-                  {r.action} · {new Date(r.time).toLocaleString()}
-                </small>
-                <p>{r.content}</p>
-                <Button variant="outline" onClick={() => handleCopyPhrase(String(r.time), r.content)}>
-                  复制
-                </Button>
-                <Button variant="ghost" onClick={() => handleSendToWorkspace(r.content)}>
-                  去润色
-                </Button>
+              <div className="warm-card space-y-2.5 p-4" key={r.time}>
+                <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                  <span className="rounded-full bg-secondary px-2 py-0.5 font-medium text-foreground/80">
+                    {r.action}
+                  </span>
+                  <span className="tabular-nums">{new Date(r.time).toLocaleString()}</span>
+                </div>
+                <p className="whitespace-pre-wrap text-[14.5px] leading-relaxed text-foreground">
+                  {r.content}
+                </p>
+                <div className="flex items-center gap-2 border-t border-border/80 pt-2.5">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8.5 rounded-lg text-xs"
+                    onClick={() => handleCopyPhrase(String(r.time), r.content)}
+                  >
+                    <Copy className="mr-1 size-3.5" />
+                    复制
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8.5 rounded-lg text-xs text-muted-foreground hover:text-foreground"
+                    onClick={() => handleSendToWorkspace(r.content)}
+                  >
+                    去润色
+                  </Button>
+                </div>
               </div>
             ))}
         </section>
@@ -670,6 +702,7 @@ export default function Favorites() {
                         <input
                           type="checkbox"
                           aria-label="选择话术"
+                          className="size-4 shrink-0 rounded accent-primary"
                           checked={selected.includes(phrase.id)}
                           onChange={(e) =>
                             setSelected(
@@ -705,12 +738,13 @@ export default function Favorites() {
                         )}
                       </div>
 
-                      <div className="flex items-center gap-0.5">
+                      <div className="flex shrink-0 items-center gap-1">
                         <button
                           type="button"
                           onClick={() => handleTogglePin(phrase)}
                           title={phrase.isPinned ? "取消置顶" : "置顶"}
-                          className={`rounded-lg p-1.5 transition-colors ${
+                          aria-label={phrase.isPinned ? "取消置顶" : "置顶"}
+                          className={`inline-flex size-8 items-center justify-center rounded-lg transition-colors active:scale-95 ${
                             phrase.isPinned
                               ? "text-tone-coral bg-tone-coral-soft"
                               : "text-muted-foreground hover:bg-secondary hover:text-foreground"
@@ -722,17 +756,17 @@ export default function Favorites() {
                           type="button"
                           onClick={() => openEditPhrase(phrase)}
                           title="编辑话术"
-                          className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+                          aria-label="编辑话术"
+                          className="inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground active:scale-95"
                         >
                           <Pencil className="size-3.5" />
                         </button>
                         <button
                           type="button"
-                          onClick={() => {
-                            if (confirm("删除这条话术？")) void handleDeletePhrase(phrase.id);
-                          }}
+                          onClick={() => setDeletePhraseTarget(phrase)}
                           title="删除话术"
-                          className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-secondary hover:text-destructive"
+                          aria-label="删除话术"
+                          className="inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-destructive active:scale-95"
                         >
                           <Trash2 className="size-3.5" />
                         </button>
@@ -1024,6 +1058,35 @@ export default function Favorites() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* 单条删除确认弹窗（替代原生 confirm） */}
+      <AlertDialog
+        open={!!deletePhraseTarget}
+        onOpenChange={(v) => !v && setDeletePhraseTarget(null)}
+      >
+        <AlertDialogContent className="rounded-2xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>确认删除这条话术？</AlertDialogTitle>
+            <AlertDialogDescription>
+              删除后无法恢复，但不会影响历史对话记录。
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="rounded-xl">取消</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (deletePhraseTarget) {
+                  void handleDeletePhrase(deletePhraseTarget.id);
+                  setDeletePhraseTarget(null);
+                }
+              }}
+              className="rounded-xl bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              确认删除
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* 批量删除确认弹窗（替代原生 confirm） */}
       <AlertDialog open={batchDeleteOpen} onOpenChange={(v) => !moving && setBatchDeleteOpen(v)}>

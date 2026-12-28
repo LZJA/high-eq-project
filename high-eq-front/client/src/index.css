@@ -223,9 +223,24 @@
       sans-serif;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    -webkit-tap-highlight-color: transparent;
+    overflow-x: clip;
+    overscroll-behavior-x: none;
   }
   body {
     @apply bg-background text-foreground;
+    overflow-x: clip;
+    overscroll-behavior-x: none;
+  }
+  button,
+  a,
+  [role="button"],
+  input,
+  select,
+  textarea,
+  label,
+  summary {
+    touch-action: manipulation;
   }
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),
@@ -462,10 +477,18 @@ html {
     font-size: 14px;
   }
   .typing .workspace .compose-action {
-    bottom: var(--keyboard);
+    bottom: var(--keyboard, 0px);
   }
-  .typing .workspace nav[aria-label="移动端主导航"] {
+  .typing nav[aria-label="移动端主导航"] {
     visibility: hidden;
+    pointer-events: none;
+  }
+  .typing .roleplay-composer {
+    bottom: calc(var(--keyboard, 0px) + 0.35rem) !important;
+  }
+  .typing [aria-label="回到顶部"] {
+    opacity: 0;
+    pointer-events: none;
   }
   .workspace article p {
     font-size: 14.5px;
@@ -478,6 +501,7 @@ html {
   [role="dialog"]:not([data-slot="sheet-content"]):not([data-scroll-layout="internal"]) {
     max-height: 90dvh;
     overflow-y: auto;
+    overscroll-behavior: contain;
   }
 }
 @media (prefers-reduced-motion: reduce) {

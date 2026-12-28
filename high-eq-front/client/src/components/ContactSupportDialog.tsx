@@ -46,7 +46,10 @@ export function ContactSupportDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-xs flex-col gap-0 overflow-hidden rounded-2xl border-border p-0 sm:max-h-[90vh] sm:max-w-sm">
+      <DialogContent
+        data-scroll-layout="internal"
+        className="flex max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-xs flex-col gap-0 overflow-hidden rounded-2xl border-border p-0 sm:max-h-[90vh] sm:max-w-sm"
+      >
         <div className="shrink-0 border-b border-border/60 px-4 pt-4 pb-3 sm:px-5 sm:pt-5">
           <DialogHeader className="pr-7 text-left">
             <div className="flex items-center gap-2.5">

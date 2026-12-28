@@ -334,12 +334,12 @@ export default function Home() {
       />
 
       {/* 顶部导航（含官网锚点） */}
-      <nav className="sticky top-0 z-40 border-b border-border/90 bg-card/88 backdrop-blur-md">
-        <div className="container mx-auto flex h-16 items-center justify-between gap-4">
-          <a href="/" className="flex shrink-0 items-center gap-2.5" aria-label="HighEQ 首页">
-            <BrandMark className="size-9" />
+      <nav className="sticky top-0 z-40 border-b border-border/90 bg-card/88 backdrop-blur-md pt-[env(safe-area-inset-top)]">
+        <div className="container mx-auto flex h-14 sm:h-16 items-center justify-between gap-2 sm:gap-4">
+          <a href="/" className="flex shrink-0 items-center gap-2 sm:gap-2.5" aria-label="HighEQ 首页">
+            <BrandMark className="size-8 sm:size-9" />
             <div>
-              <span className="block text-lg font-bold tracking-tight text-foreground leading-none">
+              <span className="block text-[17px] sm:text-lg font-bold tracking-tight text-foreground leading-none">
                 HighEQ
               </span>
               <span className="mt-0.5 hidden text-[10px] text-muted-foreground sm:block">
@@ -387,14 +387,14 @@ export default function Home() {
                 variant="ghost"
                 size="sm"
                 onClick={() => navigate("/login")}
-                className="hidden rounded-lg text-sm text-muted-foreground hover:bg-secondary hover:text-foreground sm:inline-flex"
+                className="h-9 rounded-lg px-2.5 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground sm:px-3"
               >
                 登录
               </Button>
             )}
             <Button
               onClick={handleStart}
-              className="h-9 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/92"
+              className="h-9 rounded-xl bg-primary px-3.5 sm:px-4 text-sm font-medium text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/92 active:scale-[0.98]"
             >
               开始使用 <ChevronRight className="ml-0.5 size-4" />
             </Button>
@@ -403,23 +403,23 @@ export default function Home() {
       </nav>
 
       {/* 1. 非对称双栏首屏：左文 + 即刻试聊框 | 右交互式真实产品预览 */}
-      <section className="relative pb-16 pt-10 sm:pb-20 sm:pt-16">
+      <section className="relative pb-12 pt-7 sm:pb-20 sm:pt-16">
         <div className="container mx-auto">
-          <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:gap-12">
+          <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:gap-12">
             {/* 左侧价值主张 + 零摩擦输入框 */}
             <div>
-              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-muted-foreground shadow-xs">
+              <div className="mb-4 sm:mb-5 inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-muted-foreground shadow-xs">
                 <span className="size-2 rounded-full bg-[#D96B4F]" />
                 <span>AI 高情商回复 · 支持截图识别与继续聊</span>
               </div>
 
-              <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl lg:text-[52px] lg:leading-[1.14]">
+              <h1 className="text-[28px] leading-[1.22] font-bold tracking-tight text-foreground sm:text-5xl lg:text-[52px] lg:leading-[1.14]">
                 不知道怎么回？
                 <br />
                 <span className="text-primary">让 HighEQ 接住这段聊天</span>
               </h1>
 
-              <p className="mt-5 max-w-xl text-base leading-7 text-muted-foreground sm:text-[17px] sm:leading-8">
+              <p className="mt-4 sm:mt-5 max-w-xl text-[15px] leading-7 text-muted-foreground sm:text-[17px] sm:leading-8">
                 粘贴对方说的话，或直接上传聊天截图。结合关系、语境和你的真实想法，为你准备
                 <strong className="font-semibold text-foreground"> 5 条不同分寸的回复</strong>
                 ，选中后还能延续上下文继续聊。
@@ -428,7 +428,7 @@ export default function Home() {
               {/* 首屏即刻试聊框：输入后直接带入 /app 预填 */}
               <form
                 onSubmit={handleQuickTrySubmit}
-                className="mt-7 flex flex-col gap-2 rounded-2xl border border-input bg-card p-2 shadow-sm transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15 sm:flex-row sm:items-center"
+                className="mt-5 sm:mt-7 flex flex-col gap-2 rounded-2xl border border-input bg-card p-2 shadow-sm transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15 sm:flex-row sm:items-center"
               >
                 <input
                   type="text"
@@ -437,11 +437,11 @@ export default function Home() {
                   onChange={(e) => setQuickInput(e.target.value)}
                   placeholder="贴一句你现在不好回的话，直接生成回复…"
                   aria-label="输入对方说的话快速试用"
-                  className="h-10 min-w-0 flex-1 bg-transparent px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
+                  className="min-h-11 h-11 sm:h-10 min-w-0 flex-1 bg-transparent px-3 text-base sm:text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
                 />
                 <Button
                   type="submit"
-                  className="h-10 shrink-0 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/92"
+                  className="h-11 sm:h-10 shrink-0 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/92 active:scale-[0.98]"
                 >
                   <IconCompose className="mr-1.5 size-4" />
                   {quickInput.trim() ? "直接生成 · 1 点" : "立即去试试"}
@@ -459,7 +459,7 @@ export default function Home() {
                       setActiveScenarioIdx(idx);
                       setActiveCandidateIdx(0);
                     }}
-                    className={`rounded-full border px-2.5 py-1 font-medium transition-colors ${
+                    className={`min-h-8 rounded-full border px-3 py-1.5 font-medium transition-colors active:scale-[0.98] ${
                       activeScenarioIdx === idx
                         ? "border-tone-indigo-border bg-tone-indigo-soft text-tone-indigo"
                         : "border-border bg-card text-muted-foreground hover:bg-secondary hover:text-foreground"
@@ -470,12 +470,12 @@ export default function Home() {
                 ))}
               </div>
 
-              <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
+              <div className="mt-5 sm:mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
                 <span>无需注册，每日 3 点免费体验</span>
                 <span className="hidden h-3 w-px bg-border sm:inline-block" />
                 <a
                   href="/talktype"
-                  className="inline-flex items-center gap-1 font-medium text-primary hover:underline underline-offset-4"
+                  className="inline-flex items-center gap-1 py-1.5 -my-1.5 font-medium text-primary hover:underline underline-offset-4"
                 >
                   或 3 分钟测出你的 TalkType 沟通人格
                   <ArrowRight className="size-3.5" />
@@ -496,7 +496,7 @@ export default function Home() {
                         setActiveScenarioIdx(idx);
                         setActiveCandidateIdx(0);
                       }}
-                      className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                      className={`min-h-8 rounded-full px-3.5 py-1 text-xs font-medium transition-colors active:scale-[0.98] ${
                         activeScenarioIdx === idx
                           ? "bg-primary text-primary-foreground shadow-xs"
                           : "bg-card text-muted-foreground border border-border hover:text-foreground"
@@ -544,7 +544,7 @@ export default function Home() {
                             key={cand.label}
                             type="button"
                             onClick={() => setActiveCandidateIdx(idx)}
-                            className={`rounded-full border px-2.5 py-0.5 text-xs font-medium transition-all ${
+                            className={`min-h-8 rounded-full border px-3 py-1 text-xs font-medium transition-all active:scale-[0.98] ${
                               isActive
                                 ? tone.badgeClass
                                 : "border-border bg-card text-muted-foreground hover:text-foreground"
@@ -595,7 +595,7 @@ export default function Home() {
                       <button
                         type="button"
                         onClick={() => handleTryScenarioInApp(currentScenario)}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline underline-offset-4"
+                        className="inline-flex items-center gap-1 py-1.5 -my-1.5 text-xs font-semibold text-primary hover:underline underline-offset-4"
                       >
                         一键带入生成完整 5 条
                         <ArrowRight className="size-3.5" />

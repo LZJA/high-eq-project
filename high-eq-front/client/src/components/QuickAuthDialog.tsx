@@ -299,14 +299,14 @@ export function QuickAuthDialog({
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     disabled={isSubmitting}
-                    className="h-10 rounded-xl border-input bg-card pr-10 text-base shadow-none sm:text-sm"
+                    className="h-10 rounded-xl border-input bg-card pr-11 text-base shadow-none sm:text-sm"
                   />
                   <button
                     type="button"
                     tabIndex={-1}
                     onClick={() => setShowPassword((v) => !v)}
                     aria-label={showPassword ? "隐藏密码" : "显示密码"}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground hover:text-foreground"
+                    className="absolute right-1 top-1/2 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary/70 hover:text-foreground"
                   >
                     {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                   </button>

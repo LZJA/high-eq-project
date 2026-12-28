@@ -124,7 +124,10 @@ export function ConvertSessionToProfileDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !saving && onOpenChange(next)}>
-      <DialogContent className="flex max-h-[88dvh] w-[calc(100%-1.5rem)] max-w-lg flex-col gap-0 overflow-hidden rounded-2xl p-0">
+      <DialogContent
+        data-scroll-layout="internal"
+        className="flex max-h-[88dvh] w-[calc(100%-1.5rem)] max-w-lg flex-col gap-0 overflow-hidden rounded-2xl p-0"
+      >
         <DialogHeader className="shrink-0 border-b border-border/80 px-5 py-4 text-left">
           <DialogTitle className="flex items-center gap-2 text-base font-semibold">
             <UserPlus className="size-4.5 text-primary" />

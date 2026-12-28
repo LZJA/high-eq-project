@@ -91,15 +91,27 @@ export default function PersonProfiles() {
 
   return (
     <PageShell activePage="profiles">
-      <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">人物档案</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            为常联系的人保存性格与关系背景，生成更贴近你们真实分寸的回复
-          </p>
+      <div className="mb-4 sm:mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex items-center justify-between gap-3 sm:block">
+          <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">人物档案</h1>
+          <Link href="/profiles/new" className="sm:hidden">
+            <Button
+              size="sm"
+              className="h-8.5 rounded-xl bg-primary px-3 text-xs font-medium text-primary-foreground shadow-xs hover:bg-primary/92 active:scale-[0.98]"
+            >
+              <Plus className="mr-1 size-3.5" />
+              新建档案
+            </Button>
+          </Link>
         </div>
-        <Link href="/profiles/new">
-          <Button className="h-10 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/92">
+        <p className="text-xs leading-5 text-muted-foreground sm:hidden">
+          保存常联系人的性格与关系背景，让每次回复更贴近真实分寸
+        </p>
+        <p className="mt-1 hidden text-sm text-muted-foreground sm:block">
+          为常联系的人保存性格与关系背景，生成更贴近你们真实分寸的回复
+        </p>
+        <Link href="/profiles/new" className="hidden sm:inline-block">
+          <Button className="h-9.5 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/92">
             <Plus className="mr-1.5 size-4" />
             新建人物档案
           </Button>
@@ -109,7 +121,7 @@ export default function PersonProfiles() {
       {/* 搜索与关系筛选 */}
       {profiles.length > 0 && (
         <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative max-w-xs flex-1">
+          <div className="relative w-full sm:max-w-xs sm:flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={keyword}
@@ -119,13 +131,13 @@ export default function PersonProfiles() {
             />
           </div>
           {relationships.length > 2 && (
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-nowrap gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:flex-wrap sm:pb-0">
               {relationships.map((rel) => (
                 <button
                   key={rel}
                   type="button"
                   onClick={() => setRelFilter(rel)}
-                  className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                  className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium transition-colors active:scale-[0.97] ${
                     relFilter === rel
                       ? "border-tone-indigo-border bg-tone-indigo-soft text-tone-indigo"
                       : "border-border bg-card text-muted-foreground hover:bg-secondary"

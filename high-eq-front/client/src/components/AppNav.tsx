@@ -23,6 +23,7 @@ import {
 } from "@/components/icons/BrandIcons";
 import { QuotaIndicatorCompact } from "@/components/QuotaIndicator";
 import { ContactSupportDialog } from "@/components/ContactSupportDialog";
+import { useMobileKeyboard } from "@/hooks/useMobileKeyboard";
 
 export type ActivePage =
   | "app"
@@ -89,6 +90,7 @@ const PRIMARY_NAV_ITEMS: PrimaryNavItem[] = [
 ];
 
 export function AppNav({ activePage }: AppNavProps) {
+  useMobileKeyboard();
   const { user, logout } = useAuth();
   const { preference, theme, schedule, setPreference, setSchedule } = useTheme();
   const { isStandalone, triggerInstall } = usePwaInstall();
@@ -401,9 +403,9 @@ export function AppNav({ activePage }: AppNavProps) {
       {/* 移动端底部固定 TabBar（拇指热区单手切换） */}
       <nav
         aria-label="移动端主导航"
-        className="fixed inset-x-0 bottom-0 z-30 h-[var(--tab-height)] border-t border-border bg-card md:hidden pb-[env(safe-area-inset-bottom)] [transform:translate3d(0,0,0)] [backface-visibility:hidden]"
+        className="fixed inset-x-0 bottom-0 z-30 h-[var(--tab-height)] select-none border-t border-border/90 bg-card/95 backdrop-blur-md md:hidden pb-[env(safe-area-inset-bottom)] [transform:translate3d(0,0,0)] [backface-visibility:hidden]"
       >
-        <div className="grid h-[51px] grid-cols-5 items-center px-1.5">
+        <div className="grid h-[51px] grid-cols-5 items-center gap-0.5 px-1.5">
           {PRIMARY_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = !!activePage && item.matchPages.includes(activePage);
@@ -412,9 +414,9 @@ export function AppNav({ activePage }: AppNavProps) {
                 key={item.href}
                 href={item.href}
                 aria-current={isActive ? "page" : undefined}
-                className={`flex flex-col items-center justify-center gap-0.5 rounded-lg py-1 text-[10px] leading-tight transition-colors ${
+                className={`flex h-10 flex-col items-center justify-center gap-0.5 rounded-xl text-[10.5px] leading-tight transition-all active:scale-95 ${
                   isActive
-                    ? "bg-accent/70 font-semibold text-accent-foreground"
+                    ? "bg-accent/80 font-semibold text-accent-foreground"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >

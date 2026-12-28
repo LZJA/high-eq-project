@@ -98,10 +98,23 @@ export default function ReplyChatHistory() {
 
   return (
     <PageShell activePage="replyChatHistory" maxWidthClass="max-w-5xl">
-      <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+      <div className="mb-4 sm:mb-5 flex flex-col justify-between gap-2 sm:flex-row sm:items-end sm:gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">历史记录</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <div className="flex items-center justify-between gap-3 sm:block">
+            <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">历史记录</h1>
+            <Button
+              size="sm"
+              onClick={() => {
+                storeLocal(uid + ":current", null, true);
+                navigate("/app");
+              }}
+              className="h-8.5 shrink-0 rounded-xl bg-primary px-3 text-xs font-medium text-primary-foreground shadow-xs hover:bg-primary/92 active:scale-[0.98] sm:hidden"
+            >
+              <IconCompose className="mr-1 size-3.5" />
+              新对话
+            </Button>
+          </div>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground sm:text-sm">
             共 {total} 段长上下文对话，点击任意会话即可接着上一轮继续聊
           </p>
         </div>
@@ -110,7 +123,7 @@ export default function ReplyChatHistory() {
             storeLocal(uid + ":current", null, true);
             navigate("/app");
           }}
-          className="h-9 rounded-xl bg-primary px-4 text-xs font-medium text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/92"
+          className="hidden h-9 rounded-xl bg-primary px-4 text-xs font-medium text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/92 sm:inline-flex"
         >
           <IconCompose className="mr-1.5 size-3.5" />
           开启新对话

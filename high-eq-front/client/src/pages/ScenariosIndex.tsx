@@ -67,8 +67,8 @@ export default function ScenariosIndex() {
       />
       <ContactSidebar />
 
-      <header className="sticky top-0 z-40 border-b border-border/90 bg-card/88 backdrop-blur-md">
-        <div className="container mx-auto flex h-16 items-center justify-between gap-3">
+      <header className="sticky top-0 z-40 border-b border-border/90 bg-card/88 backdrop-blur-md pt-[env(safe-area-inset-top)]">
+        <div className="container mx-auto flex h-14 sm:h-16 items-center justify-between gap-3">
           <a href="/" className="flex shrink-0 items-center gap-2.5" aria-label="HighEQ 首页">
             <BrandMark className="size-9" />
             <span className="text-lg font-bold tracking-tight text-foreground">HighEQ</span>
@@ -124,7 +124,7 @@ export default function ScenariosIndex() {
             </p>
 
             {/* 分类筛选 */}
-            <div className="mt-7 flex flex-wrap gap-2">
+            <div className="mt-6 flex flex-nowrap gap-2 overflow-x-auto no-scrollbar pb-1 sm:mt-7 sm:flex-wrap sm:pb-0">
               {CATEGORIES.map((category) => {
                 const active = activeCategory === category;
                 return (
@@ -132,7 +132,7 @@ export default function ScenariosIndex() {
                     key={category}
                     type="button"
                     onClick={() => setActiveCategory(category)}
-                    className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors sm:text-sm ${
+                    className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors active:scale-[0.98] sm:text-sm ${
                       active
                         ? "border-primary bg-primary text-primary-foreground shadow-xs"
                         : "border-border bg-card text-muted-foreground hover:bg-secondary hover:text-foreground"

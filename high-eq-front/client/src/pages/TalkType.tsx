@@ -458,7 +458,7 @@ export default function TalkType() {
   };
 
   return (
-    <div className={`min-h-screen warm-canvas text-foreground ${isAuthenticated ? "pb-20 md:pb-0" : ""}`}>
+    <div className={`min-h-dvh warm-canvas text-foreground ${isAuthenticated ? "pb-20 md:pb-0" : ""}`}>
       <SEO
         title={seo.title}
         description={seo.description}
@@ -470,8 +470,8 @@ export default function TalkType() {
       {isAuthenticated ? (
         <AppNav activePage="talktype" />
       ) : (
-        <header className="sticky top-0 z-30 border-b border-border/90 bg-card/88 backdrop-blur-md">
-          <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
+        <header className="sticky top-0 z-30 border-b border-border/90 bg-card/88 backdrop-blur-md pt-[env(safe-area-inset-top)]">
+          <div className="mx-auto flex h-14 sm:h-16 max-w-6xl items-center justify-between px-4">
             <button type="button" onClick={() => navigate("/")} className="text-left">
               <TalkTypeLogo />
             </button>
@@ -492,29 +492,29 @@ export default function TalkType() {
 
       {stage === "intro" && (
         <main>
-          <section className="mx-auto grid max-w-6xl gap-10 px-4 py-12 md:grid-cols-[1fr_420px] md:items-center md:py-18">
+          <section className="mx-auto grid max-w-6xl gap-8 px-4 py-8 sm:py-12 md:grid-cols-[1fr_420px] md:items-center md:gap-10 md:py-18">
             <div>
-              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-muted-foreground shadow-xs">
+              <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-medium text-muted-foreground shadow-xs">
                 <span className="size-2 rounded-full bg-[#D96B4F]" />
                 24 道真实沟通场景，生成专属沟通代码
               </div>
-              <h1 className="max-w-3xl text-4xl font-bold leading-tight tracking-tight text-foreground md:text-5xl">
+              <h1 className="max-w-3xl text-[26px] font-bold leading-tight tracking-tight text-foreground sm:text-4xl md:text-5xl">
                 TalkType <span className="text-primary">沟通人格测试</span>
               </h1>
-              <p className="mt-5 max-w-2xl text-base leading-8 text-muted-foreground sm:text-lg">
+              <p className="mt-4 max-w-2xl text-[15px] leading-7 text-muted-foreground sm:mt-5 sm:text-lg sm:leading-8">
                 你不是情商高或低，你只是有一种独特的说话方式。用 SWBC 四维模型测出你的沟通人格、表达优势和容易踩坑的关系场景。
               </p>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <Button size="lg" className="h-12 rounded-xl bg-primary px-7 text-base font-medium text-primary-foreground shadow-md shadow-primary/20 hover:bg-primary/92" onClick={() => setStage(canShowResult?"complete":"test")}>
+              <div className="mt-6 flex flex-col gap-3 sm:mt-8 sm:flex-row">
+                <Button size="lg" className="h-12 rounded-xl bg-primary px-7 text-base font-medium text-primary-foreground shadow-md shadow-primary/20 hover:bg-primary/92 active:scale-[0.99]" onClick={() => setStage(canShowResult?"complete":"test")}>
                   {resume?"继续测试 · "+answeredCount+"/24":"开始测试"} <ArrowRight className="ml-1.5 h-4 w-4" />
                 </Button>
                 {!!legacyAnswers.length&&!resume&&<Button variant="outline" onClick={()=>{saveLatestTalkTypeResult(legacyAnswers);storeLocal(progressKey,null);navigate("/talktype/result")}}>恢复本机旧版或游客报告</Button>}
               </div>
-              <div className="mt-9 grid gap-3 text-sm text-muted-foreground sm:grid-cols-3">
+              <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground sm:mt-9 sm:grid sm:grid-cols-3 sm:gap-3 sm:text-sm">
                 {["SWBC 四维画像", "结果可分享", "12 种人格结果"].map((item) => (
-                  <div key={item} className="flex items-center gap-2">
-                    <Check className="h-4 w-4 text-primary" />
-                    {item}
+                  <div key={item} className="flex items-center gap-1.5 sm:gap-2">
+                    <Check className="h-4 w-4 shrink-0 text-primary" />
+                    <span>{item}</span>
                   </div>
                 ))}
               </div>
@@ -797,7 +797,7 @@ export default function TalkType() {
       )}
 
       <Dialog open={!!sharePreviewImage} onOpenChange={closeSharePreview}>
-        <DialogContent className="max-h-[92vh] max-w-[calc(100%-1rem)] overflow-y-auto rounded-2xl border-border p-4 sm:max-w-sm">
+        <DialogContent className="max-h-[90dvh] max-w-[calc(100%-1.5rem)] overflow-y-auto rounded-2xl border-border p-4 sm:max-w-sm">
           <DialogHeader>
             <DialogTitle>保存 TalkType 结果卡</DialogTitle>
             <DialogDescription>长按图片，选择“保存图片”即可存到手机相册。</DialogDescription>

@@ -63,7 +63,7 @@ export default function Register() {
   };
 
   return (
-    <div className="min-h-screen warm-canvas flex flex-col items-center justify-center p-4 py-8">
+    <div className="min-h-dvh warm-canvas flex flex-col items-center justify-center p-4 py-8 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
       <div className="w-full max-w-md animate-fade-in-up">
         <div className="mb-6 flex flex-col items-center text-center">
           <Link href="/" className="mb-3 inline-flex items-center gap-2.5">
@@ -105,7 +105,6 @@ export default function Register() {
                 }
                 disabled={isLoading}
                 autoComplete="username"
-                autoFocus
                 required
                 minLength={3}
                 className="h-10 rounded-xl border-input bg-card shadow-none"
@@ -129,14 +128,14 @@ export default function Register() {
                   autoComplete="new-password"
                   required
                   minLength={6}
-                  className="h-10 rounded-xl border-input bg-card pr-10 shadow-none"
+                  className="h-10 rounded-xl border-input bg-card pr-11 shadow-none"
                 />
                 <button
                   type="button"
                   tabIndex={-1}
                   onClick={() => setShowPassword((v) => !v)}
                   aria-label={showPassword ? "隐藏密码" : "显示密码"}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground hover:text-foreground"
+                  className="absolute right-1 top-1/2 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary/70 hover:text-foreground"
                 >
                   {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                 </button>
@@ -235,14 +234,14 @@ export default function Register() {
           </form>
 
           <div className="mt-5 flex items-center justify-between border-t border-border/80 pt-4 text-xs text-muted-foreground">
-            <Link href="/app" className="transition-colors hover:text-foreground">
+            <Link href="/app" className="py-1.5 -my-1.5 transition-colors hover:text-foreground">
               先以游客体验
             </Link>
             <span>
               已有账户？{" "}
               <Link
                 href="/login"
-                className="font-semibold text-primary underline-offset-4 hover:underline"
+                className="inline-block py-1.5 -my-1.5 font-semibold text-primary underline-offset-4 hover:underline"
               >
                 直接登录
               </Link>

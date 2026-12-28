@@ -133,7 +133,7 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen warm-canvas flex flex-col items-center justify-center p-4">
+    <div className="min-h-dvh warm-canvas flex flex-col items-center justify-center p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
       <div className="w-full max-w-md animate-fade-in-up">
         <div className="mb-6 flex flex-col items-center text-center">
           <Link href="/" className="mb-3 inline-flex items-center gap-2.5">
@@ -273,7 +273,7 @@ export default function Login() {
                 <button
                   type="button"
                   onClick={() => setMode("password")}
-                  className={`h-8 rounded-lg text-xs font-medium transition-colors ${
+                  className={`h-9 rounded-lg text-xs font-medium transition-colors ${
                     mode === "password"
                       ? "bg-card text-foreground shadow-xs"
                       : "text-muted-foreground hover:text-foreground"
@@ -284,7 +284,7 @@ export default function Login() {
                 <button
                   type="button"
                   onClick={() => setMode("emailCode")}
-                  className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-lg text-xs font-medium transition-colors ${
+                  className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-lg text-xs font-medium transition-colors ${
                     mode === "emailCode"
                       ? "bg-card text-foreground shadow-xs"
                       : "text-muted-foreground hover:text-foreground"
@@ -326,7 +326,7 @@ export default function Login() {
                           setCode("");
                           setMode("resetPassword");
                         }}
-                        className="text-xs font-medium text-primary hover:underline underline-offset-4"
+                        className="py-1.5 -my-1.5 text-xs font-medium text-primary hover:underline underline-offset-4"
                       >
                         忘记密码？
                       </button>
@@ -343,14 +343,14 @@ export default function Login() {
                         disabled={isLoading}
                         autoComplete="current-password"
                         required
-                        className="h-10 rounded-xl border-input bg-card pr-10 text-base shadow-none sm:text-sm"
+                        className="h-10 rounded-xl border-input bg-card pr-11 text-base shadow-none sm:text-sm"
                       />
                       <button
                         type="button"
                         tabIndex={-1}
                         onClick={() => setShowPassword((v) => !v)}
                         aria-label={showPassword ? "隐藏密码" : "显示密码"}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground hover:text-foreground"
+                        className="absolute right-1 top-1/2 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary/70 hover:text-foreground"
                       >
                         {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                       </button>
@@ -437,14 +437,14 @@ export default function Login() {
               )}
 
               <div className="mt-5 flex items-center justify-between border-t border-border/80 pt-4 text-xs text-muted-foreground">
-                <Link href="/app" className="hover:text-foreground transition-colors">
+                <Link href="/app" className="py-1.5 -my-1.5 hover:text-foreground transition-colors">
                   先以游客身份体验
                 </Link>
                 <span>
                   还没有账户？{" "}
                   <Link
                     href="/register"
-                    className="font-semibold text-primary hover:underline underline-offset-4"
+                    className="inline-block py-1.5 -my-1.5 font-semibold text-primary hover:underline underline-offset-4"
                   >
                     立即注册
                   </Link>

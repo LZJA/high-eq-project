@@ -290,51 +290,62 @@ export function MemoryPanel({
     }
   }
 
+  const actionButtons = (
+    <div className="flex shrink-0 items-center gap-1.5">
+      {canExtract && (
+        <button
+          type="button"
+          disabled={extracting || pending}
+          onClick={handleExtract}
+          className="inline-flex h-7.5 items-center gap-1 rounded-lg border border-primary/25 bg-primary/[0.07] px-2.5 text-xs font-medium text-primary transition-colors hover:bg-primary/12 active:scale-[0.97] disabled:opacity-50"
+        >
+          {extracting ? (
+            <>
+              <Loader2 className="size-3 animate-spin" />
+              <span>整理中…</span>
+            </>
+          ) : (
+            <>
+              <Sparkles className="size-3" />
+              <span className="sm:hidden">AI整理 · 1点</span>
+              <span className="hidden sm:inline">
+                {chatCount > 0 ? `从 ${chatCount} 段聊天整理 · 1 点` : "从聊天整理 · 1 点"}
+              </span>
+            </>
+          )}
+        </button>
+      )}
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() => setComposerOpen((v) => !v)}
+        className={`inline-flex h-7.5 items-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition-colors active:scale-[0.97] ${
+          composerOpen
+            ? "border-border bg-secondary text-foreground"
+            : "border-border bg-card text-foreground/85 hover:bg-secondary/70"
+        }`}
+      >
+        {composerOpen ? <X className="size-3" /> : <Plus className="size-3 text-primary" />}
+        <span>{composerOpen ? "取消" : "记一条"}</span>
+      </button>
+    </div>
+  );
+
   const body = (
     <div className="space-y-3">
-      {/* 顶部动作栏：AI 一键整理 + 手动记一条 */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          聊天时会顺手提醒记录；发消息自动优先避开「雷区」并跟进「约定」。
+      {/* 顶部说明与动作栏（card 模式已将动作按钮整合到卡片标题同行，仅保留精简提示） */}
+      {variant === "card" ? (
+        <p className="text-[11.5px] leading-relaxed text-muted-foreground">
+          发消息时自动优先避开「雷区」并跟进「约定」。
         </p>
-        <div className="flex flex-wrap items-center gap-1.5">
-          {canExtract && (
-            <button
-              type="button"
-              disabled={extracting || pending}
-              onClick={handleExtract}
-              className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-primary/25 bg-primary/[0.07] px-2.5 text-xs font-medium text-primary transition-colors hover:bg-primary/12 disabled:opacity-50"
-            >
-              {extracting ? (
-                <>
-                  <Loader2 className="size-3.5 animate-spin" />
-                  <span>正在整理…</span>
-                </>
-              ) : (
-                <>
-                  <Sparkles className="size-3.5" />
-                  <span>
-                    {chatCount > 0 ? `从 ${chatCount} 段聊天整理 · 1 点` : "从聊天整理 · 1 点"}
-                  </span>
-                </>
-              )}
-            </button>
-          )}
-          <button
-            type="button"
-            disabled={pending}
-            onClick={() => setComposerOpen((v) => !v)}
-            className={`inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 text-xs font-medium transition-colors ${
-              composerOpen
-                ? "border-border bg-secondary text-foreground"
-                : "border-border bg-card text-foreground/85 hover:bg-secondary/70"
-            }`}
-          >
-            {composerOpen ? <X className="size-3.5" /> : <Plus className="size-3.5 text-primary" />}
-            <span>{composerOpen ? "取消" : "记一条"}</span>
-          </button>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            发消息自动优先避开「雷区」并跟进「约定」。
+          </p>
+          {actionButtons}
         </div>
-      </div>
+      )}
 
       {/* AI 整理出的候选记忆勾选确认区 */}
       {candidates.length > 0 && (
@@ -611,7 +622,7 @@ export function MemoryPanel({
                         onClick={() => handleToggleDone(item)}
                         aria-label="标记约定已完成"
                         title="标记已完成"
-                        className="mt-0.5 shrink-0 text-amber-600 transition-colors hover:text-emerald-600"
+                        className="-ml-1 -mt-1 inline-flex size-7 shrink-0 items-center justify-center rounded-full text-amber-600 transition-colors hover:bg-secondary hover:text-emerald-600 active:scale-95"
                       >
                         <Circle className="size-4" />
                       </button>
@@ -645,7 +656,7 @@ export function MemoryPanel({
                           setEditDraft(item.content);
                           setEditCategory(item.category || "fact");
                         }}
-                        className="inline-flex size-7 items-center justify-center rounded-lg text-muted-foreground/80 transition-colors hover:bg-secondary hover:text-foreground"
+                        className="inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground/80 transition-colors hover:bg-secondary hover:text-foreground active:scale-95"
                       >
                         <Pencil className="size-3.5" />
                       </button>
@@ -654,7 +665,7 @@ export function MemoryPanel({
                         disabled={pending}
                         aria-label="删除记忆"
                         onClick={() => handleDelete(item.id)}
-                        className="inline-flex size-7 items-center justify-center rounded-lg text-muted-foreground/80 transition-colors hover:bg-destructive/10 hover:text-destructive"
+                        className="inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground/80 transition-colors hover:bg-destructive/10 hover:text-destructive active:scale-95"
                       >
                         <Trash2 className="size-3.5" />
                       </button>
@@ -716,12 +727,12 @@ export function MemoryPanel({
     </div>
   );
 
-  // 人物档案页：直接呈现为重点清晰卡片
+  // 人物档案页：直接呈现为重点清晰卡片（标题与操作按钮同行，省空间更精致）
   if (variant === "card") {
     return (
       <section className="warm-card p-4 sm:p-5">
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
             <Bookmark className="size-4 text-primary" />
             <h2 className="text-sm font-semibold text-foreground">关系记忆</h2>
             <span
@@ -731,9 +742,10 @@ export function MemoryPanel({
                   : "bg-secondary text-muted-foreground"
               }`}
             >
-              {activeItems.length} 条生效中
+              {activeItems.length} 条
             </span>
           </div>
+          {actionButtons}
         </div>
         {body}
       </section>

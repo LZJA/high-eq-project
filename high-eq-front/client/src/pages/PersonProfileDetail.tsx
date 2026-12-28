@@ -11,7 +11,14 @@ import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Pagination } from "@/components/ui/pagination";
 import { toast } from "sonner";
-import { ArrowLeft, Copy, Edit, Heart, Swords, Trash2 } from "lucide-react";
+import { ArrowLeft, ChevronRight, Copy, Edit, Heart, MessageSquare, MoreHorizontal, Swords, Trash2 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -194,27 +201,71 @@ export default function PersonProfileDetail({ profileId }: PersonProfileDetailPr
 
   return (
     <PageShell activePage="profiles" maxWidthClass="max-w-4xl">
-      <Button
-        variant="ghost"
-        size="sm"
-        className="mb-4 h-8 rounded-lg px-2.5 text-muted-foreground hover:bg-secondary hover:text-foreground"
-        onClick={() => setLocation("/profiles")}
-      >
-        <ArrowLeft className="mr-1.5 size-4" />
-        返回人物档案
-      </Button>
+      {/* 顶部返回 + 低频管理操作（编辑/删除收口到右上角，避免主操作区堆满大按钮） */}
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="-ml-2 h-8.5 rounded-xl px-2.5 text-xs font-medium text-muted-foreground hover:bg-secondary hover:text-foreground"
+          onClick={() => setLocation("/profiles")}
+        >
+          <ArrowLeft className="mr-1 size-4" />
+          返回档案
+        </Button>
 
-      {/* 顶部人物名片卡 */}
-      <section className="warm-card mb-6 p-5 sm:p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+        <div className="flex items-center gap-1.5">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setLocation(`/profiles/${profileId}/edit`)}
+            className="h-8 rounded-xl border-border bg-card px-2.5 text-xs font-medium text-foreground/85 shadow-none hover:bg-secondary active:scale-[0.97]"
+          >
+            <Edit className="mr-1 size-3.5 text-muted-foreground" />
+            编辑
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="outline"
+                size="icon-sm"
+                aria-label="更多档案操作"
+                className="size-8 rounded-xl border-border bg-card text-muted-foreground shadow-none hover:bg-secondary hover:text-foreground active:scale-95"
+              >
+                <MoreHorizontal className="size-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-36 rounded-xl border-border p-1">
+              <DropdownMenuItem
+                onClick={() => setLocation(`/profiles/${profileId}/edit`)}
+                className="rounded-lg text-xs"
+              >
+                <Edit className="size-3.5" />
+                <span>编辑档案资料</span>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onClick={() => setDeleteId(profileId)}
+                className="rounded-lg text-xs text-destructive focus:text-destructive"
+              >
+                <Trash2 className="size-3.5" />
+                <span>删除该档案</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </div>
+
+      {/* 顶部紧凑人物名片卡 */}
+      <section className="warm-card mb-4 p-4 sm:mb-5 sm:p-5">
+        <div className="flex items-start gap-3.5 sm:gap-4">
           <div
-            className={`flex size-16 shrink-0 items-center justify-center rounded-full border text-xl font-semibold ${palette.avatarBg} ${palette.avatarText}`}
+            className={`flex size-12 shrink-0 items-center justify-center rounded-full border text-base font-semibold sm:size-14 sm:text-lg ${palette.avatarBg} ${palette.avatarText}`}
           >
             {profile.avatarUrl ? (
               <img
                 src={profile.avatarUrl}
                 alt={profile.name}
-                className="size-16 rounded-full object-cover"
+                className="size-12 rounded-full object-cover sm:size-14"
               />
             ) : (
               profile.name.slice(0, 1)
@@ -222,87 +273,81 @@ export default function PersonProfileDetail({ profileId }: PersonProfileDetailPr
           </div>
 
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-bold text-foreground">{profile.name}</h1>
-              {profile.isFavorite && <Heart className="size-4 fill-[#D96B4F] text-tone-coral" />}
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <h1 className="truncate text-lg font-bold tracking-tight text-foreground sm:text-xl">
+                {profile.name}
+              </h1>
+              {profile.isFavorite && <Heart className="size-3.5 shrink-0 fill-[#D96B4F] text-tone-coral" />}
               {profile.relationship && (
                 <span
-                  className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${palette.badgeClass}`}
+                  className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${palette.badgeClass}`}
                 >
                   {profile.relationship}
                 </span>
               )}
             </div>
 
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {profile.gender && (
-                <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs text-muted-foreground">
-                  {profile.gender}
-                </span>
-              )}
-              {profile.age && (
-                <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs text-muted-foreground">
-                  {profile.age} 岁
-                </span>
-              )}
-              {profile.occupation && (
-                <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs text-muted-foreground">
-                  {profile.occupation}
-                </span>
-              )}
-            </div>
-
-            {profile.personality && (
-              <p className="mt-3 text-sm leading-6 text-muted-foreground">{profile.personality}</p>
+            {(profile.gender || profile.age || profile.occupation) && (
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {profile.gender && (
+                  <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] text-muted-foreground">
+                    {profile.gender}
+                  </span>
+                )}
+                {profile.age && (
+                  <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] text-muted-foreground">
+                    {profile.age} 岁
+                  </span>
+                )}
+                {profile.occupation && (
+                  <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] text-muted-foreground">
+                    {profile.occupation}
+                  </span>
+                )}
+              </div>
             )}
 
-            <div className="mt-4 flex flex-wrap gap-2">
-              <Button
-                onClick={() => setLocation(`/profiles/${profileId}/chat`)}
-                className="rounded-xl bg-primary text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/92"
-              >
-                <IconCompose className="mr-1.5 size-4" />给 TA 回消息
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => setLocation(`/roleplay?profileId=${profileId}`)}
-                className="rounded-xl border-tone-purple-border bg-tone-purple-soft/50 text-tone-purple shadow-none hover:bg-tone-purple-soft"
-              >
-                <Swords className="mr-1.5 size-4" />
-                模拟对练
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => setLocation(`/profiles/${profileId}/edit`)}
-                className="rounded-xl border-border bg-card shadow-none hover:bg-secondary"
-              >
-                <Edit className="mr-1.5 size-4" />
-                编辑档案
-              </Button>
-              <Button
-                variant="ghost"
-                onClick={() => setDeleteId(profileId)}
-                className="rounded-xl text-destructive hover:bg-tone-coral-soft hover:text-destructive"
-              >
-                <Trash2 className="mr-1.5 size-4" />
-                删除
-              </Button>
-            </div>
+            {profile.personality && (
+              <p className="mt-2 text-xs leading-5 text-muted-foreground sm:text-[13px] sm:leading-6">
+                {profile.personality}
+              </p>
+            )}
           </div>
+        </div>
+
+        {/* 核心双操作栏：紧凑精致、移动端等宽不折行 */}
+        <div className="mt-3.5 grid grid-cols-2 gap-2 border-t border-border/75 pt-3.5 sm:flex sm:items-center">
+          <Button
+            size="sm"
+            onClick={() => setLocation(`/profiles/${profileId}/chat`)}
+            className="h-9 rounded-xl bg-primary px-4 text-xs font-medium text-primary-foreground shadow-xs hover:bg-primary/92 active:scale-[0.98]"
+          >
+            <IconCompose className="mr-1.5 size-3.5" />
+            给 TA 回消息
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setLocation(`/roleplay?profileId=${profileId}`)}
+            className="h-9 rounded-xl border-tone-purple-border bg-tone-purple-soft/55 px-4 text-xs font-medium text-tone-purple shadow-none hover:bg-tone-purple-soft active:scale-[0.98]"
+          >
+            <Swords className="mr-1.5 size-3.5" />
+            模拟对练
+          </Button>
         </div>
       </section>
 
       <Tabs defaultValue="info" className="w-full">
-        <TabsList className="mb-4 grid h-auto w-full max-w-sm grid-cols-2 items-stretch rounded-xl border border-border bg-secondary/60 p-1">
-          <TabsTrigger value="info" className="h-9 rounded-lg py-0">
+        <TabsList className="mb-3.5 grid h-auto w-full grid-cols-2 items-stretch rounded-xl border border-border bg-secondary/60 p-1 sm:mb-4 sm:max-w-xs">
+          <TabsTrigger value="info" className="h-8.5 rounded-lg py-0 text-xs font-medium">
             详细资料
           </TabsTrigger>
-          <TabsTrigger value="history" className="h-9 rounded-lg py-0">
+          <TabsTrigger value="history" className="h-8.5 rounded-lg py-0 text-xs font-medium">
             聊天历史 ({totalHistory + sessionCount})
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="info" className="space-y-4">
+        <TabsContent value="info" className="space-y-3.5 sm:space-y-4">
           <ProfilePlaybookCard profileId={profileId} profileName={profile.name} />
           <MemoryPanel
             key={profileId}
@@ -310,17 +355,30 @@ export default function PersonProfileDetail({ profileId }: PersonProfileDetailPr
             variant="card"
             chatCount={totalHistory + sessionCount}
           />
-          <div className="warm-card p-5 sm:p-6">
+          <div className="warm-card p-4 sm:p-5">
             {detailRows.length === 0 ? (
-              <p className="py-6 text-center text-sm text-muted-foreground">
-                暂无更多补充信息，可点击“编辑档案”完善星座、爱好和沟通习惯。
-              </p>
+              <div className="flex flex-col items-center gap-2 py-4 text-center">
+                <p className="text-xs text-muted-foreground">
+                  暂无更多补充信息，可完善星座、兴趣爱好与沟通习惯
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setLocation(`/profiles/${profileId}/edit`)}
+                  className="h-8 rounded-lg px-3 text-xs"
+                >
+                  去补充资料
+                </Button>
+              </div>
             ) : (
-              <div className="grid gap-5 sm:grid-cols-2">
+              <div className="grid gap-2.5 sm:grid-cols-2 sm:gap-3.5">
                 {detailRows.map((row) => (
-                  <div key={row.label} className="rounded-xl bg-secondary/45 p-3.5">
-                    <p className="text-xs text-muted-foreground">{row.label}</p>
-                    <p className="mt-1 text-sm font-medium leading-6 text-foreground">{row.value}</p>
+                  <div key={row.label} className="rounded-xl bg-secondary/45 px-3.5 py-2.5">
+                    <p className="text-[11px] text-muted-foreground">{row.label}</p>
+                    <p className="mt-1 text-xs font-medium leading-5 text-foreground sm:text-sm sm:leading-6">
+                      {row.value}
+                    </p>
                   </div>
                 ))}
               </div>
@@ -328,33 +386,62 @@ export default function PersonProfileDetail({ profileId }: PersonProfileDetailPr
           </div>
         </TabsContent>
 
-        <TabsContent value="history">
-          <div className="space-y-3 mb-5">
-            {sessions.map((s) => (
-              <button
-                key={s.id}
-                className="warm-card text-left p-4 w-full block"
-                onClick={() => setLocation("/reply-chat/" + s.id)}
-              >
-                <strong>{s.title || "新对话"}</strong>
-                <span className="text-xs ml-3 text-muted-foreground">{s.turnCount} 轮</span>
-                <p className="truncate text-sm text-muted-foreground">{s.latestMessage}</p>
-              </button>
-            ))}
-            {sessionCount > 5 && (
-              <div className="flex justify-between">
-                <Button disabled={sessionPage === 1} onClick={() => setSessionPage(sessionPage - 1)}>
-                  上一页
-                </Button>
-                <Button
-                  disabled={sessionPage * 5 >= sessionCount}
-                  onClick={() => setSessionPage(sessionPage + 1)}
+        <TabsContent value="history" className="space-y-4">
+          {sessions.length > 0 && (
+            <div className="space-y-2.5">
+              {sessions.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  className="warm-card warm-card-hover flex w-full items-center justify-between gap-3 p-3.5 text-left transition-all active:scale-[0.99] sm:p-4"
+                  onClick={() => setLocation("/reply-chat/" + s.id)}
                 >
-                  下一页
-                </Button>
-              </div>
-            )}
-          </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <MessageSquare className="size-3.5 shrink-0 text-primary" />
+                      <span className="truncate text-sm font-semibold text-foreground">
+                        {s.title || "新对话"}
+                      </span>
+                      <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-[10.5px] font-medium text-muted-foreground tabular-nums">
+                        {s.turnCount} 轮
+                      </span>
+                    </div>
+                    {s.latestMessage && (
+                      <p className="mt-1 truncate text-xs text-muted-foreground">
+                        {s.latestMessage}
+                      </p>
+                    )}
+                  </div>
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground/70" />
+                </button>
+              ))}
+              {sessionCount > 5 && (
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8 rounded-lg px-3 text-xs shadow-none"
+                    disabled={sessionPage === 1}
+                    onClick={() => setSessionPage(sessionPage - 1)}
+                  >
+                    上一页
+                  </Button>
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    第 {sessionPage} / {Math.max(1, Math.ceil(sessionCount / 5))} 页
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8 rounded-lg px-3 text-xs shadow-none"
+                    disabled={sessionPage * 5 >= sessionCount}
+                    onClick={() => setSessionPage(sessionPage + 1)}
+                  >
+                    下一页
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
           {totalHistory > 0 && <h3 className="mb-3 text-sm font-semibold">早期记录</h3>}
           {history.length === 0 && !sessionCount ? (
             <div className="warm-card flex flex-col items-center px-6 py-12 text-center">
@@ -411,7 +498,7 @@ export default function PersonProfileDetail({ profileId }: PersonProfileDetailPr
 
       {/* 历史详情弹窗 */}
       <Dialog open={isHistoryDetailOpen} onOpenChange={setIsHistoryDetailOpen}>
-        <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto rounded-2xl border-border">
+        <DialogContent className="max-h-[88dvh] max-w-2xl overflow-y-auto rounded-2xl border-border p-4 sm:p-6">
           <DialogHeader>
             <DialogTitle>与 {profile.name} 的记录详情</DialogTitle>
             <DialogDescription>{selectedHistory?.createTime || ""}</DialogDescription>

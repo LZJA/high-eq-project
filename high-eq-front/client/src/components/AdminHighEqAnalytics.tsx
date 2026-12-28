@@ -356,6 +356,15 @@ export function AdminHighEqAnalytics() {
     [data]
   );
 
+  useEffect(() => {
+    if (selectedUserId === null) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelectedUserId(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedUserId]);
+
   if (loading && !data) {
     return (
       <div className="flex justify-center py-20">
@@ -397,7 +406,7 @@ export function AdminHighEqAnalytics() {
       sub:
         days === 0
           ? `累计游客：${kpi?.totalGuests ?? 0} 人`
-          : `${rangeLabel}游客 +${kpi?.rangeNewGuests ?? 0} · 累计注册 ${kpi?.totalUsers ?? 0}`,
+          : `游客 +${kpi?.rangeNewGuests ?? 0} · 累计注册 ${kpi?.totalUsers ?? 0}`,
       icon: Users,
       box: "border-tone-indigo-border bg-tone-indigo-soft text-tone-indigo",
     },
@@ -423,9 +432,9 @@ export function AdminHighEqAnalytics() {
       box: "border-tone-rose-border bg-tone-rose-soft text-tone-rose",
     },
     {
-      label: `次日留存(${retentionScopeLabel})`,
+      label: `次日留存`,
       value: `${kpi?.day1RetentionRate ?? 0}%`,
-      sub: `7 日留存：${kpi?.day7RetentionRate ?? 0}%`,
+      sub: `7 日留存 ${kpi?.day7RetentionRate ?? 0}% · ${retentionScopeLabel}`,
       icon: TrendingUp,
       box: "border-tone-purple-border bg-tone-purple-soft text-tone-purple",
     },
@@ -614,12 +623,20 @@ export function AdminHighEqAnalytics() {
         <div className="h-60 w-full sm:h-72">
           <ResponsiveContainer width="100%" height="100%">
             {chartTab === "growth" ? (
-              <ComposedChart data={trendChartData} margin={{ top: 8, right: 0, left: -16, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E8E4DC" />
-                <XAxis dataKey="shortDate" minTickGap={16} tick={{ fontSize: 10, fill: "#757068" }} />
-                <YAxis yAxisId="left" width={32} allowDecimals={false} tick={{ fontSize: 10, fill: "#757068" }} />
-                <YAxis yAxisId="right" width={28} orientation="right" allowDecimals={false} tick={{ fontSize: 10, fill: "#757068" }} />
-                <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid #E8E4DC", fontSize: 12 }} />
+              <ComposedChart data={trendChartData} margin={{ top: 8, right: 0, left: -4, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                <XAxis dataKey="shortDate" minTickGap={16} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} />
+                <YAxis yAxisId="left" width={32} allowDecimals={false} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} />
+                <YAxis yAxisId="right" width={28} orientation="right" allowDecimals={false} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} />
+                <Tooltip
+                  contentStyle={{
+                    borderRadius: 12,
+                    border: "1px solid var(--border)",
+                    backgroundColor: "var(--card)",
+                    color: "var(--foreground)",
+                    fontSize: 12,
+                  }}
+                />
                 <Legend wrapperStyle={{ fontSize: 11, paddingTop: 6 }} />
                 <Bar yAxisId="left" dataKey="replies" name="回复生成" fill="#9EB0F2" radius={[4, 4, 0, 0]} maxBarSize={18} />
                 <Bar yAxisId="left" dataKey="newGuests" name="新增游客" fill="#F2C27B" radius={[4, 4, 0, 0]} maxBarSize={18} />
@@ -627,12 +644,20 @@ export function AdminHighEqAnalytics() {
                 <Line yAxisId="right" type="monotone" dataKey="dau" name="日活 DAU" stroke="#2C6E4F" strokeWidth={2.5} dot={{ r: 2.5 }} />
               </ComposedChart>
             ) : (
-              <ComposedChart data={trendChartData} margin={{ top: 8, right: 0, left: -16, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E8E4DC" />
-                <XAxis dataKey="shortDate" minTickGap={16} tick={{ fontSize: 10, fill: "#757068" }} />
-                <YAxis yAxisId="left" width={32} allowDecimals={false} tick={{ fontSize: 10, fill: "#757068" }} />
-                <YAxis yAxisId="right" width={34} orientation="right" allowDecimals={true} tick={{ fontSize: 10, fill: "#757068" }} />
-                <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid #E8E4DC", fontSize: 12 }} />
+              <ComposedChart data={trendChartData} margin={{ top: 8, right: 0, left: -4, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                <XAxis dataKey="shortDate" minTickGap={16} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} />
+                <YAxis yAxisId="left" width={32} allowDecimals={false} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} />
+                <YAxis yAxisId="right" width={34} orientation="right" allowDecimals={true} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} />
+                <Tooltip
+                  contentStyle={{
+                    borderRadius: 12,
+                    border: "1px solid var(--border)",
+                    backgroundColor: "var(--card)",
+                    color: "var(--foreground)",
+                    fontSize: 12,
+                  }}
+                />
                 <Legend wrapperStyle={{ fontSize: 11, paddingTop: 6 }} />
                 <Bar yAxisId="left" dataKey="talkTypeReports" name="TalkType 报告" fill="#9EB0F2" radius={[4, 4, 0, 0]} maxBarSize={20} />
                 <Bar yAxisId="left" dataKey="paidOrders" name="付费订单" fill="#2C6E4F" radius={[4, 4, 0, 0]} maxBarSize={20} />
@@ -1136,7 +1161,7 @@ export function AdminHighEqAnalytics() {
           onClick={() => setSelectedUserId(null)}
         >
           <div
-            className="warm-card flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-b-none rounded-t-2xl sm:max-h-[82vh] sm:rounded-2xl"
+            className="warm-card flex max-h-[88dvh] w-full max-w-2xl flex-col overflow-hidden rounded-b-none rounded-t-2xl pb-[env(safe-area-inset-bottom)] sm:max-h-[82vh] sm:rounded-2xl sm:pb-0"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex shrink-0 items-start justify-between gap-3 border-b border-border bg-card px-4 py-3.5 sm:items-center sm:px-5 sm:py-4">
@@ -1154,7 +1179,8 @@ export function AdminHighEqAnalytics() {
               </div>
               <button
                 type="button"
-                className="shrink-0 rounded-lg p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground"
+                aria-label="关闭轨迹抽屉"
+                className="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-foreground active:scale-95"
                 onClick={() => setSelectedUserId(null)}
               >
                 <X className="size-4" />

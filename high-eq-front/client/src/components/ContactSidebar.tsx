@@ -12,7 +12,7 @@ export default function ContactSidebar() {
       <Button
         onClick={() => setIsOpen(true)}
         aria-label="联系作者"
-        className="fixed right-5 bottom-5 z-40 h-12 rounded-full bg-primary px-4 text-primary-foreground shadow-lg shadow-primary/20 transition-all hover:bg-primary/90 hover:-translate-y-0.5"
+        className="fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 h-11 w-11 rounded-full bg-primary p-0 text-primary-foreground shadow-lg shadow-primary/20 transition-all hover:bg-primary/90 hover:-translate-y-0.5 active:scale-95 sm:right-5 sm:bottom-5 sm:h-12 sm:w-auto sm:px-4"
       >
         <IconContinueChat className="size-5" />
         <span className="hidden text-xs font-medium sm:inline">反馈与交流</span>
@@ -24,7 +24,7 @@ export default function ContactSidebar() {
             className="fixed inset-0 z-40 bg-foreground/25 backdrop-blur-[2px]"
             onClick={() => setIsOpen(false)}
           />
-          <Card className="fixed right-0 top-0 z-50 flex h-full w-80 flex-col rounded-none border-l border-border bg-card p-6 shadow-2xl">
+          <Card className="fixed right-0 top-0 z-50 flex h-dvh w-80 max-w-[85vw] flex-col rounded-none border-l border-border bg-card p-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:p-6">
             <div className="mb-6 flex items-center justify-between border-b border-border pb-4">
               <div>
                 <h3 className="text-base font-semibold text-foreground">联系作者</h3>

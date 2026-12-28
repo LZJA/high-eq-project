@@ -191,16 +191,16 @@ function ReviewReportCard({
         </div>
       )}
 
-      <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+      <div className="mt-4 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:items-center sm:justify-end">
         <Button
           type="button"
           variant="outline"
           size="sm"
           onClick={() => void handleCopySummary()}
-          className="h-9 rounded-xl text-xs"
+          className="h-9 rounded-xl px-2 text-xs whitespace-nowrap sm:px-3"
         >
-          {copied ? <Check className="mr-1.5 size-3.5 text-tone-sage" /> : <Copy className="mr-1.5 size-3.5" />}
-          {copied ? "已复制战报" : "复制战报"}
+          {copied ? <Check className="mr-1 size-3.5 shrink-0 text-tone-sage" /> : <Copy className="mr-1 size-3.5 shrink-0" />}
+          {copied ? "已复制" : "复制战报"}
         </Button>
         {onRetrySame && (
           <Button
@@ -208,10 +208,10 @@ function ReviewReportCard({
             variant="outline"
             size="sm"
             onClick={onRetrySame}
-            className="h-9 rounded-xl border-tone-purple-border bg-tone-purple-soft/50 text-xs font-medium text-tone-purple hover:bg-tone-purple-soft"
+            className="h-9 rounded-xl border-tone-purple-border bg-tone-purple-soft/50 px-2 text-xs font-medium whitespace-nowrap text-tone-purple hover:bg-tone-purple-soft sm:px-3"
           >
-            <RotateCcw className="mr-1.5 size-3.5" />
-            再练这一局
+            <RotateCcw className="mr-1 size-3.5 shrink-0" />
+            再练一局
           </Button>
         )}
         {onRestart && (
@@ -219,9 +219,9 @@ function ReviewReportCard({
             type="button"
             size="sm"
             onClick={onRestart}
-            className="h-9 rounded-xl bg-primary text-xs text-primary-foreground"
+            className="h-9 rounded-xl bg-primary px-2 text-xs whitespace-nowrap text-primary-foreground sm:px-3"
           >
-            <Plus className="mr-1.5 size-3.5" />
+            <Plus className="mr-1 size-3.5 shrink-0" />
             换个场景
           </Button>
         )}
@@ -269,6 +269,7 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
   const [selectedProfileId, setSelectedProfileId] = useState("");
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const setupCardRef = useRef<HTMLElement | null>(null);
   const categoryBarRef = useRef<HTMLDivElement | null>(null);
   const categoryBtnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
@@ -588,7 +589,7 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
                     type="button"
                     onClick={() => void handleDeleteSession(item.id)}
                     aria-label="删除对练记录"
-                    className="rounded-md p-1 text-muted-foreground opacity-70 hover:bg-destructive/10 hover:text-destructive hover:opacity-100"
+                    className="inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground opacity-80 transition-colors hover:bg-destructive/10 hover:text-destructive hover:opacity-100 active:scale-95"
                   >
                     <Trash2 className="size-3.5" />
                   </button>
@@ -651,7 +652,7 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
         <div className="space-y-3 sm:space-y-4">
           {/* Compact Sticky Arena Header */}
           <section className="sticky top-[calc(3rem+env(safe-area-inset-top))] z-20 rounded-2xl border border-border/90 bg-card/95 p-3 shadow-xs backdrop-blur-md md:top-[calc(3.75rem+env(safe-area-inset-top))] sm:p-4">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex min-w-0 items-center gap-2">
                 <button
                   type="button"
@@ -661,11 +662,11 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
                     setCoachHints([]);
                     if (routeSessionId) setLocation("/roleplay");
                   }}
-                  className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl border border-border bg-secondary/45 text-foreground hover:bg-secondary"
+                  className="inline-flex size-8.5 shrink-0 items-center justify-center rounded-xl border border-border bg-secondary/45 text-foreground transition-transform hover:bg-secondary active:scale-95"
                 >
                   <ArrowLeft className="size-4" />
                 </button>
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <h2 className="truncate text-sm font-semibold text-foreground sm:text-base">
                     {activeSession.scenarioTitle}
                   </h2>
@@ -675,11 +676,11 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
                 </div>
               </div>
 
-              <div className="flex shrink-0 items-center gap-1.5">
+              <div className="flex shrink-0 items-center justify-end gap-1.5">
                 {latestOpponentMsg?.tension != null && (
                   <span
                     title="当前对话紧张度"
-                    className={`inline-flex h-7 items-center gap-1 rounded-lg border px-2 text-[11px] font-semibold tabular-nums ${
+                    className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2 text-[11px] font-semibold tabular-nums ${
                       latestOpponentMsg.tension >= 70
                         ? "border-tone-coral-border bg-tone-coral-soft text-tone-coral"
                         : latestOpponentMsg.tension >= 45
@@ -688,31 +689,31 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
                     }`}
                   >
                     <Flame className="size-3" />
-                    {latestOpponentMsg.tension}
+                    <span>紧张 {latestOpponentMsg.tension}</span>
                   </span>
                 )}
                 <button
                   type="button"
                   onClick={() => setShowArenaBrief((v) => !v)}
-                  className={`inline-flex h-7 items-center gap-1 rounded-lg border px-2 text-[11px] font-medium transition-colors ${
+                  className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-[11px] font-medium transition-colors active:scale-95 ${
                     showArenaBrief
                       ? "border-primary/40 bg-primary/10 text-primary"
                       : "border-border bg-card text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  <Info className="size-3" />
-                  <span className="hidden sm:inline">目标</span>
+                  <Info className="size-3.5" />
+                  <span>目标</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowCoachHints((v) => !v)}
-                  className={`inline-flex h-7 items-center gap-1 rounded-lg border px-2 text-[11px] font-medium transition-colors ${
+                  className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-[11px] font-medium transition-colors active:scale-95 ${
                     showCoachHints
                       ? "border-tone-indigo-border bg-tone-indigo-soft text-tone-indigo"
                       : "border-border bg-card text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  {showCoachHints ? <Eye className="size-3" /> : <EyeOff className="size-3" />}
+                  {showCoachHints ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}
                   <span>小抄</span>
                 </button>
                 {activeSession.status === "active" && activeSession.turnCount >= 1 && (
@@ -722,9 +723,9 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
                     variant="outline"
                     disabled={finishing || sending}
                     onClick={() => void handleFinishNow()}
-                    className="h-7 rounded-lg border-tone-purple-border bg-tone-purple-soft/75 px-2 text-[11px] font-semibold text-tone-purple hover:bg-tone-purple-soft"
+                    className="h-8 rounded-lg border-tone-purple-border bg-tone-purple-soft/75 px-2.5 text-[11px] font-semibold text-tone-purple hover:bg-tone-purple-soft active:scale-95"
                   >
-                    {finishing ? <Spinner className="size-3" /> : <Award className="mr-1 size-3" />}
+                    {finishing ? <Spinner className="size-3" /> : <Award className="mr-1 size-3.5" />}
                     复盘
                   </Button>
                 )}
@@ -809,9 +810,9 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
             <div ref={messagesEndRef} />
           </section>
 
-          {/* Mobile-Friendly Sticky Composer */}
+          {/* Mobile-Friendly Sticky Composer (--tab-height 已包含 safe-area-inset-bottom，勿重复叠加) */}
           {activeSession.status === "active" && (
-            <section className="sticky bottom-[calc(var(--tab-height,52px)+env(safe-area-inset-bottom)+0.35rem)] z-20 rounded-2xl border border-border/90 bg-card/96 p-3 shadow-md backdrop-blur-md md:bottom-4 sm:p-3.5">
+            <section className="roleplay-composer sticky bottom-[calc(var(--tab-height,52px)+0.35rem)] z-20 rounded-2xl border border-border/90 bg-card/96 p-3 shadow-md backdrop-blur-md md:bottom-4 sm:p-3.5">
               {/* 军师救急灵感卡片 */}
               {coachHints.length > 0 && (
                 <div className="mb-2.5 space-y-2">
@@ -828,7 +829,7 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
                       收起
                     </button>
                   </div>
-                  <div className="grid max-h-[38vh] grid-cols-1 gap-2 overflow-y-auto pr-0.5 sm:grid-cols-2">
+                  <div className="grid max-h-[38dvh] grid-cols-1 gap-2 overflow-y-auto overscroll-contain pr-0.5 sm:grid-cols-2">
                     {coachHints.map((opt, i) => (
                       <button
                         key={i}
@@ -977,7 +978,7 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
             </button>
           </div>
 
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+          <div className="grid grid-cols-1 gap-5 pb-20 lg:grid-cols-12 lg:pb-0">
             {/* Main Scenario Picker + Quick Launch */}
             <div className={`space-y-4 lg:col-span-8 ${mobileLobbyTab === "history" ? "hidden lg:block" : ""}`}>
               <section className="warm-card p-4 sm:p-5">
@@ -1042,7 +1043,7 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
               </section>
 
               {/* Quick Start Bar + Collapsible Custom Settings */}
-              <section className="warm-card space-y-4 p-4 sm:p-5">
+              <section ref={setupCardRef} className="warm-card scroll-mt-16 space-y-4 p-4 sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">
                     <div className="text-xs text-muted-foreground">已选演练场景</div>
@@ -1249,6 +1250,56 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
               {renderHistoryList()}
             </aside>
           </div>
+
+          {/* 移动端底部一键开练悬浮栏：选中任一场景后无需下滑到底部即可立即开练 */}
+          {mobileLobbyTab === "setup" && (
+            <div className="fixed inset-x-0 bottom-[calc(3.25rem+env(safe-area-inset-bottom))] z-30 border-t border-border/85 bg-card/95 px-3 py-2 shadow-[0_-6px_20px_-8px_rgba(32,33,46,0.12)] backdrop-blur-md lg:hidden">
+              <div className="mx-auto flex max-w-5xl items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCustomExpanded(true);
+                    requestAnimationFrame(() => {
+                      setupCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    });
+                  }}
+                  className="min-w-0 flex-1 rounded-xl border border-border/80 bg-secondary/45 px-2.5 py-1.5 text-left active:scale-[0.99]"
+                >
+                  <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                    <span>已选场景</span>
+                    <span>·</span>
+                    <span className="text-primary">点此定制</span>
+                  </div>
+                  <div className="truncate text-xs font-semibold text-foreground">
+                    {scenarioTitle || "请选择演练场景"}
+                  </div>
+                </button>
+                <Button
+                  type="button"
+                  disabled={starting}
+                  onClick={() => void handleStart()}
+                  className="h-10 shrink-0 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-sm shadow-primary/20 active:scale-[0.98]"
+                >
+                  {starting ? (
+                    <>
+                      <Spinner className="mr-1.5 size-3.5" />
+                      入场中…
+                    </>
+                  ) : isPro ? (
+                    <>
+                      <Swords className="mr-1.5 size-3.5" />
+                      开始对练
+                    </>
+                  ) : (
+                    <>
+                      <Lock className="mr-1.5 size-3.5" />
+                      升级解锁
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

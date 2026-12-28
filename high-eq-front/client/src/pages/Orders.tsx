@@ -173,12 +173,12 @@ export default function Orders() {
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="flex w-full gap-2 sm:w-auto sm:flex-wrap">
               {quota?.tier === "free" && (
                 <Button
                   variant="outline"
                   onClick={() => handleOpenPayment("lite")}
-                  className="rounded-xl border-border bg-card shadow-none hover:bg-secondary"
+                  className="flex-1 rounded-xl border-border bg-card shadow-none hover:bg-secondary sm:flex-initial"
                 >
                   升级 Lite
                 </Button>
@@ -187,7 +187,7 @@ export default function Orders() {
                 <Button
                   variant="outline"
                   onClick={() => handleOpenPayment("lite")}
-                  className="rounded-xl border-border bg-card shadow-none hover:bg-secondary"
+                  className="flex-1 rounded-xl border-border bg-card shadow-none hover:bg-secondary sm:flex-initial"
                 >
                   续费会员
                 </Button>
@@ -195,7 +195,7 @@ export default function Orders() {
               {quota?.tier === "pro" ? (
                 <Button
                   onClick={() => handleOpenPayment("pro")}
-                  className="rounded-xl bg-primary text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/92"
+                  className="flex-1 rounded-xl bg-primary text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/92 sm:flex-initial"
                 >
                   <Crown className="mr-1.5 size-4" />
                   续费会员
@@ -203,7 +203,7 @@ export default function Orders() {
               ) : (
                 <Button
                   onClick={() => handleOpenPayment("pro")}
-                  className="rounded-xl bg-primary text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/92"
+                  className="flex-1 rounded-xl bg-primary text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/92 sm:flex-initial"
                 >
                   <Crown className="mr-1.5 size-4" />
                   升级 PRO

@@ -256,7 +256,7 @@ export function ReplySuggestionCard({
               onClick={handleSavePhraseClick}
               aria-label={isPhraseSaved ? "已存入话术库" : "存单条到话术库"}
               title={isPhraseSaved ? "已存入话术库" : "存单条到话术库"}
-              className={`inline-flex h-7 items-center gap-1 rounded-lg border px-2 text-[11px] font-medium transition-colors ${
+              className={`inline-flex size-8 sm:h-7 sm:w-auto items-center justify-center gap-1 rounded-lg border sm:px-2 text-[11px] font-medium transition-colors active:scale-95 ${
                 isPhraseSaved
                   ? "border-tone-coral-border bg-tone-coral-soft text-tone-coral"
                   : "border-transparent text-muted-foreground hover:border-border hover:bg-secondary hover:text-foreground"
@@ -317,7 +317,7 @@ export function ReplySuggestionCard({
                 onClick={() => void handleCopyBubbleClick(line, i)}
                 aria-label={`复制第 ${i + 1} 条`}
                 title={`单独复制第 ${i + 1} 条`}
-                className={`mt-0.5 inline-flex h-6 shrink-0 items-center gap-1 rounded-md border px-1.5 text-[10.5px] font-medium transition-colors ${
+                className={`mt-0.5 inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border px-2 text-[11px] font-medium transition-colors active:scale-95 ${
                   copiedBubbleIdx === i
                     ? "border-tone-sage-border bg-tone-sage-soft text-tone-sage"
                     : "border-border/80 bg-card/85 text-muted-foreground hover:bg-card hover:text-foreground"
@@ -352,23 +352,40 @@ export function ReplySuggestionCard({
         </div>
       )}
 
-      {activeReason && (
-        <div className="flex items-start gap-2 rounded-xl bg-secondary/50 px-2.5 py-1.5 text-[12px] leading-5">
-          <span className="mt-[1px] inline-flex h-[18px] shrink-0 items-center rounded bg-tone-indigo-soft px-1.5 text-[10px] font-semibold leading-none text-tone-indigo dark:bg-primary/15 dark:text-primary">
-            预判效果
-          </span>
-          <span className="min-w-0 flex-1 text-foreground/80">{activeReason}</span>
-        </div>
-      )}
+      {activeReason && (() => {
+        const [effectPart, reasonPart] = activeReason
+          .split(/\|\|\|推荐理由\|\|\|/)
+          .map((part) => part.trim());
+        return (
+          <div className="space-y-1.5">
+            {effectPart && (
+              <div className="flex items-start gap-2 rounded-xl bg-secondary/50 px-2.5 py-1.5 text-[12px] leading-5">
+                <span className="mt-[1px] inline-flex h-[18px] shrink-0 items-center rounded bg-tone-indigo-soft px-1.5 text-[10px] font-semibold leading-none text-tone-indigo dark:bg-primary/15 dark:text-primary">
+                  预判效果
+                </span>
+                <span className="min-w-0 flex-1 text-foreground/80">{effectPart}</span>
+              </div>
+            )}
+            {reasonPart && (
+              <div className="flex items-start gap-2 rounded-xl bg-secondary/35 px-2.5 py-1.5 text-[12px] leading-5">
+                <span className="mt-[1px] inline-flex h-[18px] shrink-0 items-center rounded bg-tone-sage-soft px-1.5 text-[10px] font-semibold leading-none text-tone-sage">
+                  推荐理由
+                </span>
+                <span className="min-w-0 flex-1 text-foreground/80">{reasonPart}</span>
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
-      <div className="reply-actions flex flex-wrap items-center justify-end gap-1.5 border-t border-border/80 pt-2">
+      <div className="reply-actions flex flex-wrap items-center justify-end gap-1.5 border-t border-border/80 pt-2.5">
         <Button
           type="button"
           variant="outline"
           size="sm"
           disabled={isRefining}
           onClick={handleCopyClick}
-          className={`h-7.5 gap-1 rounded-lg border-border bg-card px-2.5 text-xs font-medium shadow-none transition-colors ${
+          className={`h-8.5 sm:h-8 gap-1 rounded-lg border-border bg-card px-3 text-xs font-medium shadow-none transition-all active:scale-[0.97] ${
             copied
               ? "!border-tone-sage-border !bg-tone-sage-soft !text-tone-sage hover:!bg-tone-sage-soft hover:!text-tone-sage"
               : "hover:bg-secondary"
@@ -386,7 +403,7 @@ export function ReplySuggestionCard({
             disabled={isRefining || isAdoptedFlag}
             aria-expanded={isRefineOpen}
             onClick={() => setIsRefineOpen((open) => !open)}
-            className={`h-7.5 gap-1 rounded-lg border px-2.5 text-xs font-medium shadow-none transition-colors ${
+            className={`h-8.5 sm:h-8 gap-1 rounded-lg border px-3 text-xs font-medium shadow-none transition-all active:scale-[0.97] ${
               isRefineOpen
                 ? "border-primary/40 bg-tone-indigo-soft/80 text-primary hover:bg-tone-indigo-soft dark:bg-primary/15"
                 : "border-border bg-card text-foreground/85 hover:bg-secondary"
@@ -410,7 +427,7 @@ export function ReplySuggestionCard({
             variant="secondary"
             disabled={continueDisabled || isAdoptedFlag || isRefining}
             onClick={() => onContinue(activeSuggestion)}
-            className="h-7.5 gap-1 rounded-lg bg-tone-indigo-soft px-2.5 text-xs font-medium text-tone-indigo shadow-none hover:bg-tone-indigo-soft-hover dark:bg-accent dark:text-accent-foreground"
+            className="h-8.5 sm:h-8 gap-1 rounded-lg bg-tone-indigo-soft px-3 text-xs font-medium text-tone-indigo shadow-none transition-all active:scale-[0.97] hover:bg-tone-indigo-soft-hover dark:bg-accent dark:text-accent-foreground"
           >
             <span>{isAdoptedFlag ? "已记入" : continueLabel}</span>
             <ArrowRight className="size-3" />
@@ -423,7 +440,7 @@ export function ReplySuggestionCard({
             size="sm"
             variant="ghost"
             onClick={() => secondaryAction.onClick(activeSuggestion)}
-            className="h-7.5 rounded-lg px-2 text-xs text-muted-foreground hover:bg-secondary hover:text-foreground"
+            className="h-8.5 sm:h-8 rounded-lg px-2.5 text-xs text-muted-foreground hover:bg-secondary hover:text-foreground"
           >
             {secondaryAction.label}
           </Button>
@@ -453,7 +470,7 @@ export function ReplySuggestionCard({
                 type="button"
                 disabled={isRefining}
                 onClick={() => handleRefineGoal(goal.key, goal.label)}
-                className="rounded-full border border-border/90 bg-card px-2.5 py-1 text-xs font-medium text-foreground/85 transition-colors hover:border-primary/40 hover:bg-tone-indigo-soft/70 hover:text-primary dark:hover:bg-primary/15"
+                className="rounded-full border border-border/90 bg-card px-3 py-1.5 text-xs font-medium text-foreground/85 transition-colors active:scale-[0.97] hover:border-primary/40 hover:bg-tone-indigo-soft/70 hover:text-primary dark:hover:bg-primary/15"
               >
                 {goal.label}
               </button>

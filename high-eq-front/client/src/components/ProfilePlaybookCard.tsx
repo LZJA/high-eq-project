@@ -114,70 +114,60 @@ export function ProfilePlaybookCard({ profileId, profileName }: ProfilePlaybookC
 
   return (
     <>
-      <section className="overflow-hidden rounded-2xl border border-tone-indigo-border bg-gradient-to-br from-card via-tone-indigo-soft/25 to-tone-purple-soft/25 p-5 shadow-xs">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex size-6 items-center justify-center rounded-lg border border-tone-indigo-border bg-tone-indigo-soft text-tone-indigo">
+      <section className="overflow-hidden rounded-2xl border border-tone-indigo-border bg-gradient-to-br from-card via-tone-indigo-soft/25 to-tone-purple-soft/25 p-4 shadow-xs sm:p-5">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-lg border border-tone-indigo-border bg-tone-indigo-soft text-tone-indigo">
                 <BookOpen className="size-3.5" />
               </span>
-              <h2 className="text-base font-semibold text-foreground">
+              <h2 className="text-sm font-semibold text-foreground sm:text-base">
                 《和{profileName}相处说明书》
               </h2>
-              <span className="inline-flex items-center gap-1 rounded-full border border-tone-purple-border bg-tone-purple-soft px-2 py-0.5 text-[10.5px] font-semibold text-tone-purple">
-                <Crown className="size-3" />
-                Lite / PRO 专属
+              <span className="inline-flex items-center gap-0.5 rounded-full border border-tone-purple-border bg-tone-purple-soft px-2 py-0.5 text-[10px] font-semibold text-tone-purple">
+                <Crown className="size-2.5" />
+                Lite / PRO
               </span>
             </div>
-            <p className="text-xs text-muted-foreground">
-              自动汇总 TA 的档案、关系记忆与全部历史聊天，提炼可长期复用的专属沟通攻略
+            <p className="text-[11.5px] leading-5 text-muted-foreground sm:text-xs">
+              汇总 TA 的档案、关系记忆与历史聊天，提炼专属沟通攻略
               {data?.updatedAt ? ` · 更新于 ${data.updatedAt}` : ""}
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
-            {guide && (
+          {guide && (
+            <div className="flex shrink-0 items-center gap-2 sm:gap-1.5">
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={() => void handleCopyPlaybook()}
-                className="h-8 rounded-xl border-border bg-card/85 px-2.5 text-xs"
+                className="h-8 flex-1 rounded-lg border-border bg-card/85 px-2.5 text-xs shadow-none active:scale-[0.97] sm:h-7.5 sm:flex-initial"
               >
                 {copied ? <Check className="mr-1 size-3.5 text-tone-sage" /> : <Copy className="mr-1 size-3.5" />}
-                {copied ? "已复制" : "复制说明书"}
+                {copied ? "已复制" : "复制"}
               </Button>
-            )}
-            <Button
-              type="button"
-              size="sm"
-              disabled={generating}
-              onClick={() => void handleGenerate()}
-              className="h-8 rounded-xl bg-primary px-3 text-xs text-primary-foreground shadow-xs hover:bg-primary/92"
-            >
-              {generating ? (
-                <>
-                  <Spinner className="mr-1.5 size-3.5" />
-                  生成中…
-                </>
-              ) : !canGenerate ? (
-                <>
-                  <Lock className="mr-1 size-3.5" />
-                  升级解锁攻略卡
-                </>
-              ) : guide ? (
-                <>
-                  <RefreshCw className="mr-1 size-3.5" />
-                  刷新攻略{pointCost > 0 ? ` · ${pointCost}点` : " · PRO免费"}
-                </>
-              ) : (
-                <>
-                  <Sparkles className="mr-1 size-3.5" />
-                  一键生成{pointCost > 0 ? ` · ${pointCost}点` : " · PRO免费"}
-                </>
-              )}
-            </Button>
-          </div>
+              <Button
+                type="button"
+                size="sm"
+                disabled={generating}
+                onClick={() => void handleGenerate()}
+                className="h-8 flex-1 rounded-lg bg-primary px-2.5 text-xs text-primary-foreground shadow-none hover:bg-primary/92 active:scale-[0.97] sm:h-7.5 sm:flex-initial"
+              >
+                {generating ? (
+                  <>
+                    <Spinner className="mr-1 size-3" />
+                    生成中…
+                  </>
+                ) : (
+                  <>
+                    <RefreshCw className="mr-1 size-3" />
+                    刷新{pointCost > 0 ? ` · ${pointCost}点` : " · 免费"}
+                  </>
+                )}
+              </Button>
+            </div>
+          )}
         </div>
 
         {guide ? (
@@ -262,12 +252,36 @@ export function ProfilePlaybookCard({ profileId, profileName }: ProfilePlaybookC
             )}
           </div>
         ) : (
-          <div className="mt-4 rounded-xl border border-dashed border-tone-indigo-border/80 bg-card/70 px-4 py-5 text-center">
-            <p className="text-xs leading-6 text-muted-foreground">
+          <div className="mt-3.5 flex flex-col items-center gap-3 rounded-xl border border-dashed border-tone-indigo-border/80 bg-card/70 px-4 py-4 text-center">
+            <p className="text-xs leading-5 text-muted-foreground">
               {canGenerate
-                ? `点击右上角「一键生成」，AI 将综合 ${profileName} 的全部历史聊天与关系记忆，为你沉淀「TA 最吃哪一套」「沟通死穴」「关系温度」与「现阶段策略」。`
-                : `升级 Lite 或 PRO 会员，即可一键汇总与 ${profileName} 的所有历史互动与关系记忆，生成专属《相处说明书》。`}
+                ? `AI 将综合 ${profileName} 的历史聊天与关系记忆，为你沉淀「TA 最吃哪一套」「沟通死穴」「关系温度」与「现阶段策略」。`
+                : `升级 Lite 或 PRO 会员，即可一键汇总与 ${profileName} 的历史互动与关系记忆，生成专属《相处说明书》。`}
             </p>
+            <Button
+              type="button"
+              size="sm"
+              disabled={generating}
+              onClick={() => void handleGenerate()}
+              className="h-8.5 rounded-xl bg-primary px-4 text-xs font-medium text-primary-foreground shadow-xs hover:bg-primary/92 active:scale-[0.98]"
+            >
+              {generating ? (
+                <>
+                  <Spinner className="mr-1.5 size-3.5" />
+                  正在生成说明书…
+                </>
+              ) : !canGenerate ? (
+                <>
+                  <Lock className="mr-1.5 size-3.5" />
+                  升级解锁攻略卡
+                </>
+              ) : (
+                <>
+                  <Sparkles className="mr-1.5 size-3.5" />
+                  一键生成{pointCost > 0 ? ` · ${pointCost}点` : " · PRO免费"}
+                </>
+              )}
+            </Button>
           </div>
         )}
       </section>

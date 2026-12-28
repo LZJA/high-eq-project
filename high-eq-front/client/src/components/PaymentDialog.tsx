@@ -306,7 +306,10 @@ export function PaymentDialog({
         nextOpen ? onOpenChange(true) : closePaymentDialog()
       }
     >
-      <DialogContent className="flex max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-sm flex-col gap-0 overflow-hidden rounded-2xl border-border p-0 sm:max-h-[90vh] sm:max-w-sm">
+      <DialogContent
+        data-scroll-layout="internal"
+        className="flex max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-sm flex-col gap-0 overflow-hidden rounded-2xl border-border p-0 sm:max-h-[90vh] sm:max-w-sm"
+      >
         <div className="shrink-0 border-b border-border/60 px-4 pt-4 pb-3 sm:px-6 sm:pt-5 sm:pb-3.5">
           <DialogHeader className="pr-7 text-left">
             <div className="flex items-center gap-2.5">
@@ -465,9 +468,9 @@ export function PaymentDialog({
               </div>
 
               {/* 收款二维码：桌面端与移动端统一展示 */}
-              <div className="rounded-2xl border border-border bg-card p-3 shadow-xs">
+              <div className="rounded-2xl border border-border bg-card p-2.5 sm:p-3 shadow-xs">
                 <img
-                  className="mx-auto aspect-[1708/2560] w-40 max-w-full rounded-xl object-contain sm:w-44"
+                  className="mx-auto aspect-[1708/2560] w-32 max-w-full rounded-xl object-contain sm:w-44"
                   style={{ WebkitTouchCallout: "default" }}
                   src={qrImageUrl}
                   alt="支付宝收款码"

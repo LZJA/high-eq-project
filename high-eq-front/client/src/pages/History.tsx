@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useLocation } from "wouter";
 import { replyAPI, replyChatAPI, savedPhraseAPI } from "@/lib/api";
 import { saveHomeReplyDraft } from "@/lib/homeDraft";
@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "sonner";
-import { Heart, Trash2, Search } from "lucide-react";
+import { Heart, Trash2, Search, ArrowUp } from "lucide-react";
 import { PageShell } from "@/components/PageShell";
 import { RecordsTabs } from "@/components/RecordsTabs";
 import { Pagination } from "@/components/ui/pagination";
@@ -61,6 +61,8 @@ export default function History() {
   const [pageSize] = useState(8);
   const [total, setTotal] = useState(0);
   const [keyword, setKeyword] = useState("");
+  const detailSectionRef = useRef<HTMLElement | null>(null);
+  const listSectionRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     loadHistory();
@@ -84,11 +86,16 @@ export default function History() {
     }
   };
 
-  const loadHistoryDetail = async (historyId: string) => {
+  const loadHistoryDetail = async (historyId: string, scrollOnMobile = false) => {
     setIsDetailLoading(true);
     try {
       const response = await replyAPI.getHistoryDetail(historyId);
       setSelectedHistory(response.data);
+      if (scrollOnMobile && typeof window !== "undefined" && window.innerWidth < 1024) {
+        requestAnimationFrame(() => {
+          detailSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+      }
     } catch (error: any) {
       toast.error(error.response?.data?.message || "加载详情失败");
     } finally {
@@ -218,7 +225,7 @@ export default function History() {
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
         {/* 左侧列表 */}
-        <section className="warm-card p-4">
+        <section ref={listSectionRef} className="warm-card scroll-mt-16 p-4">
           <div className="mb-3 flex items-center justify-between gap-2">
             <h2 className="text-sm font-semibold text-foreground">
               历史记录 <span className="font-normal text-muted-foreground">({total})</span>
@@ -254,7 +261,7 @@ export default function History() {
                 return (
                   <div
                     key={item.id}
-                    onClick={() => loadHistoryDetail(item.id)}
+                    onClick={() => loadHistoryDetail(item.id, true)}
                     className={`cursor-pointer rounded-xl border p-3 transition-colors ${
                       isSelected
                         ? "border-tone-indigo-border bg-tone-indigo-soft/65"
@@ -271,7 +278,8 @@ export default function History() {
                         <Button
                           variant="ghost"
                           size="icon-sm"
-                          className="size-7 rounded-lg"
+                          aria-label={item.isFavorite ? "取消收藏" : "收藏记录"}
+                          className="size-8 rounded-lg"
                           onClick={(e) => {
                             e.stopPropagation();
                             handleToggleFavorite(item.id);
@@ -288,7 +296,8 @@ export default function History() {
                             <Button
                               variant="ghost"
                               size="icon-sm"
-                              className="size-7 rounded-lg text-muted-foreground hover:text-destructive"
+                              aria-label="删除记录"
+                              className="size-8 rounded-lg text-muted-foreground hover:text-destructive"
                               onClick={(e) => e.stopPropagation()}
                             >
                               <Trash2 className="size-3.5" />
@@ -339,7 +348,7 @@ export default function History() {
         </section>
 
         {/* 右侧详情 */}
-        <section>
+        <section ref={detailSectionRef} className="scroll-mt-16">
           {isDetailLoading ? (
             <div className="warm-card flex justify-center py-16">
               <Spinner />
@@ -353,8 +362,8 @@ export default function History() {
               </p>
             </div>
           ) : (
-            <div className="warm-card space-y-5 p-5 sm:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/80 pb-4">
+            <div className="warm-card space-y-5 p-4 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border/80 pb-3.5 sm:pb-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-base font-semibold text-foreground">记录详情</h2>
                   <span className="rounded-full border border-border bg-secondary px-2.5 py-0.5 text-xs font-medium text-foreground">
@@ -364,23 +373,37 @@ export default function History() {
                     {formatDate(selectedHistory.createTime)}
                   </span>
                 </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleToggleFavorite(selectedHistory.id)}
-                  className={`h-8 rounded-lg border-border text-xs shadow-none ${
-                    selectedHistory.isFavorite
-                      ? "border-tone-coral-border bg-tone-coral-soft text-tone-coral"
-                      : "bg-card"
-                  }`}
-                >
-                  <Heart
-                    className={`mr-1.5 size-3.5 ${
-                      selectedHistory.isFavorite ? "fill-[#D96B4F] text-tone-coral" : ""
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() =>
+                      listSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+                    }
+                    className="h-8 rounded-lg px-2 text-xs text-muted-foreground lg:hidden"
+                  >
+                    <ArrowUp className="mr-1 size-3.5" />
+                    回列表
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleToggleFavorite(selectedHistory.id)}
+                    className={`h-8 rounded-lg border-border text-xs shadow-none ${
+                      selectedHistory.isFavorite
+                        ? "border-tone-coral-border bg-tone-coral-soft text-tone-coral"
+                        : "bg-card"
                     }`}
-                  />
-                  {selectedHistory.isFavorite ? "已收藏" : "收藏"}
-                </Button>
+                  >
+                    <Heart
+                      className={`mr-1.5 size-3.5 ${
+                        selectedHistory.isFavorite ? "fill-[#D96B4F] text-tone-coral" : ""
+                      }`}
+                    />
+                    {selectedHistory.isFavorite ? "已收藏" : "收藏"}
+                  </Button>
+                </div>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">

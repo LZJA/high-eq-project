@@ -336,51 +336,59 @@ export default function GuestReplyApp() {
   };
 
   return (
-    <div className="min-h-screen warm-canvas flex flex-col">
+    <div className="min-h-dvh warm-canvas flex flex-col">
       {/* 游客顶部导航 */}
-      <header className="sticky top-0 z-30 border-b border-border/90 bg-card/90 backdrop-blur-md">
-        <div className="container mx-auto flex h-15 items-center justify-between gap-3">
-          <Link href="/" className="flex items-center gap-2.5">
-            <BrandMark className="size-8" />
-            <div>
-              <span className="text-[17px] font-bold tracking-tight text-foreground leading-none block">
+      <header className="sticky top-0 z-30 border-b border-border/90 bg-card/90 backdrop-blur-md pt-[env(safe-area-inset-top)]">
+        <div className="container mx-auto flex h-13 sm:h-15 items-center justify-between gap-2 sm:gap-3">
+          <Link href="/" className="flex shrink-0 items-center gap-2">
+            <BrandMark className="size-7 sm:size-8 shrink-0" />
+            <div className="min-w-0">
+              <span className="text-[15px] sm:text-[17px] font-bold tracking-tight text-foreground leading-none block">
                 HighEQ
               </span>
-              <span className="mt-0.5 block text-[10px] text-muted-foreground">游客免费体验</span>
+              <span className="mt-0.5 block whitespace-nowrap text-[10px] text-muted-foreground">
+                <span className="sm:hidden">游客体验</span>
+                <span className="hidden sm:inline">游客免费体验</span>
+              </span>
             </div>
           </Link>
 
-          <div className="flex items-center gap-2 sm:gap-2.5">
-            <span className="inline-flex items-center gap-1 rounded-full border border-tone-amber-border bg-tone-amber-soft px-2.5 py-1 text-xs font-medium text-tone-amber">
-              <Zap className="size-3" />
-              今日剩 {remainingQuota}/3 点
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+            <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-tone-amber-border bg-tone-amber-soft px-2 py-1 text-[11px] font-medium text-tone-amber sm:px-2.5 sm:text-xs">
+              <Zap className="size-3 shrink-0" />
+              <span className="sm:hidden">剩 {remainingQuota}/3 点</span>
+              <span className="hidden sm:inline">今日剩 {remainingQuota}/3 点</span>
             </span>
             <Button
               variant="ghost"
               size="sm"
               onClick={() => openQuickAuth({ mode: "login" })}
-              className="hidden h-8 rounded-lg text-xs sm:inline-flex"
+              className="h-8 shrink-0 rounded-lg px-2 text-xs sm:px-3"
             >
               登录
             </Button>
             <Button
               size="sm"
               onClick={() => openQuickAuth({ mode: "register" })}
-              className="h-8 rounded-lg bg-primary px-3 text-xs text-primary-foreground hover:bg-primary/90"
+              className="h-8 shrink-0 whitespace-nowrap rounded-lg bg-primary px-2.5 text-xs text-primary-foreground hover:bg-primary/90 active:scale-[0.98] sm:px-3"
             >
-              <LogIn className="mr-1.5 size-3.5" />
-              免费注册 · 送2次识图
+              <LogIn className="mr-1 size-3.5 shrink-0 sm:mr-1.5" />
+              <span className="sm:hidden">注册送识图</span>
+              <span className="hidden sm:inline">免费注册 · 送2次识图</span>
             </Button>
           </div>
         </div>
       </header>
 
-      <main className="container mx-auto max-w-6xl flex-1 py-6 sm:py-8">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-tone-indigo-border bg-tone-indigo-soft/65 px-4 py-3 text-xs text-tone-indigo">
+      <main className="container mx-auto max-w-6xl flex-1 py-3.5 sm:py-8">
+        <div className="mb-3.5 sm:mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-tone-indigo-border bg-tone-indigo-soft/65 px-3.5 py-2.5 text-[11.5px] leading-5 text-tone-indigo sm:px-4 sm:py-3 sm:text-xs">
           <span>
-            游客每日可免费体验 3 次；10 秒极简注册即送{" "}
+            游客每日免费 3 次；10 秒注册送{" "}
             <strong className="font-semibold">2 次聊天截图识别</strong>
-            ，解锁单条微调、个人话术库与完整多轮会话记忆（当前内容会自动保留）。
+            <span className="hidden sm:inline">
+              ，解锁单条微调、个人话术库与完整多轮会话记忆（当前内容会自动保留）
+            </span>
+            <span className="sm:hidden"> + 微调与话术库（保留当前内容）</span>。
           </span>
           <button
             type="button"
@@ -391,9 +399,9 @@ export default function GuestReplyApp() {
           </button>
         </div>
 
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,1fr)]">
+        <div className="grid items-start gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,1fr)]">
           {/* 左侧输入 */}
-          <section className="warm-card p-5 sm:p-6 animate-fade-in-up">
+          <section className="warm-card p-4 sm:p-6 animate-fade-in-up">
             <div className="mb-4 flex items-start justify-between gap-3">
               <div className="flex items-start gap-3">
                 <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
@@ -581,7 +589,7 @@ export default function GuestReplyApp() {
                           type="button"
                           disabled={isGenerating}
                           onClick={() => handleQuickIntent(intent)}
-                          className="rounded-lg bg-secondary/80 px-2.5 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+                          className="rounded-lg bg-secondary/80 px-2.5 py-1.5 text-xs sm:text-[11px] sm:py-1 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground active:scale-[0.98]"
                         >
                           + {intent}
                         </button>
@@ -740,7 +748,9 @@ export default function GuestReplyApp() {
               <div className="warm-card flex flex-col items-center px-6 py-11 text-center">
                 <IllustrationEmptyReplies className="mb-4 size-18" />
                 <p className="text-sm font-medium text-foreground">
-                  填写左侧内容后，先给你潜台词诊断，再呈现 5 条不同角度的回复
+                  填写<span className="lg:hidden">上方</span>
+                  <span className="hidden lg:inline">左侧</span>
+                  内容后，先给你潜台词诊断，再呈现 5 条不同角度的回复
                 </p>
                 <p className="mt-1.5 max-w-xs text-xs leading-5 text-muted-foreground">
                   不确定怎么填？点下面任意场景立即试一试。
