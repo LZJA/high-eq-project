@@ -24,6 +24,7 @@ import {
 import { QuotaIndicatorCompact } from "@/components/QuotaIndicator";
 import { ContactSupportDialog } from "@/components/ContactSupportDialog";
 import { useMobileKeyboard } from "@/hooks/useMobileKeyboard";
+import { prefetchRoute } from "@/lib/routePrefetch";
 
 export type ActivePage =
   | "app"
@@ -102,7 +103,7 @@ export function AppNav({ activePage }: AppNavProps) {
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-border/90 bg-card/90 backdrop-blur-md pt-[env(safe-area-inset-top)]">
+      <header className="sticky top-0 z-30 border-b border-border/90 bg-card md:bg-card/92 md:backdrop-blur-md pt-[env(safe-area-inset-top)]">
         <div className="container mx-auto flex h-12 md:h-15 items-center justify-between gap-2 md:gap-3">
           {/* 品牌标识 */}
           <Link
@@ -131,6 +132,8 @@ export function AppNav({ activePage }: AppNavProps) {
                 <Link
                   key={item.href}
                   href={item.href}
+                  onPointerEnter={() => prefetchRoute(item.href)}
+                  onFocus={() => prefetchRoute(item.href)}
                   aria-current={isActive ? "page" : undefined}
                   className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm transition-colors ${
                     isActive
@@ -400,10 +403,10 @@ export function AppNav({ activePage }: AppNavProps) {
       {/* 联系客服弹窗（置于下拉菜单外部，避免菜单关闭卸载弹窗） */}
       <ContactSupportDialog open={contactOpen} onOpenChange={setContactOpen} />
 
-      {/* 移动端底部固定 TabBar（拇指热区单手切换） */}
+      {/* 移动端底部固定 TabBar（拇指热区单手切换，纯实色避免 iOS 毛玻璃每帧重绘掉帧） */}
       <nav
         aria-label="移动端主导航"
-        className="fixed inset-x-0 bottom-0 z-30 h-[var(--tab-height)] select-none border-t border-border/90 bg-card/95 backdrop-blur-md md:hidden pb-[env(safe-area-inset-bottom)] [transform:translate3d(0,0,0)] [backface-visibility:hidden]"
+        className="fixed inset-x-0 bottom-0 z-30 h-[var(--tab-height)] select-none border-t border-border/90 bg-card md:hidden pb-[env(safe-area-inset-bottom)] [transform:translate3d(0,0,0)] [backface-visibility:hidden]"
       >
         <div className="grid h-[51px] grid-cols-5 items-center gap-0.5 px-1.5">
           {PRIMARY_NAV_ITEMS.map((item) => {
@@ -413,8 +416,10 @@ export function AppNav({ activePage }: AppNavProps) {
               <Link
                 key={item.href}
                 href={item.href}
+                onPointerDown={() => prefetchRoute(item.href)}
+                onTouchStart={() => prefetchRoute(item.href)}
                 aria-current={isActive ? "page" : undefined}
-                className={`flex h-10 flex-col items-center justify-center gap-0.5 rounded-xl text-[10.5px] leading-tight transition-all active:scale-95 ${
+                className={`flex h-10 flex-col items-center justify-center gap-0.5 rounded-xl text-[10.5px] leading-tight transition-transform active:scale-95 ${
                   isActive
                     ? "bg-accent/80 font-semibold text-accent-foreground"
                     : "text-muted-foreground hover:text-foreground"

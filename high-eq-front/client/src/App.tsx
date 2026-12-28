@@ -13,26 +13,37 @@ import { HelmetProvider } from "react-helmet-async";
 import Home from "./pages/Home";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { BrandMark } from "./components/icons/BrandIcons";
+import {
+  loadCopilotWorkspace,
+  loadFavorites,
+  loadHistory,
+  loadOrders,
+  loadPersonProfiles,
+  loadReplyChatHistory,
+  loadRoleplayPractice,
+  loadTalkType,
+  schedulePrimaryTabPrefetch,
+} from "./lib/routePrefetch";
 
 const HighEqReply = lazy(() => import("./pages/HighEqReply"));
 const ScenariosIndex = lazy(() => import("./pages/ScenariosIndex"));
 const ScenarioDetail = lazy(() => import("./pages/ScenarioDetail"));
 const Login = lazy(() => import("./pages/Login"));
 const Register = lazy(() => import("./pages/Register"));
-const CopilotWorkspace = lazy(() => import("./pages/CopilotWorkspace"));
-const ReplyChatHistory = lazy(() => import("./pages/ReplyChatHistory"));
+const CopilotWorkspace = lazy(loadCopilotWorkspace);
+const ReplyChatHistory = lazy(loadReplyChatHistory);
 const GuestReplyApp = lazy(() => import("./pages/GuestReplyApp"));
 const GuestReplyChatSession = lazy(() => import("./pages/GuestReplyChatSession"));
-const History = lazy(() => import("./pages/History"));
-const Favorites = lazy(() => import("./pages/Favorites"));
-const PersonProfiles = lazy(() => import("./pages/PersonProfiles"));
+const History = lazy(loadHistory);
+const Favorites = lazy(loadFavorites);
+const PersonProfiles = lazy(loadPersonProfiles);
 const PersonProfileForm = lazy(() => import("./pages/PersonProfileForm"));
 const PersonProfileDetail = lazy(() => import("./pages/PersonProfileDetail"));
 const AdminStatistics = lazy(() => import("./pages/AdminStatistics"));
-const Orders = lazy(() => import("./pages/Orders"));
-const TalkType = lazy(() => import("./pages/TalkType"));
+const Orders = lazy(loadOrders);
+const TalkType = lazy(loadTalkType);
 const TalkTypeSharedResult = lazy(() => import("./pages/TalkTypeSharedResult"));
-const RoleplayPractice = lazy(() => import("./pages/RoleplayPractice"));
+const RoleplayPractice = lazy(loadRoleplayPractice);
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 function RouteLoadingFallback() {
@@ -58,6 +69,13 @@ function ScrollToTop() {
 
 function Router() {
   const { user, isLoading } = useAuth();
+  const [location] = useLocation();
+
+  useEffect(() => {
+    if (user && !isLoading) {
+      schedulePrimaryTabPrefetch(location);
+    }
+  }, [user, isLoading, location]);
 
   return (
     <>

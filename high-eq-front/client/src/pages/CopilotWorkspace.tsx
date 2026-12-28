@@ -2219,7 +2219,7 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
             <>
               <div ref={mobileTabsAnchorRef} className="xl:hidden" aria-hidden="true" />
               {/* Unified Mobile Compact Top Underline Tabs: 帮回消息 | 润色草稿 | 对话脉络 */}
-              <div className="sticky top-[calc(3rem+env(safe-area-inset-top))] md:top-[calc(3.75rem+env(safe-area-inset-top))] z-20 -mx-3 mb-2.5 border-b border-border/80 bg-background/95 px-3 backdrop-blur-md sm:-mx-6 sm:px-6 xl:hidden">
+              <div className="sticky top-[calc(3rem+env(safe-area-inset-top))] md:top-[calc(3.75rem+env(safe-area-inset-top))] z-20 -mx-3 mb-2.5 border-b border-border/80 bg-background px-3 sm:-mx-6 sm:px-6 xl:hidden">
                 <div
                   role="tablist"
                   aria-label="对话页面视图切换"
@@ -3868,7 +3868,7 @@ export default function CopilotWorkspace({ initialSessionId, initialProfileId }:
           type="button"
           aria-label="回到顶部"
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          className="fixed right-3 bottom-[calc(var(--tab-height,52px)+68px)] z-30 inline-flex items-center gap-1 rounded-full border border-border/90 bg-card/95 px-3 py-1.5 text-xs font-medium text-primary shadow-sm backdrop-blur-sm transition-colors hover:bg-secondary md:right-6 md:bottom-8"
+          className="fixed right-3 bottom-[calc(var(--tab-height,52px)+68px)] z-30 inline-flex items-center gap-1 rounded-full border border-border/90 bg-card px-3 py-1.5 text-xs font-medium text-primary shadow-sm transition-colors hover:bg-secondary md:right-6 md:bottom-8"
         >
           <span>回到顶部 ↑</span>
         </button>

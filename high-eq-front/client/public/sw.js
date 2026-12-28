@@ -1,5 +1,5 @@
-/* HighEQ PWA Service Worker (轻量网络优先策略，确保始终加载线上最新版本且满足全平台安装条件) */
-const CACHE_NAME = "higheq-pwa-shell-v1";
+/* HighEQ PWA Service Worker (轻量放行策略：静态 hashed 资源直接走原生 HTTP 强缓存，避免 SW 拦截开销) */
+const CACHE_NAME = "higheq-pwa-shell-v2";
 const PRECACHE_URLS = [
   "/manifest.webmanifest",
   "/icons/apple-touch-icon.png",
@@ -31,10 +31,16 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
   const url = new URL(request.url);
-  // 接口请求、跨域资源直接放行，绝不缓存
-  if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
+  // 跨域、接口、以及带内容哈希的 /assets/ 静态资源直接交由浏览器原生网络与 HTTP 强缓存处理，零 SW 中转开销
+  if (
+    url.origin !== self.location.origin ||
+    url.pathname.startsWith("/api/") ||
+    url.pathname.startsWith("/assets/")
+  ) {
+    return;
+  }
 
-  // 仅对图标与清单走缓存优先，页面和 JS/CSS 始终走网络优先保证实时最新
+  // 图标与清单走缓存优先
   if (url.pathname.startsWith("/icons/") || url.pathname === "/manifest.webmanifest") {
     event.respondWith(
       caches.match(request).then(
@@ -52,5 +58,8 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  event.respondWith(fetch(request).catch(() => caches.match(request)));
+  // 仅对 HTML 导航兜底离线缓存，其余资源不拦截
+  if (request.mode === "navigate") {
+    event.respondWith(fetch(request).catch(() => caches.match(request)));
+  }
 });

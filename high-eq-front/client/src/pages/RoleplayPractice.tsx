@@ -651,7 +651,7 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
         /* ============ Mobile-First Immersive Rehearsal Arena ============ */
         <div className="space-y-3 sm:space-y-4">
           {/* Compact Sticky Arena Header */}
-          <section className="sticky top-[calc(3rem+env(safe-area-inset-top))] z-20 rounded-2xl border border-border/90 bg-card/95 p-3 shadow-xs backdrop-blur-md md:top-[calc(3.75rem+env(safe-area-inset-top))] sm:p-4">
+          <section className="sticky top-[calc(3rem+env(safe-area-inset-top))] z-20 rounded-2xl border border-border/90 bg-card p-3 shadow-xs md:top-[calc(3.75rem+env(safe-area-inset-top))] md:bg-card/95 md:backdrop-blur-md sm:p-4">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex min-w-0 items-center gap-2">
                 <button
@@ -812,7 +812,7 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
 
           {/* Mobile-Friendly Sticky Composer (--tab-height 已包含 safe-area-inset-bottom，勿重复叠加) */}
           {activeSession.status === "active" && (
-            <section className="roleplay-composer sticky bottom-[calc(var(--tab-height,52px)+0.35rem)] z-20 rounded-2xl border border-border/90 bg-card/96 p-3 shadow-md backdrop-blur-md md:bottom-4 sm:p-3.5">
+            <section className="roleplay-composer sticky bottom-[calc(var(--tab-height,52px)+0.35rem)] z-20 rounded-2xl border border-border/90 bg-card p-3 shadow-md md:bottom-4 md:bg-card/96 md:backdrop-blur-md sm:p-3.5">
               {/* 军师救急灵感卡片 */}
               {coachHints.length > 0 && (
                 <div className="mb-2.5 space-y-2">
@@ -1253,7 +1253,7 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
 
           {/* 移动端底部一键开练悬浮栏：选中任一场景后无需下滑到底部即可立即开练 */}
           {mobileLobbyTab === "setup" && (
-            <div className="fixed inset-x-0 bottom-[calc(3.25rem+env(safe-area-inset-bottom))] z-30 border-t border-border/85 bg-card/95 px-3 py-2 shadow-[0_-6px_20px_-8px_rgba(32,33,46,0.12)] backdrop-blur-md lg:hidden">
+            <div className="fixed inset-x-0 bottom-[calc(3.25rem+env(safe-area-inset-bottom))] z-30 border-t border-border/85 bg-card px-3 py-2 shadow-[0_-6px_20px_-8px_rgba(32,33,46,0.12)] lg:hidden">
               <div className="mx-auto flex max-w-5xl items-center gap-2">
                 <button
                   type="button"
