@@ -1489,13 +1489,27 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
                       </span>
                     </div>
                     <div className="flex flex-col gap-2 sm:flex-row">
-                      <Input
-                        value={aiKeyword}
-                        onChange={(e) => setAiKeyword(e.target.value)}
-                        disabled={generatingAi}
-                        placeholder={`想练什么具体情况？留空直接按「${activeCategory}」现编…`}
-                        className="h-9.5 flex-1 rounded-xl border-border bg-card text-base sm:text-sm"
-                      />
+                      <div className="flex flex-1 items-center gap-1.5">
+                        <Input
+                          value={aiKeyword}
+                          onChange={(e) => setAiKeyword(e.target.value)}
+                          disabled={generatingAi}
+                          placeholder={
+                            activeCategory === "全部"
+                              ? "说下想练的具体情况，留空直接现编"
+                              : `说下想练的事，留空按「${activeCategory}」现编`
+                          }
+                          className="h-9.5 flex-1 rounded-xl border-border bg-card text-base placeholder:text-[12px] sm:text-sm sm:placeholder:text-xs"
+                        />
+                        <VoiceInputButton
+                          variant="icon"
+                          label="语音输入想现编的场景情况"
+                          disabled={generatingAi}
+                          onTranscript={(t) =>
+                            setAiKeyword((prev) => appendVoiceText(prev, t, 80, "，"))
+                          }
+                        />
+                      </div>
                       <Button
                         type="submit"
                         disabled={generatingAi}
