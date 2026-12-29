@@ -359,7 +359,7 @@ export function AppNav({ activePage }: AppNavProps) {
                       <span>重要场景模拟对练</span>
                     </span>
                     <span className="rounded-full border border-tone-purple-border bg-tone-purple-soft px-1.5 py-0.2 text-[10px] font-semibold text-tone-purple">
-                      PRO
+                      新升级
                     </span>
                   </Link>
                 </DropdownMenuItem>

@@ -1002,6 +1002,24 @@ export interface RoleplayPreset {
   userGoal: string;
   difficulty: 'normal' | 'hard';
   openingHint: string;
+  aiGenerated?: boolean;
+}
+
+export interface RoleplayEntitlement {
+  tier: 'free' | 'lite' | 'pro';
+  emailVerified: boolean;
+  requiresEmailVerification: boolean;
+  periodType: 'week' | 'day';
+  sessionLimit: number;
+  sessionsUsed: number;
+  sessionsRemaining: number;
+  canStartSession: boolean;
+  canUseAiGenerate: boolean;
+  aiGenerateLimit: number;
+  aiGenerateUsed: number;
+  aiGenerateRemaining: number;
+  canUseHardDifficulty: boolean;
+  canBindProfile: boolean;
 }
 
 export interface RoleplayMessage {
@@ -1057,6 +1075,7 @@ export interface RoleplaySessionDetail extends RoleplaySessionSummary {
   userGoal: string;
   messages: RoleplayMessage[];
   review: RoleplayReview | null;
+  entitlement?: RoleplayEntitlement;
 }
 
 export const roleplayAPI = {
@@ -1065,7 +1084,27 @@ export const roleplayAPI = {
     return response.data as {
       code: number;
       message: string;
-      data: { presets: RoleplayPreset[]; sampleReview: RoleplayReview };
+      data: {
+        categories?: string[];
+        presets: RoleplayPreset[];
+        sampleReview: RoleplayReview;
+        entitlement?: RoleplayEntitlement;
+      };
+    };
+  },
+
+  generateScenarios: async (data: {
+    category?: string;
+    excludeTitles?: string[];
+    keyword?: string;
+    personProfileId?: string;
+    count?: number;
+  }) => {
+    const response = await apiClient.post('/roleplay/scenarios/generate', data, { timeout: 60000 });
+    return response.data as {
+      code: number;
+      message: string;
+      data: { scenarios: RoleplayPreset[]; entitlement: RoleplayEntitlement };
     };
   },
 

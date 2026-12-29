@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * PRO 专属「重要谈判 / 难聊场景」模拟对练控制器
+ * 「重要场景模拟对练」控制器（动态场景库 + AI 现编场景 + 分层权益额度）
  */
 @Slf4j
 @RestController
@@ -28,11 +28,35 @@ public class RoleplayController {
 
     @GetMapping("/presets")
     public ApiResponse<Map<String, Object>> presets(@RequestHeader("Authorization") String authHeader) {
-        extractUserId(authHeader);
+        String userId = extractUserId(authHeader);
         Map<String, Object> data = new LinkedHashMap<>();
+        data.put("categories", roleplayService.getCategories());
         data.put("presets", roleplayService.getPresets());
         data.put("sampleReview", roleplayService.getSampleReview());
+        data.put("entitlement", roleplayService.getEntitlement(userId));
         return ApiResponse.success("获取成功", data);
+    }
+
+    @PostMapping("/scenarios/generate")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> generateScenarios(
+            @RequestBody(required = false) RoleplayService.GenerateScenariosRequest request,
+            @RequestHeader("Authorization") String authHeader) {
+        try {
+            String userId = extractUserId(authHeader);
+            return ResponseEntity.ok(ApiResponse.success(
+                    "已为你现编新场景",
+                    roleplayService.generateScenarios(userId, request)
+            ));
+        } catch (RoleplayService.RoleplayAccessException e) {
+            return forbiddenAccess(e);
+        } catch (SecurityException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ApiResponse.error(403, e.getMessage()));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.error(400, e.getMessage()));
+        } catch (Exception e) {
+            log.error("Failed to generate AI roleplay scenarios", e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(ApiResponse.error(500, "现编场景失败，请稍后重试"));
+        }
     }
 
     @GetMapping("/sessions")
@@ -60,6 +84,8 @@ public class RoleplayController {
         try {
             String userId = extractUserId(authHeader);
             return ResponseEntity.ok(ApiResponse.success("对练已开始", roleplayService.startSession(userId, request)));
+        } catch (RoleplayService.RoleplayAccessException e) {
+            return forbiddenAccess(e);
         } catch (SecurityException e) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ApiResponse.error(403, e.getMessage()));
         } catch (IllegalArgumentException e) {
@@ -79,6 +105,8 @@ public class RoleplayController {
             String userId = extractUserId(authHeader);
             String message = body == null ? null : body.get("message");
             return ResponseEntity.ok(ApiResponse.success("已回复", roleplayService.sendTurn(userId, sessionId, message)));
+        } catch (RoleplayService.RoleplayAccessException e) {
+            return forbiddenAccess(e);
         } catch (SecurityException e) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ApiResponse.error(403, e.getMessage()));
         } catch (IllegalArgumentException e) {
@@ -96,6 +124,8 @@ public class RoleplayController {
         try {
             String userId = extractUserId(authHeader);
             return ResponseEntity.ok(ApiResponse.success("复盘报告已生成", roleplayService.finishSession(userId, sessionId)));
+        } catch (RoleplayService.RoleplayAccessException e) {
+            return forbiddenAccess(e);
         } catch (SecurityException e) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ApiResponse.error(403, e.getMessage()));
         } catch (IllegalArgumentException e) {
@@ -130,6 +160,19 @@ public class RoleplayController {
         String userId = extractUserId(authHeader);
         roleplayService.deleteSession(userId, sessionId);
         return ApiResponse.success("已删除", null);
+    }
+
+    private ResponseEntity<ApiResponse<Map<String, Object>>> forbiddenAccess(RoleplayService.RoleplayAccessException e) {
+        Map<String, Object> meta = new LinkedHashMap<>();
+        meta.put("reasonCode", e.getReasonCode());
+        meta.put("requiredTier", e.getRequiredTier());
+        ApiResponse<Map<String, Object>> body = ApiResponse.<Map<String, Object>>builder()
+                .code(403)
+                .message(e.getMessage())
+                .data(meta)
+                .timestamp(System.currentTimeMillis())
+                .build();
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
     }
 
     private String extractUserId(String authHeader) {

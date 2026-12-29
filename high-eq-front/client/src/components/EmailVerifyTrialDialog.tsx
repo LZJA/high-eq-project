@@ -19,7 +19,8 @@ export type EmailVerifyTriggerSource =
   | "pro_compare"
   | "screenshot"
   | "model_selector"
-  | "workspace_banner";
+  | "workspace_banner"
+  | "roleplay";
 
 interface EmailVerifyTrialDialogProps {
   open: boolean;
@@ -44,7 +45,11 @@ const SOURCE_TITLES: Record<EmailVerifyTriggerSource, { title: string; subtitle:
   },
   workspace_banner: {
     title: "验证邮箱，免费领新手高阶体验包",
-    subtitle: "包含 2 次 PRO 专家军师拆局 + 2 次聊天截图识别，同时支持会员开通邮件提醒",
+    subtitle: "包含每周 2 局模拟对练 + 2 次 PRO 专家军师 + 2 次聊天截图识别，同时支持会员开通邮件提醒",
+  },
+  roleplay: {
+    title: "验证邮箱，每周免费练 2 局模拟对练",
+    subtitle: "防刷验证仅需 15 秒，验证后立刻开启 5 轮实战对练与完整情商复盘，并同步解锁 2 次 PRO 军师与 2 次截图识别",
   },
 };
 
@@ -86,7 +91,7 @@ export function EmailVerifyTrialDialog({
   const perkLine =
     tier === "lite"
       ? "免费赠送 2 次 PRO 专家军师（局势博弈 + 3 步推演 + 冷/暖反应预演）"
-      : "免费赠送 2 次 PRO 专家军师 + 2 次聊天截图识别（均 0 点消耗）";
+      : "免费解锁每周 2 局模拟对练 + 2 次 PRO 专家军师 + 2 次聊天截图识别（均 0 点消耗）";
 
   const handleSendCode = async () => {
     const trimmed = email.trim();

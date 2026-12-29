@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { toast } from "sonner";
 import {
   profileAPI,
   roleplayAPI,
   type RoleplayCoachHint,
+  type RoleplayEntitlement,
   type RoleplayMessage,
   type RoleplayPreset,
   type RoleplayReview,
@@ -27,10 +28,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { UpgradePromptDialog } from "@/components/UpgradePromptDialog";
+import { UpgradePromptDialog, type UpgradeReason } from "@/components/UpgradePromptDialog";
+import { EmailVerifyTrialDialog } from "@/components/EmailVerifyTrialDialog";
 import { VoiceInputButton, VoiceTextareaShell, appendVoiceText } from "@/components/VoiceInputButton";
 import {
   isPresetCompatibleWithProfile,
+  pickPresetBatch,
   resolveScenarioForProfile,
 } from "@/lib/roleplayProfileMatch";
 import {
@@ -56,15 +59,22 @@ import {
   Info,
   Lightbulb,
   Lock,
+  Mail,
   Plus,
+  RefreshCw,
   RotateCcw,
   Send,
   Shield,
   SlidersHorizontal,
   Sparkles,
   Swords,
+  Target,
   Trash2,
+  UserCheck,
+  Wand2,
 } from "lucide-react";
+
+const DECK_BATCH_SIZE = 3;
 
 function ReviewReportCard({
   review,
@@ -116,7 +126,7 @@ function ReviewReportCard({
         <div className="min-w-0 space-y-1.5">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-tone-purple-border bg-tone-purple-soft px-2.5 py-0.5 text-[11px] font-semibold text-tone-purple">
             <Award className="size-3.5" />
-            PRO 情商实战复盘
+            情商实战复盘
           </div>
           <h2 className="text-base font-bold tracking-tight text-foreground sm:text-xl">
             {review.headline}
@@ -200,7 +210,11 @@ function ReviewReportCard({
           onClick={() => void handleCopySummary()}
           className="h-9 rounded-xl px-2 text-xs whitespace-nowrap sm:px-3"
         >
-          {copied ? <Check className="mr-1 size-3.5 shrink-0 text-tone-sage" /> : <Copy className="mr-1 size-3.5 shrink-0" />}
+          {copied ? (
+            <Check className="mr-1 size-3.5 shrink-0 text-tone-sage" />
+          ) : (
+            <Copy className="mr-1 size-3.5 shrink-0" />
+          )}
           {copied ? "已复制" : "复制战报"}
         </Button>
         {onRetrySame && (
@@ -235,9 +249,10 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
   useMobileKeyboard();
   const [, setLocation] = useLocation();
   const { quota } = useQuota();
-  const isPro = quota?.tier === "pro";
 
+  const [serverCategories, setServerCategories] = useState<string[]>([]);
   const [presets, setPresets] = useState<RoleplayPreset[]>([]);
+  const [entitlement, setEntitlement] = useState<RoleplayEntitlement | null>(null);
   const [sampleReview, setSampleReview] = useState<RoleplayReview | null>(null);
   const [sessions, setSessions] = useState<RoleplaySessionSummary[]>([]);
   const [profiles, setProfiles] = useState<PersonProfile[]>([]);
@@ -255,12 +270,23 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
   const [coachHints, setCoachHints] = useState<RoleplayCoachHint[]>([]);
   const [loadingHints, setLoadingHints] = useState(false);
 
-  // Lobby mobile-friendly UX states
+  // Lobby discovery & dynamic scenario states
   const [mobileLobbyTab, setMobileLobbyTab] = useState<"setup" | "history">("setup");
   const [activeCategory, setActiveCategory] = useState<string>("全部");
+  const [curatedDeck, setCuratedDeck] = useState<RoleplayPreset[]>([]);
+  const [seenPresetIdsByCat, setSeenPresetIdsByCat] = useState<Record<string, string[]>>({});
+  const [aiDeck, setAiDeck] = useState<RoleplayPreset[] | null>(null);
+  const [recentAiTitles, setRecentAiTitles] = useState<string[]>([]);
+  const [aiPanelOpen, setAiPanelOpen] = useState(false);
+  const [aiKeyword, setAiKeyword] = useState("");
+  const [generatingAi, setGeneratingAi] = useState(false);
+
   const [customExpanded, setCustomExpanded] = useState(false);
   const [sampleDialogOpen, setSampleDialogOpen] = useState(false);
+  const [emailVerifyOpen, setEmailVerifyOpen] = useState(false);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [upgradeReason, setUpgradeReason] = useState<UpgradeReason>("model_lite");
+  const [upgradeSubtitle, setUpgradeSubtitle] = useState<string | undefined>(undefined);
 
   // Setup form state
   const [scenarioTitle, setScenarioTitle] = useState("");
@@ -280,15 +306,143 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
     return new URLSearchParams(window.location.search).get("profileId") || "";
   }, []);
 
+  // Safe fallback entitlement derived from QuotaContext until server entitlement arrives
+  const effectiveEntitlement: RoleplayEntitlement = useMemo(() => {
+    if (entitlement) return entitlement;
+    const tier: "free" | "lite" | "pro" =
+      quota?.tier === "pro" ? "pro" : quota?.tier === "lite" ? "lite" : "free";
+    const emailVerified = Boolean(quota?.emailVerified);
+    if (tier === "pro") {
+      return {
+        tier: "pro",
+        emailVerified,
+        requiresEmailVerification: false,
+        periodType: "day",
+        sessionLimit: 9,
+        sessionsUsed: 0,
+        sessionsRemaining: 9,
+        canStartSession: true,
+        canUseAiGenerate: true,
+        aiGenerateLimit: 50,
+        aiGenerateUsed: 0,
+        aiGenerateRemaining: 50,
+        canUseHardDifficulty: true,
+        canBindProfile: true,
+      };
+    }
+    if (tier === "lite") {
+      return {
+        tier: "lite",
+        emailVerified,
+        requiresEmailVerification: false,
+        periodType: "day",
+        sessionLimit: 3,
+        sessionsUsed: 0,
+        sessionsRemaining: 3,
+        canStartSession: true,
+        canUseAiGenerate: true,
+        aiGenerateLimit: 10,
+        aiGenerateUsed: 0,
+        aiGenerateRemaining: 10,
+        canUseHardDifficulty: false,
+        canBindProfile: false,
+      };
+    }
+    return {
+      tier: "free",
+      emailVerified,
+      requiresEmailVerification: !emailVerified,
+      periodType: "week",
+      sessionLimit: 2,
+      sessionsUsed: 0,
+      sessionsRemaining: 2,
+      canStartSession: emailVerified,
+      canUseAiGenerate: false,
+      aiGenerateLimit: 0,
+      aiGenerateUsed: 0,
+      aiGenerateRemaining: 0,
+      canUseHardDifficulty: false,
+      canBindProfile: false,
+    };
+  }, [entitlement, quota?.tier, quota?.emailVerified]);
+
   const categories = useMemo(() => {
+    if (serverCategories.length > 0) return ["全部", ...serverCategories];
     const badges = Array.from(new Set(presets.map((p) => p.badge)));
     return ["全部", ...badges];
-  }, [presets]);
+  }, [serverCategories, presets]);
 
-  const visiblePresets = useMemo(() => {
+  const categoryPool = useMemo(() => {
     if (activeCategory === "全部") return presets;
     return presets.filter((p) => p.badge === activeCategory);
   }, [presets, activeCategory]);
+
+  const displayedDeck = aiDeck && aiDeck.length > 0 ? aiDeck : curatedDeck;
+
+  const openUpgradeDialog = useCallback((reason: UpgradeReason, subtitle?: string) => {
+    setUpgradeReason(reason);
+    setUpgradeSubtitle(subtitle);
+    setUpgradeOpen(true);
+  }, []);
+
+  const applyPreset = useCallback(
+    (p: RoleplayPreset, allowHardOverride?: boolean) => {
+      const canHard = allowHardOverride ?? effectiveEntitlement.canUseHardDifficulty;
+      const safeDifficulty: "normal" | "hard" =
+        p.difficulty === "hard" && canHard ? "hard" : "normal";
+
+      const currentProfile = selectedProfileId
+        ? profiles.find((item) => item.id === selectedProfileId)
+        : null;
+
+      if (currentProfile) {
+        if (isPresetCompatibleWithProfile(p, currentProfile)) {
+          setScenarioTitle(
+            p.title.replace(/伴侣|领导|客户|亲戚\s*\/\s*朋友|亲戚|朋友|暧昧对象/, currentProfile.name),
+          );
+          setUserGoal(p.userGoal);
+          setDifficulty(safeDifficulty);
+          return;
+        }
+        setSelectedProfileId("");
+        toast.info(`已切换为「${p.title}」默认对手，如需用「${currentProfile.name}」演练可在下方重新绑定`);
+      }
+
+      setScenarioTitle(p.title);
+      setOpponentRole(p.opponentRole);
+      setOpponentPersona(p.opponentPersona);
+      setUserGoal(p.userGoal);
+      setDifficulty(safeDifficulty);
+    },
+    [effectiveEntitlement.canUseHardDifficulty, profiles, selectedProfileId],
+  );
+
+  // Rotate curated deck cleanly whenever category or presets change
+  const loadCategoryBatch = useCallback(
+    (category: string, allPresets: RoleplayPreset[], resetSeen = false, autoSelect = false, canHard?: boolean) => {
+      const pool = category === "全部" ? allPresets : allPresets.filter((p) => p.badge === category);
+      const prevSeen = resetSeen ? [] : seenPresetIdsByCat[category] || [];
+      const { items, nextSeenIds } = pickPresetBatch(pool, prevSeen, DECK_BATCH_SIZE);
+      setCuratedDeck(items);
+      setSeenPresetIdsByCat((prev) => ({ ...prev, [category]: nextSeenIds }));
+      setAiDeck(null);
+      if (autoSelect && items.length > 0) {
+        applyPreset(items[0], canHard);
+      }
+    },
+    [seenPresetIdsByCat, applyPreset],
+  );
+
+  const refreshEntitlement = useCallback(async () => {
+    try {
+      const res = await roleplayAPI.getPresets();
+      if (res?.data?.entitlement) {
+        setEntitlement(res.data.entitlement);
+      }
+    } catch {
+      // ignore silent refresh failure
+    }
+  }, []);
 
   useEffect(() => {
     const container = categoryBarRef.current;
@@ -309,30 +463,62 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
     ])
       .then(([presetRes, listRes, profileRes, detailRes]) => {
         if (!alive) return;
+        const loadedCategories = presetRes?.data?.categories || [];
         const loadedPresets = presetRes?.data?.presets || [];
+        const loadedEntitlement = presetRes?.data?.entitlement || null;
+        setServerCategories(loadedCategories);
         setPresets(loadedPresets);
+        if (loadedEntitlement) setEntitlement(loadedEntitlement);
         setSampleReview(presetRes?.data?.sampleReview || null);
         setSessions(listRes?.data || []);
         const loadedProfiles: PersonProfile[] = profileRes?.data || [];
         setProfiles(loadedProfiles);
 
+        const canBind = loadedEntitlement?.canBindProfile ?? quota?.tier === "pro";
+        const canHard = loadedEntitlement?.canUseHardDifficulty ?? quota?.tier === "pro";
+
         if (detailRes?.data) {
           setActiveSession(detailRes.data);
+          // Initialize initial deck for when user returns to lobby
+          const initialBatch = pickPresetBatch(loadedPresets, [], DECK_BATCH_SIZE);
+          setCuratedDeck(initialBatch.items);
+          setSeenPresetIdsByCat({ 全部: initialBatch.nextSeenIds });
         } else if (queryProfileId && loadedProfiles.some((p) => p.id === queryProfileId)) {
           const target = loadedProfiles.find((p) => p.id === queryProfileId)!;
           const resolved = resolveScenarioForProfile(target, loadedPresets);
-          setSelectedProfileId(target.id);
+          if (canBind) {
+            setSelectedProfileId(target.id);
+          } else {
+            toast.info("已按该人物关系自动匹配演练主题（升级 PRO 可自动带入档案雷区）");
+          }
           setScenarioTitle(resolved.scenarioTitle);
           setOpponentRole(resolved.opponentRole);
           setOpponentPersona(resolved.opponentPersona);
           setUserGoal(resolved.userGoal);
-          setDifficulty(resolved.difficulty);
-          if (resolved.matchedPreset) {
-            setActiveCategory(resolved.matchedPreset.badge);
-          }
+          setDifficulty(resolved.difficulty === "hard" && canHard ? "hard" : "normal");
+
+          const initCat = resolved.matchedPreset?.badge || "全部";
+          setActiveCategory(initCat);
+          const pool =
+            initCat === "全部"
+              ? loadedPresets
+              : loadedPresets.filter((p) => p.badge === initCat);
+          const initialBatch = pickPresetBatch(pool, [], DECK_BATCH_SIZE);
+          setCuratedDeck(initialBatch.items);
+          setSeenPresetIdsByCat({ [initCat]: initialBatch.nextSeenIds });
           setCustomExpanded(true);
-        } else if (loadedPresets.length > 0 && !scenarioTitle) {
-          applyPreset(loadedPresets[0]);
+        } else if (loadedPresets.length > 0) {
+          const initialBatch = pickPresetBatch(loadedPresets, [], DECK_BATCH_SIZE);
+          setCuratedDeck(initialBatch.items);
+          setSeenPresetIdsByCat({ 全部: initialBatch.nextSeenIds });
+          if (!scenarioTitle && initialBatch.items.length > 0) {
+            const first = initialBatch.items[0];
+            setScenarioTitle(first.title);
+            setOpponentRole(first.opponentRole);
+            setOpponentPersona(first.opponentPersona);
+            setUserGoal(first.userGoal);
+            setDifficulty(first.difficulty === "hard" && canHard ? "hard" : "normal");
+          }
         }
       })
       .finally(() => {
@@ -349,32 +535,125 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
     }
   }, [activeSession?.messages?.length, pendingUserText, activeSession?.status]);
 
-  const applyPreset = (p: RoleplayPreset) => {
-    const currentProfile = selectedProfileId
-      ? profiles.find((item) => item.id === selectedProfileId)
-      : null;
+  const handleCategoryChange = (cat: string) => {
+    setActiveCategory(cat);
+    const pool = cat === "全部" ? presets : presets.filter((p) => p.badge === cat);
+    const prevSeen = seenPresetIdsByCat[cat] || [];
+    const { items, nextSeenIds } = pickPresetBatch(pool, prevSeen, DECK_BATCH_SIZE);
+    setCuratedDeck(items);
+    setSeenPresetIdsByCat((prev) => ({ ...prev, [cat]: nextSeenIds }));
+    setAiDeck(null);
+  };
 
-    if (currentProfile) {
-      if (isPresetCompatibleWithProfile(p, currentProfile)) {
-        // 关系相容：保留所选人物档案的称呼与性格，仅同步场景主题与目标
-        setScenarioTitle(p.title.replace(/伴侣|领导|客户|亲戚\s*\/\s*朋友|暧昧对象/, currentProfile.name));
-        setUserGoal(p.userGoal);
-        setDifficulty(p.difficulty);
+  const handleShuffleDeck = () => {
+    if (categoryPool.length === 0) return;
+    loadCategoryBatch(activeCategory, presets, false, true);
+  };
+
+  const handleAiButtonClick = () => {
+    if (!effectiveEntitlement.canUseAiGenerate) {
+      openUpgradeDialog(
+        "model_lite",
+        "「✨ AI 现编新场景」为 Lite / PRO 会员专属能力。升级 Lite（¥4.99/月）即可每天 10 次按你的真实痛点现编场景 + 每天 3 局对练。",
+      );
+      return;
+    }
+    if (effectiveEntitlement.aiGenerateRemaining <= 0) {
+      if (effectiveEntitlement.tier === "lite") {
+        openUpgradeDialog(
+          "model_pro",
+          "今日 10 次 Lite AI 现编场景额度已用完，升级 PRO（¥9.99/月）畅享每日无限现编场景与每天 9 局对练。",
+        );
+      } else {
+        toast.info("今日 AI 现编场景已达安全上限，明天 00:00 自动重置");
+      }
+      return;
+    }
+    setAiPanelOpen((v) => !v);
+  };
+
+  const handleGenerateAiScenarios = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (generatingAi) return;
+    if (!effectiveEntitlement.canUseAiGenerate) {
+      openUpgradeDialog(
+        "model_lite",
+        "「✨ AI 现编新场景」为 Lite / PRO 会员专属能力，升级 Lite（¥4.99/月）即可解锁。",
+      );
+      return;
+    }
+    setGeneratingAi(true);
+    try {
+      const excludeTitles = Array.from(
+        new Set([
+          ...displayedDeck.map((p) => p.title),
+          ...recentAiTitles,
+        ]),
+      ).slice(0, 18);
+
+      const res = await roleplayAPI.generateScenarios({
+        category: activeCategory === "全部" ? undefined : activeCategory,
+        excludeTitles,
+        keyword: aiKeyword.trim() || undefined,
+        personProfileId:
+          effectiveEntitlement.canBindProfile && selectedProfileId
+            ? selectedProfileId
+            : undefined,
+        count: DECK_BATCH_SIZE,
+      });
+
+      const generated = res?.data?.scenarios || [];
+      if (res?.data?.entitlement) {
+        setEntitlement(res.data.entitlement);
+      }
+      if (generated.length > 0) {
+        setAiDeck(generated);
+        setRecentAiTitles((prev) =>
+          Array.from(new Set([...generated.map((g) => g.title), ...prev])).slice(0, 20),
+        );
+        applyPreset(generated[0]);
+        toast.success(`已为你现编 ${generated.length} 个新场景，点击卡片预览后即可开练`);
+      }
+    } catch (err: any) {
+      handleAccessError(err, "现编场景失败，请稍后重试");
+    } finally {
+      setGeneratingAi(false);
+    }
+  };
+
+  const handleAccessError = (err: any, fallbackMsg: string) => {
+    const status = err?.response?.status;
+    const msg: string = err?.response?.data?.message || fallbackMsg;
+    const reasonCode: string | undefined = err?.response?.data?.data?.reasonCode;
+    const requiredTier: string | undefined = err?.response?.data?.data?.requiredTier;
+
+    if (status === 403) {
+      if (reasonCode === "EMAIL_VERIFY_REQUIRED") {
+        setEmailVerifyOpen(true);
         return;
       }
-      // 关系冲突（例如选了「伴侣」档案又点了「找领导谈涨薪」）：自动解绑避免违和
-      setSelectedProfileId("");
-      toast.info(`已切换为「${p.title}」默认对手，如需用「${currentProfile.name}」演练可在下方重新绑定`);
+      if (requiredTier === "none") {
+        toast.info(msg);
+        return;
+      }
+      if (reasonCode === "PRO_FEATURE_REQUIRED" || requiredTier === "pro") {
+        openUpgradeDialog("model_pro", msg);
+        return;
+      }
+      openUpgradeDialog("model_lite", msg);
+      return;
     }
-
-    setScenarioTitle(p.title);
-    setOpponentRole(p.opponentRole);
-    setOpponentPersona(p.opponentPersona);
-    setUserGoal(p.userGoal);
-    setDifficulty(p.difficulty);
+    toast.error(msg);
   };
 
   const handleSelectProfile = (pid: string) => {
+    if (!effectiveEntitlement.canBindProfile) {
+      openUpgradeDialog(
+        "model_pro",
+        "「绑定人物档案」自动代入 TA 的真实性格与历史沟通雷区为 PRO 专业会员专属权益，升级 PRO（¥9.99/月）即可解锁。",
+      );
+      return;
+    }
     const cleanId = pid === "__NONE__" ? "" : pid;
     setSelectedProfileId(cleanId);
     const matched = profiles.find((p) => p.id === cleanId);
@@ -389,15 +668,20 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
         setActiveCategory(resolved.matchedPreset.badge);
       }
       toast.success(`已为「${matched.name}」自动匹配对应演练主题与目标`);
-    } else if (presets.length > 0) {
-      // 取消绑定档案时，还原为当前高亮预设或默认第一个预设
-      const fallback = presets[0];
-      setScenarioTitle(fallback.title);
-      setOpponentRole(fallback.opponentRole);
-      setOpponentPersona(fallback.opponentPersona);
-      setUserGoal(fallback.userGoal);
-      setDifficulty(fallback.difficulty);
+    } else if (displayedDeck.length > 0) {
+      applyPreset(displayedDeck[0]);
     }
+  };
+
+  const handleSelectDifficulty = (next: "normal" | "hard") => {
+    if (next === "hard" && !effectiveEntitlement.canUseHardDifficulty) {
+      openUpgradeDialog(
+        "model_pro",
+        "「高压难缠」模式为 PRO 专业会员专属，升级 PRO（¥9.99/月）即可体验高压实战、绑定人物档案并享每天 9 局畅练。",
+      );
+      return;
+    }
+    setDifficulty(next);
   };
 
   const startWithPayload = async (payload: {
@@ -408,16 +692,50 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
     difficulty: "normal" | "hard";
     personProfileId?: string;
   }) => {
-    if (!isPro) {
-      setUpgradeOpen(true);
+    if (effectiveEntitlement.requiresEmailVerification) {
+      setEmailVerifyOpen(true);
       return;
     }
+    if (effectiveEntitlement.sessionsRemaining <= 0) {
+      if (effectiveEntitlement.tier === "free") {
+        openUpgradeDialog(
+          "model_lite",
+          "本周 2 局免费模拟对练额度已用完。升级 Lite（¥4.99/月）享每天 3 局 + AI 现编场景，或升级 PRO 享每天 9 局。",
+        );
+      } else if (effectiveEntitlement.tier === "lite") {
+        openUpgradeDialog(
+          "model_pro",
+          "今日 3 局 Lite 模拟对练额度已用完。升级 PRO（¥9.99/月）享每天 9 局 + 绑定人物档案 + 高压难缠模式。",
+        );
+      } else {
+        toast.info("今日 9 局对练额度已用完，明天 00:00 自动重置，先复盘消化今天的战果吧");
+      }
+      return;
+    }
+    if (payload.difficulty === "hard" && !effectiveEntitlement.canUseHardDifficulty) {
+      openUpgradeDialog(
+        "model_pro",
+        "「高压难缠」模式为 PRO 专业会员专属，升级 PRO（¥9.99/月）即可体验高压实战。",
+      );
+      return;
+    }
+    if (payload.personProfileId && !effectiveEntitlement.canBindProfile) {
+      openUpgradeDialog(
+        "model_pro",
+        "「绑定人物档案」为 PRO 专业会员专属权益，升级 PRO（¥9.99/月）即可解锁。",
+      );
+      return;
+    }
+
     setStarting(true);
     try {
       const res = await roleplayAPI.startSession({
         ...payload,
         maxTurns: 5,
       });
+      if (res.data.entitlement) {
+        setEntitlement(res.data.entitlement);
+      }
       setActiveSession(res.data);
       setReplyInput("");
       setCoachHints([]);
@@ -426,11 +744,7 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
       if (listRes?.data) setSessions(listRes.data);
       toast.success("对手已入场，请像真实发微信一样回复");
     } catch (err: any) {
-      if (err?.response?.status === 403) {
-        setUpgradeOpen(true);
-      } else {
-        toast.error(err?.response?.data?.message || "开启模拟对练失败");
-      }
+      handleAccessError(err, "开启模拟对练失败");
     } finally {
       setStarting(false);
     }
@@ -446,8 +760,11 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
       opponentRole: opponentRole.trim(),
       opponentPersona: opponentPersona.trim(),
       userGoal: userGoal.trim(),
-      difficulty,
-      personProfileId: selectedProfileId || undefined,
+      difficulty: effectiveEntitlement.canUseHardDifficulty ? difficulty : "normal",
+      personProfileId:
+        effectiveEntitlement.canBindProfile && selectedProfileId
+          ? selectedProfileId
+          : undefined,
     });
   };
 
@@ -545,6 +862,36 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
     ];
   }, [activeSession, pendingUserText]);
 
+  const periodLabel = effectiveEntitlement.periodType === "week" ? "本周" : "今日";
+  const isProDailyFull =
+    effectiveEntitlement.tier === "pro" && effectiveEntitlement.sessionsRemaining <= 0;
+
+  const primaryCtaLabel = useMemo(() => {
+    if (starting) return "正在请对手入场…";
+    if (effectiveEntitlement.requiresEmailVerification) {
+      return `验证邮箱，免费开始 5 轮对练（本周 ${effectiveEntitlement.sessionLimit} 局）`;
+    }
+    if (effectiveEntitlement.sessionsRemaining <= 0) {
+      if (effectiveEntitlement.tier === "free") {
+        return "本周 2 局已用完 · 升级 Lite 每天 3 局";
+      }
+      if (effectiveEntitlement.tier === "lite") {
+        return "今日 3 局已用完 · 升级 PRO 每天 9 局";
+      }
+      return "今日 9 局已练满（明日 00:00 重置）";
+    }
+    return `立即开始 5 轮模拟对练（${periodLabel}剩 ${effectiveEntitlement.sessionsRemaining}/${effectiveEntitlement.sessionLimit} 局）`;
+  }, [starting, effectiveEntitlement, periodLabel]);
+
+  const mobileBarCtaLabel = useMemo(() => {
+    if (starting) return "入场中…";
+    if (effectiveEntitlement.requiresEmailVerification) return "验邮箱免费练";
+    if (effectiveEntitlement.sessionsRemaining <= 0) {
+      return effectiveEntitlement.tier === "pro" ? "今日已满" : "升级解锁";
+    }
+    return `开始对练 (${effectiveEntitlement.sessionsRemaining}/${effectiveEntitlement.sessionLimit})`;
+  }, [starting, effectiveEntitlement]);
+
   const renderHistoryList = () => (
     <section className="warm-card p-4">
       <div className="mb-3 flex items-center justify-between">
@@ -614,19 +961,39 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
       {/* Header (collapsed in active arena on mobile for maximum chat space) */}
       {!activeSession && (
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3 sm:mb-5">
-          <div>
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight text-foreground sm:text-2xl">
                 <Swords className="size-5 text-tone-purple sm:size-6" />
                 重要场景模拟对练
               </h1>
-              <span className="inline-flex items-center gap-1 rounded-full border border-tone-purple-border bg-tone-purple-soft px-2 py-0.5 text-[11px] font-semibold text-tone-purple">
-                <Crown className="size-3" />
-                PRO 0点无限练
-              </span>
+              {effectiveEntitlement.tier === "pro" ? (
+                <span className="inline-flex items-center gap-1 rounded-full border border-tone-purple-border bg-tone-purple-soft px-2.5 py-0.5 text-[11px] font-semibold text-tone-purple">
+                  <Crown className="size-3" />
+                  PRO · 今日剩 {effectiveEntitlement.sessionsRemaining}/{effectiveEntitlement.sessionLimit} 局（0点）
+                </span>
+              ) : effectiveEntitlement.tier === "lite" ? (
+                <span className="inline-flex items-center gap-1 rounded-full border border-tone-indigo-border bg-tone-indigo-soft px-2.5 py-0.5 text-[11px] font-semibold text-tone-indigo">
+                  <Sparkles className="size-3" />
+                  Lite · 今日剩 {effectiveEntitlement.sessionsRemaining}/{effectiveEntitlement.sessionLimit} 局（0点）
+                </span>
+              ) : effectiveEntitlement.requiresEmailVerification ? (
+                <button
+                  type="button"
+                  onClick={() => setEmailVerifyOpen(true)}
+                  className="inline-flex items-center gap-1 rounded-full border border-tone-amber-border bg-tone-amber-soft px-2.5 py-0.5 text-[11px] font-semibold text-tone-amber transition-colors hover:opacity-90"
+                >
+                  <Mail className="size-3" />
+                  验邮箱领每周 2 局免费练
+                </button>
+              ) : (
+                <span className="inline-flex items-center gap-1 rounded-full border border-tone-sage-border bg-tone-sage-soft px-2.5 py-0.5 text-[11px] font-semibold text-tone-sage">
+                  免费体验 · 本周剩 {effectiveEntitlement.sessionsRemaining}/{effectiveEntitlement.sessionLimit} 局
+                </span>
+              )}
             </div>
             <p className="mt-1 text-xs leading-5 text-muted-foreground sm:text-sm">
-              重要消息发送前先和 AI 扮演的「领导 / 客户 / 伴侣」演练 3～5 轮，实时给小抄并输出逐句复盘
+              重要消息发送前先和 AI 扮演的「领导 / 伴侣 / 客户 / 亲友」演练 5 轮，实时给小抄并输出逐句情商复盘
             </p>
           </div>
 
@@ -938,8 +1305,14 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
                   opponentRole: activeSession.opponentRole,
                   opponentPersona: activeSession.opponentPersona || "",
                   userGoal: activeSession.userGoal,
-                  difficulty: activeSession.difficulty === "hard" ? "hard" : "normal",
-                  personProfileId: activeSession.personProfileId || undefined,
+                  difficulty:
+                    activeSession.difficulty === "hard" && effectiveEntitlement.canUseHardDifficulty
+                      ? "hard"
+                      : "normal",
+                  personProfileId:
+                    effectiveEntitlement.canBindProfile && activeSession.personProfileId
+                      ? activeSession.personProfileId
+                      : undefined,
                 });
               }}
               onRestart={() => {
@@ -950,8 +1323,35 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
           )}
         </div>
       ) : (
-        /* ============ Mobile-First Lobby ============ */
+        /* ============ Mobile-First Dynamic Discovery Lobby ============ */
         <div className="space-y-4">
+          {/* Unverified Free User Nudge Banner */}
+          {effectiveEntitlement.requiresEmailVerification && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-tone-amber-border bg-tone-amber-soft/55 px-4 py-3">
+              <div className="flex min-w-0 items-start gap-2.5">
+                <span className="mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-xl border border-tone-amber-border bg-card text-tone-amber">
+                  <Mail className="size-3.5" />
+                </span>
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-foreground sm:text-sm">
+                    验证邮箱，每周免费练 2 局模拟对练（满 5 轮 + 完整情商复盘）
+                  </div>
+                  <p className="mt-0.5 text-[11px] leading-4.5 text-muted-foreground">
+                    15 秒防刷验证，同时免费解锁 2 次 PRO 专家军师拆局 + 2 次聊天截图识别，0 点消耗
+                  </p>
+                </div>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => setEmailVerifyOpen(true)}
+                className="h-8.5 shrink-0 rounded-xl bg-primary px-3.5 text-xs font-medium text-primary-foreground"
+              >
+                去验证邮箱
+              </Button>
+            </div>
+          )}
+
           {/* Mobile Tab Switcher: 场景开练 vs 历史复盘 */}
           <div className="grid grid-cols-2 gap-1 rounded-xl border border-border bg-card p-1 lg:hidden">
             <button
@@ -981,13 +1381,15 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
           </div>
 
           <div className="grid grid-cols-1 gap-5 pb-20 lg:grid-cols-12 lg:pb-0">
-            {/* Main Scenario Picker + Quick Launch */}
-            <div className={`space-y-4 lg:col-span-8 ${mobileLobbyTab === "history" ? "hidden lg:block" : ""}`}>
+            {/* Main Dynamic Scenario Discovery + Quick Launch */}
+            <div
+              className={`space-y-4 lg:col-span-8 ${mobileLobbyTab === "history" ? "hidden lg:block" : ""}`}
+            >
               <section className="warm-card p-4 sm:p-5">
                 {/* Auto-centering horizontal category chips */}
                 <div
                   ref={categoryBarRef}
-                  className="mb-3.5 flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 scroll-smooth"
+                  className="mb-3 flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 scroll-smooth"
                 >
                   {categories.map((cat) => (
                     <button
@@ -996,7 +1398,7 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
                         categoryBtnRefs.current[cat] = el;
                       }}
                       type="button"
-                      onClick={() => setActiveCategory(cat)}
+                      onClick={() => handleCategoryChange(cat)}
                       className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                         activeCategory === cat
                           ? "border-tone-purple-border bg-tone-purple-soft text-tone-purple"
@@ -1008,55 +1410,203 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
                   ))}
                 </div>
 
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  {visiblePresets.map((p) => {
+                {/* Discovery Control Bar: 换一批 + AI 现编新场景 */}
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    {aiDeck ? (
+                      <>
+                        <span className="inline-flex items-center gap-1 font-semibold text-tone-purple">
+                          <Sparkles className="size-3.5" />
+                          AI 为你现编的新场景
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setAiDeck(null)}
+                          className="text-[11px] text-primary underline-offset-2 hover:underline"
+                        >
+                          回到精选库
+                        </button>
+                      </>
+                    ) : (
+                      <span>
+                        精选高频题库 · {activeCategory}（{categoryPool.length} 个）
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleShuffleDeck}
+                      disabled={categoryPool.length <= DECK_BATCH_SIZE}
+                      className="h-8 rounded-xl px-2.5 text-xs"
+                    >
+                      <RefreshCw className="mr-1 size-3.5" />
+                      换一批
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleAiButtonClick}
+                      className={`h-8 rounded-xl px-2.5 text-xs font-medium ${
+                        effectiveEntitlement.canUseAiGenerate
+                          ? aiPanelOpen
+                            ? "border-tone-purple-border bg-tone-purple-soft text-tone-purple"
+                            : "border-tone-purple-border/80 bg-tone-purple-soft/50 text-tone-purple hover:bg-tone-purple-soft"
+                          : "border-border text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      <Wand2 className="mr-1 size-3.5" />
+                      <span>AI 现编</span>
+                      {!effectiveEntitlement.canUseAiGenerate && (
+                        <span className="ml-1 inline-flex items-center gap-0.5 rounded-full bg-secondary px-1.5 py-0.2 text-[9.5px] font-semibold text-muted-foreground">
+                          <Lock className="size-2.5" />
+                          Lite
+                        </span>
+                      )}
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Collapsible AI Scenario Generator Bar (Lite / PRO) */}
+                {aiPanelOpen && effectiveEntitlement.canUseAiGenerate && (
+                  <form
+                    onSubmit={handleGenerateAiScenarios}
+                    className="mb-3.5 rounded-xl border border-tone-purple-border/80 bg-tone-purple-soft/35 p-3"
+                  >
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-1 text-[11px]">
+                      <span className="inline-flex items-center gap-1 font-semibold text-tone-purple">
+                        <Sparkles className="size-3" />
+                        按你的真实情况现编 3 个新场景（不扣对话点数）
+                      </span>
+                      <span className="text-muted-foreground">
+                        {effectiveEntitlement.tier === "pro"
+                          ? "PRO 无限现编"
+                          : `今日剩 ${effectiveEntitlement.aiGenerateRemaining}/${effectiveEntitlement.aiGenerateLimit} 次`}
+                      </span>
+                    </div>
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      <Input
+                        value={aiKeyword}
+                        onChange={(e) => setAiKeyword(e.target.value)}
+                        disabled={generatingAi}
+                        placeholder={`想练什么具体情况？留空直接按「${activeCategory}」现编…`}
+                        className="h-9.5 flex-1 rounded-xl border-border bg-card text-base sm:text-sm"
+                      />
+                      <Button
+                        type="submit"
+                        disabled={generatingAi}
+                        className="h-9.5 shrink-0 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground"
+                      >
+                        {generatingAi ? (
+                          <>
+                            <Spinner className="mr-1.5 size-3.5" />
+                            现编中…
+                          </>
+                        ) : (
+                          <>
+                            <Sparkles className="mr-1.5 size-3.5" />
+                            现编 3 个场景
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  </form>
+                )}
+
+                {/* Dynamic 3-Card Deck */}
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                  {displayedDeck.map((p) => {
                     const selected = scenarioTitle === p.title;
+                    const showHardTag =
+                      p.difficulty === "hard" && effectiveEntitlement.canUseHardDifficulty;
                     return (
                       <button
                         key={p.id}
                         type="button"
                         onClick={() => applyPreset(p)}
-                        className={`rounded-xl border p-3.5 text-left transition-all ${
+                        className={`flex flex-col justify-between rounded-xl border p-3.5 text-left transition-all ${
                           selected
                             ? "border-tone-purple-border bg-tone-purple-soft/50 ring-1 ring-tone-purple-border"
                             : "border-border bg-card hover:bg-secondary/45"
                         }`}
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="rounded-full bg-secondary px-2 py-0.5 text-[10.5px] font-medium text-foreground/80">
-                            {p.badge}
-                          </span>
-                          <span
-                            className={`text-[10.5px] font-medium ${
-                              p.difficulty === "hard" ? "text-tone-coral" : "text-tone-indigo"
-                            }`}
-                          >
-                            {p.difficulty === "hard" ? "高压难缠" : "真实自然"}
-                          </span>
+                        <div>
+                          <div className="flex items-center justify-between gap-1.5">
+                            <div className="flex flex-wrap items-center gap-1">
+                              <span className="rounded-full bg-secondary px-2 py-0.5 text-[10.5px] font-medium text-foreground/80">
+                                {p.badge}
+                              </span>
+                              {p.aiGenerated && (
+                                <span className="inline-flex items-center gap-0.5 rounded-full border border-tone-purple-border bg-tone-purple-soft px-1.5 py-0.5 text-[10px] font-semibold text-tone-purple">
+                                  <Sparkles className="size-2.5" />
+                                  AI
+                                </span>
+                              )}
+                            </div>
+                            <span
+                              className={`shrink-0 text-[10.5px] font-medium ${
+                                showHardTag ? "text-tone-coral" : "text-tone-indigo"
+                              }`}
+                            >
+                              {showHardTag ? "高压难缠" : "真实自然"}
+                            </span>
+                          </div>
+                          <div className="mt-2 text-sm font-semibold leading-snug text-foreground">
+                            {p.title}
+                          </div>
+                          <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">
+                            {p.openingHint}
+                          </p>
                         </div>
-                        <div className="mt-2 text-sm font-semibold text-foreground">{p.title}</div>
-                        <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">
-                          {p.openingHint}
-                        </p>
+
+                        <div className="mt-2.5 truncate border-t border-border/60 pt-2 text-[11px] text-muted-foreground">
+                          对手：{p.opponentRole}
+                        </div>
                       </button>
                     );
                   })}
                 </div>
               </section>
 
-              {/* Quick Start Bar + Collapsible Custom Settings */}
+              {/* Selected Scenario Preview + Quick Launch + Collapsible Custom Settings */}
               <section ref={setupCardRef} className="warm-card scroll-mt-16 space-y-4 p-4 sm:p-5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="text-xs text-muted-foreground">已选演练场景</div>
-                    <div className="truncate text-sm font-semibold text-foreground">
+                <div className="flex flex-wrap items-start justify-between gap-2.5">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="text-[11px] font-medium text-muted-foreground">
+                      已选演练场景（开局前可先看清对手与目标，不消耗次数）
+                    </div>
+                    <div className="text-sm font-semibold text-foreground sm:text-base">
                       {scenarioTitle || "请从上方选择或下方自定义"}
                     </div>
+                    {opponentRole && (
+                      <p className="flex items-start gap-1.5 text-xs leading-5 text-muted-foreground">
+                        <UserCheck className="mt-0.5 size-3.5 shrink-0 text-tone-indigo" />
+                        <span>
+                          <span className="font-medium text-foreground/85">对手：</span>
+                          {opponentRole}
+                        </span>
+                      </p>
+                    )}
+                    {userGoal && (
+                      <p className="flex items-start gap-1.5 text-xs leading-5 text-muted-foreground">
+                        <Target className="mt-0.5 size-3.5 shrink-0 text-tone-purple" />
+                        <span>
+                          <span className="font-medium text-foreground/85">本场目标：</span>
+                          {userGoal}
+                        </span>
+                      </p>
+                    )}
                   </div>
+
+                  {/* Difficulty Toggle (PRO unlocks 高压难缠) */}
                   <div className="inline-flex shrink-0 rounded-xl border border-border bg-secondary/50 p-0.5">
                     <button
                       type="button"
-                      onClick={() => setDifficulty("normal")}
+                      onClick={() => handleSelectDifficulty("normal")}
                       className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
                         difficulty === "normal"
                           ? "bg-card text-foreground shadow-xs"
@@ -1067,14 +1617,17 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
                     </button>
                     <button
                       type="button"
-                      onClick={() => setDifficulty("hard")}
-                      className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                      onClick={() => handleSelectDifficulty("hard")}
+                      className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
                         difficulty === "hard"
                           ? "bg-tone-coral-soft text-tone-coral shadow-xs"
                           : "text-muted-foreground"
                       }`}
                     >
-                      高压难缠
+                      <span>高压难缠</span>
+                      {!effectiveEntitlement.canUseHardDifficulty && (
+                        <Crown className="size-3 text-tone-purple" />
+                      )}
                     </button>
                   </div>
                 </div>
@@ -1082,32 +1635,43 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
                 {/* Primary CTA right up front for 2-tap mobile start */}
                 <Button
                   type="button"
-                  disabled={starting}
+                  disabled={starting || isProDailyFull}
                   onClick={() => void handleStart()}
                   className="h-11 w-full rounded-xl bg-primary text-sm font-medium text-primary-foreground shadow-sm"
                 >
                   {starting ? (
                     <>
                       <Spinner className="mr-2 size-4" />
-                      正在请对手入场…
+                      {primaryCtaLabel}
                     </>
-                  ) : isPro ? (
+                  ) : effectiveEntitlement.requiresEmailVerification ? (
                     <>
-                      <Swords className="mr-1.5 size-4" />
-                      立即开始 5 轮实战模拟对练（PRO 免费）
+                      <Mail className="mr-1.5 size-4" />
+                      {primaryCtaLabel}
+                    </>
+                  ) : effectiveEntitlement.sessionsRemaining <= 0 && !isProDailyFull ? (
+                    <>
+                      <Lock className="mr-1.5 size-4" />
+                      {primaryCtaLabel}
                     </>
                   ) : (
                     <>
-                      <Lock className="mr-1.5 size-4" />
-                      升级 PRO 解锁无限次模拟对练
+                      <Swords className="mr-1.5 size-4" />
+                      {primaryCtaLabel}
                     </>
                   )}
                 </Button>
 
-                <div className="flex items-center justify-between gap-2 border-t border-border/70 pt-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
                   <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                     <Shield className="size-3.5 shrink-0 text-tone-purple" />
-                    <span>{isPro ? "PRO 会员 0 点无限畅练" : "¥9.99/月 解锁模拟对练 + 专家拆局"}</span>
+                    <span>
+                      {effectiveEntitlement.tier === "pro"
+                        ? "PRO 每天 9 局 0 点畅练 · 支持绑定人物档案与高压模式"
+                        : effectiveEntitlement.tier === "lite"
+                          ? "Lite 每天 3 局 + AI 现编场景 · 升级 PRO 享每天 9 局与档案联动"
+                          : "免费绑邮箱每周 2 局 · Lite ¥4.99/月 每天 3 局 + AI 现编"}
+                    </span>
                   </p>
                   <button
                     type="button"
@@ -1115,7 +1679,7 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
                     className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-primary hover:bg-primary/10"
                   >
                     <SlidersHorizontal className="size-3.5" />
-                    <span>{customExpanded ? "收起定制" : "定制人设 / 绑定档案"}</span>
+                    <span>{customExpanded ? "收起定制" : "微调场景 / 绑定档案"}</span>
                     {customExpanded ? (
                       <ChevronUp className="size-3.5" />
                     ) : (
@@ -1126,30 +1690,63 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
 
                 {customExpanded && (
                   <div className="space-y-3 border-t border-border/70 pt-3">
-                    {profiles.length > 0 && (
-                      <div className="space-y-1.5">
+                    {/* Person Profile Binding (PRO-exclusive) */}
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
                         <Label className="text-xs font-medium">
                           代入已有的人物档案（自动带入 TA 的雷区与性格）
                         </Label>
-                        <Select
-                          value={selectedProfileId || "__NONE__"}
-                          onValueChange={handleSelectProfile}
-                        >
-                          <SelectTrigger className="h-10 w-full rounded-xl border-input bg-card text-xs sm:text-sm">
-                            <SelectValue placeholder="不绑定档案（按下方角色设定演练）" />
-                          </SelectTrigger>
-                          <SelectContent className="rounded-xl">
-                            <SelectItem value="__NONE__">不绑定档案（按下方角色设定演练）</SelectItem>
-                            {profiles.map((p) => (
-                              <SelectItem key={p.id} value={p.id}>
-                                {p.name}
-                                {p.relationship ? ` · ${p.relationship}` : ""}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                        {!effectiveEntitlement.canBindProfile && (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-tone-purple-border bg-tone-purple-soft px-2 py-0.2 text-[10px] font-semibold text-tone-purple">
+                            <Crown className="size-2.5" />
+                            PRO 专属
+                          </span>
+                        )}
                       </div>
-                    )}
+                      {effectiveEntitlement.canBindProfile ? (
+                        profiles.length > 0 ? (
+                          <Select
+                            value={selectedProfileId || "__NONE__"}
+                            onValueChange={handleSelectProfile}
+                          >
+                            <SelectTrigger className="h-10 w-full rounded-xl border-input bg-card text-xs sm:text-sm">
+                              <SelectValue placeholder="不绑定档案（按下方角色设定演练）" />
+                            </SelectTrigger>
+                            <SelectContent className="rounded-xl">
+                              <SelectItem value="__NONE__">
+                                不绑定档案（按下方角色设定演练）
+                              </SelectItem>
+                              {profiles.map((p) => (
+                                <SelectItem key={p.id} value={p.id}>
+                                  {p.name}
+                                  {p.relationship ? ` · ${p.relationship}` : ""}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        ) : (
+                          <p className="rounded-xl border border-dashed border-border px-3 py-2 text-xs text-muted-foreground">
+                            暂无人物档案，去「人物档案」建档后即可一键代入真实性格与雷区对练
+                          </p>
+                        )
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openUpgradeDialog(
+                              "model_pro",
+                              "「绑定人物档案」自动代入 TA 的性格特点与历史沟通雷区为 PRO 专业会员专属权益，升级 PRO（¥9.99/月）即可解锁。",
+                            )
+                          }
+                          className="flex w-full items-center justify-between gap-2 rounded-xl border border-tone-purple-border/70 bg-tone-purple-soft/35 px-3 py-2.5 text-left text-xs text-foreground transition-colors hover:bg-tone-purple-soft/60"
+                        >
+                          <span className="truncate text-muted-foreground">
+                            升级 PRO 自动带入「人物档案」里的性格、关系记忆与沟通雷区
+                          </span>
+                          <span className="shrink-0 font-semibold text-tone-purple">解锁 PRO →</span>
+                        </button>
+                      )}
+                    </div>
 
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <div className="space-y-1.5">
@@ -1248,7 +1845,9 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
             </div>
 
             {/* Right Sidebar (Desktop) / Second Tab (Mobile): Drill History */}
-            <aside className={`space-y-4 lg:col-span-4 ${mobileLobbyTab === "setup" ? "hidden lg:block" : ""}`}>
+            <aside
+              className={`space-y-4 lg:col-span-4 ${mobileLobbyTab === "setup" ? "hidden lg:block" : ""}`}
+            >
               {renderHistoryList()}
             </aside>
           </div>
@@ -1270,7 +1869,7 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
                   <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
                     <span>已选场景</span>
                     <span>·</span>
-                    <span className="text-primary">点此定制</span>
+                    <span className="text-primary">点此微调</span>
                   </div>
                   <div className="truncate text-xs font-semibold text-foreground">
                     {scenarioTitle || "请选择演练场景"}
@@ -1278,24 +1877,29 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
                 </button>
                 <Button
                   type="button"
-                  disabled={starting}
+                  disabled={starting || isProDailyFull}
                   onClick={() => void handleStart()}
                   className="h-10 shrink-0 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-sm shadow-primary/20 active:scale-[0.98]"
                 >
                   {starting ? (
                     <>
                       <Spinner className="mr-1.5 size-3.5" />
-                      入场中…
+                      {mobileBarCtaLabel}
                     </>
-                  ) : isPro ? (
+                  ) : effectiveEntitlement.requiresEmailVerification ? (
                     <>
-                      <Swords className="mr-1.5 size-3.5" />
-                      开始对练
+                      <Mail className="mr-1.5 size-3.5" />
+                      {mobileBarCtaLabel}
+                    </>
+                  ) : effectiveEntitlement.sessionsRemaining <= 0 && !isProDailyFull ? (
+                    <>
+                      <Lock className="mr-1.5 size-3.5" />
+                      {mobileBarCtaLabel}
                     </>
                   ) : (
                     <>
-                      <Lock className="mr-1.5 size-3.5" />
-                      升级解锁
+                      <Swords className="mr-1.5 size-3.5" />
+                      {mobileBarCtaLabel}
                     </>
                   )}
                 </Button>
@@ -1324,11 +1928,29 @@ export default function RoleplayPractice({ sessionId: routeSessionId }: { sessio
         </DialogContent>
       </Dialog>
 
+      {/* 免费用户绑邮箱防刷弹窗 */}
+      <EmailVerifyTrialDialog
+        open={emailVerifyOpen}
+        onOpenChange={setEmailVerifyOpen}
+        source="roleplay"
+        onVerified={() => {
+          void refreshEntitlement();
+          toast.success("本周 2 局免费模拟对练已解锁，点击「开始对练」即可实战！");
+        }}
+        onOpenUpgrade={() => {
+          setEmailVerifyOpen(false);
+          openUpgradeDialog(
+            "model_lite",
+            "升级 Lite（¥4.99/月）享每天 3 局模拟对练 + AI 现编新场景，或 PRO 享每天 9 局 + 绑定人物档案。",
+          );
+        }}
+      />
+
       <UpgradePromptDialog
         open={upgradeOpen}
         onOpenChange={setUpgradeOpen}
-        reason="model_pro"
-        customSubtitle="「重要谈判 / 难聊场景模拟对练」为 PRO 专业会员专属权益，升级 PRO（¥9.99/月）即可 0 点无限次实战演练并获取逐句情商复盘报告。"
+        reason={upgradeReason}
+        customSubtitle={upgradeSubtitle}
       />
     </PageShell>
   );
