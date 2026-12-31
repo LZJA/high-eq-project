@@ -1,0 +1,32 @@
+high-eq-backend/src/main/resources/application-prod.yml
+  s_4d800b18dabe17::t_d133321a639832 129-131
+high-eq-backend/src/main/resources/application.yml
+  s_4d800b18dabe17::t_bd32e0392a1881 96-98
+high-eq-backend/src/main/resources/application.yml.example
+  s_4d800b18dabe17::t_f399b578e5fa19 85-87
+high-eq-backend/src/main/java/com/highiq/service/QwenVisionService.java
+  s_4d800b18dabe17::t_1a99ae64ac48b6 26-28,151,155,176,180
+high-eq-backend/src/main/java/com/highiq/service/QwenAsrService.java
+  s_4d800b18dabe17::t_8d27590301c052 15-16,22-23,36-39,78-79,81-87,90,92,109-113,116,121-163,167-203,210-222,226-239,249-250,252,254,258-261
+high-eq-backend/src/test/java/com/highiq/service/QwenAsrServiceTest.java
+  s_4d800b18dabe17::t_c059c4d9a4863c 14-29,34,39,41,43-48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.41",
+  "base_commit_sha": "0a83d5eacf50e006d787864c2f1a146af0b3f2be",
+  "prompts": {},
+  "sessions": {
+    "s_4d800b18dabe17": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "f6a2d3fd-d779-4859-a762-d6f1f67243a1",
+        "model": "gemini-4-neon-high"
+      },
+      "human_author": "lizijian <lizijian@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,devops.console.sdtyun.com,sd"
+      }
+    }
+  }
+}
