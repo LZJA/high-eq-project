@@ -82,6 +82,9 @@ ai:
   qwen:
     api-key: ${QWEN_API_KEY:your_qwen_api_key_here}
     api-url: https://dashscope.aliyuncs.com/compatible-mode/v1
+    vision-model: ${QWEN_VISION_MODEL:qwen3.8-flash}
+    asr-url: ${QWEN_ASR_URL:https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation}
+    asr-model: ${QWEN_ASR_MODEL:qwen-audio-4-asr}
   doubao:
     api-key: ${DOUBAO_API_KEY:your_doubao_api_key_here}
     api-url: https://ark.cn-beijing.volces.com/api/v3

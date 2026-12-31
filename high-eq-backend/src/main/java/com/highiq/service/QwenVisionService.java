@@ -23,6 +23,9 @@ public class QwenVisionService {
     @Value("${ai.qwen.api-url:https://dashscope.aliyuncs.com/compatible-mode/v1}")
     private String apiUrl;
 
+    @Value("${ai.qwen.vision-model:qwen3.8-flash}")
+    private String visionModel;
+
     private final WebClient webClient;
     private final ObjectMapper objectMapper;
 
@@ -145,10 +148,11 @@ public class QwenVisionService {
         messages.add(userMessage);
 
         Map<String, Object> requestBody = new HashMap<>();
-        requestBody.put("model", AiModel.QWEN3_VL_PLUS.getId());
+        requestBody.put("model", visionModel);
         requestBody.put("messages", messages);
         requestBody.put("temperature", 0.7);
         requestBody.put("max_tokens", 3200);
+        requestBody.put("enable_thinking", false);
 
         return webClient.post()
                 .uri(apiUrl + "/chat/completions")
@@ -169,10 +173,11 @@ public class QwenVisionService {
         messages.add(userMessage);
 
         Map<String, Object> requestBody = new HashMap<>();
-        requestBody.put("model", AiModel.QWEN3_VL_PLUS.getId());
+        requestBody.put("model", visionModel);
         requestBody.put("messages", messages);
         requestBody.put("temperature", 0.7);
         requestBody.put("max_tokens", maxTokensOverride == null ? 2100 : maxTokensOverride);
+        requestBody.put("enable_thinking", false);
         requestBody.put("stream", true);
 
         ParameterizedTypeReference<ServerSentEvent<String>> sseType = new ParameterizedTypeReference<>() {};
