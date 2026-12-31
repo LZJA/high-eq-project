@@ -22,7 +22,7 @@ public class DoubaoVisionService {
     @Value("${ai.doubao.api-url:https://ark.cn-beijing.volces.com/api/v3}")
     private String apiUrl;
 
-    @Value("${ai.doubao.model:doubao-seed-2-0-pro-260215}")
+    @Value("${ai.doubao.model:doubao-seed-2-2-turbo-261215}")
     private String model;
 
     private final WebClient webClient;
