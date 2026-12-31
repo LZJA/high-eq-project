@@ -1,0 +1,26 @@
+high-eq-backend/src/main/resources/application-prod.yml
+  s_4d800b18dabe17::t_6c0379b4dda3f4 132
+high-eq-backend/src/main/java/com/highiq/service/DoubaoVisionService.java
+  s_4d800b18dabe17::t_c5f3360815f65a 25
+high-eq-backend/src/main/resources/application.yml.example
+  s_4d800b18dabe17::t_8168682b0fb905 88
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.41",
+  "base_commit_sha": "7ba5a1d00dee2e8abb030d4ec9a16d76103c0e5b",
+  "prompts": {},
+  "sessions": {
+    "s_4d800b18dabe17": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "f6a2d3fd-d779-4859-a762-d6f1f67243a1",
+        "model": "gemini-4-neon-high"
+      },
+      "human_author": "lizijian <lizijian@sdpjw.com>",
+      "custom_attributes": {
+        "internal_commit_event_allowlist": "codeup.aliyun.com,codeup-*,devops.console.sdtyun.com,sd"
+      }
+    }
+  }
+}
